@@ -1,0 +1,105 @@
+[
+  {
+    "method": "GET",
+    "path": "/health/live/",
+    "projection": false,
+    "request": null,
+    "response": {
+      "service": "90Nutmegs",
+      "status": "ok"
+    },
+    "scenario": "Liveness",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/rest/web/apps/podcast/episode/{paid-slug}/",
+    "projection": true,
+    "request": null,
+    "response": {
+      "downloadable": false,
+      "title": "Sample subscriber show",
+      "user_has_access": false,
+      "visibility": "plan"
+    },
+    "scenario": "Private metadata",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/rest/web/apps/media/streaming/episodes/{public-episode}/stream/",
+    "projection": false,
+    "request": null,
+    "response": {
+      "quality": "medium",
+      "type": "full",
+      "url": "https://media.example.invalid/test-capability"
+    },
+    "scenario": "Released content",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/rest/web/apps/media/streaming/episodes/{paid-episode}/stream/",
+    "projection": false,
+    "request": null,
+    "response": {
+      "type": "preview",
+      "url": "https://media.example.invalid/test-capability"
+    },
+    "scenario": "Subscriber episode preview",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/rest/web/apps/media/streaming/episodes/{paid-episode}/stream/?format=hls",
+    "projection": false,
+    "request": null,
+    "response": {
+      "detail": "HLS playback requires full access",
+      "reason": "requires_login"
+    },
+    "scenario": "Private HLS",
+    "status": 403
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/rest/web/apps/podcast/episode/{public-slug}/update-playback",
+    "projection": false,
+    "request": {
+      "is_completed": false,
+      "seconds": 1200
+    },
+    "response": {
+      "seconds": 1200
+    },
+    "scenario": "Owned checkpoint",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/rest/web/apps/podcast/resume-playback/",
+    "projection": true,
+    "request": null,
+    "response": {
+      "count": 1,
+      "positions": [
+        1200
+      ]
+    },
+    "scenario": "Resume",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/rest/web/apps/podcast/resume-playback/",
+    "projection": true,
+    "request": null,
+    "response": {
+      "count": 0,
+      "results": []
+    },
+    "scenario": "Other listener",
+    "status": 200
+  }
+]

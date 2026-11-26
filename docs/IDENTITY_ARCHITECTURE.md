@@ -1,0 +1,74 @@
+# Identity architecture — native Django and allauth (v1.1)
+
+**Decision:** user approved 26 November 2026. Replaces historical Clerk runtime prescriptions. Django Auth + django-allauth are required. Allauth's own OIDC provider is the selected candidate, subject to mandatory DJ-06D qualification. No separate identity service at launch; logical boundaries permit later extraction. Exact production domains, policies and package versions are approved in DJ-01/03/06D, not assumed already configured.
+
+## Ownership and boundaries
+
+| Concept | Canonical owner |
+|---|---|
+| User, immutable public ID, account status | Django custom user (initial migration in DJ-02) |
+| Email verification, passwords, recovery, login flows | Django Auth + allauth account |
+| Upstream social identities | allauth socialaccount; Google/Apple initially, Facebook optional |
+| MFA, passkeys, session inventory | allauth MFA/usersessions and Django session infrastructure |
+| OIDC grants, tokens, client registration and central session | Single qualified OIDC issuer |
+| RP application session | Each Next.js BFF separately |
+| Staff permissions, object access | Django groups and domain policies; no automatic grants from claims |
+| Creator team roles, subscriptions and entitlements | Creator and commerce domains, not auth provider |
+| Migration mappings | Explicit legacy issuer/subject map; not a runtime login method |
+| Machine authentication | Separate scoped service credentials, not user tokens |
+
+Do not reimplement password hashing, MFA, OAuth or WebAuthn cryptography. Avoid duplicate allauth models and custom token engines. Public user ID is immutable, not an email or third-party subject. Decide DB uniqueness, collation/normalization, account states and profile separation before the first migration. Email verification is not sufficient proof of ownership of another account. No automatic email-only account merging.
+
+## Topology
+
+```mermaid
+flowchart TD
+  L[Listener browser] --> LB[Listener Next.js BFF]
+  S[Studio browser] --> SB[Studio Next.js BFF]
+  A[Admin browser] --> AB[Admin Next.js BFF]
+  LB --> I[Central Django allauth OIDC]
+  SB --> I
+  AB --> I
+  I --> G[Google / Apple]
+  I --> U[(Django identity and session storage)]
+  LB --> R[Django REST API]
+  SB --> R
+  AB --> R
+  R --> U
+  R --> D[Domain access policies]
+```
+
+The illustrative auth origin is `https://auth.90nutmegs.com`, not a claim of registered or owned domains. One central host owns its authentication cookie and WebAuthn RP ID. Each RP gets a host-only session cookie and has independent client registration, credentials, callback allowlist, access scope and session policy. Browser navigation through the issuer enables SSO; never share wildcard cookies or refresh tokens. Central branded auth pages may use Django templates or same-origin headless APIs; headless does not issue a competing API token family. No authorization request is handled by the media plane.
+
+## OIDC and API security decision
+
+- Use authorization code flow with mandatory PKCE S256, state, nonce, confidential web clients, precise HTTPS callback/logout URLs per environment and static registration. Disable unsupported/unnecessary flows, dynamic registration and metadata fetching. Do not accept wildcard redirects. Keep client secrets and signing keys in a secret manager; no credentials in configuration examples.
+- Single OIDC issuer. Decide opaque vs JWT access tokens in DJ-06D after inspecting library support. Prefer supported local validation for opaque tokens in same deployment if it can enforce client/resource, scope and revocation; otherwise narrow authorized introspection or verified JWT with revocation checks. No undocumented ORM/token-table access that couples app to private library internals. For JWT validate cryptographic algorithm, key, issuer, audience/resource, expiry and purpose; for opaque verify active status and authoritative issuer-side metadata. Enforce allowed client, scope and current account and resource permission regardless of format. Reject ID tokens, provider tokens and headless session tokens as business API bearer tokens. If resource binding cannot be safely enforced, block.
+- Provisional policy for ADR/testing (not a final deployment setting): user access token 5–10 minutes, authorization code at most 60 seconds, ID token at most 5 minutes; finite refresh token lifetime and absolute login-session cap, admin shorter than studio/listener; refresh rotation with replay response and serialized BFF refresh. Confirm library settings semantics (sliding expiry does not equal absolute cap). Set measured revocation propagation bound; disabled users and staff permission removal denied immediately at API. Do not rely on expiry alone for privileged access. Use secure storage, overlap old/new verification keys through token and JWKS cache expiry, emergency revoke and restore procedure.
+- Local logout clears RP session and applicable grants; central/global logout clears issuer session and invalidates other RP sessions/grants or causes denial within approved bound. Test actual supported mechanisms, including revocation and back-channel behavior; do not assume a browser logout revokes every token. Require reauthentication for critical account changes.
+- Django REST verifies client and scope and separately enforces domain permissions with current account, membership, staff grants and object ownership. ID token authenticates RP session only. Auth assurance for admin requires verified recent MFA evidence tied to issuer/session, not self-asserted claims. Staff sessions are provisioned, restricted, short, subject to MFA/step-up and audited. Creator financial/publishing operations use domain-specific step-up. No public admin registration.
+
+## Qualification and fallback
+
+Official allauth release notes identify 65.23.0 (25 November 2026) with OIDC security fixes including S256 enforcement, revocation client ownership and logout redirect validation. Use it as reference baseline; check the latest compatible security-patched release and advisories at implementation time and pin in the lockfile. Review actual installed version documentation, not just latest/dev website. Run a real local PostgreSQL issuer test harness in DJ-06D, integrated three-client tests in DJ-06 and actual social/email/BFF tests in DJ-24. If a mandatory OIDC/security feature cannot be safely met, stop BLOCKED with evidence and request an ADR: Django OAuth Toolkit may replace the OIDC issuer while retaining allauth account/social/MFA; do not operate both issuers or silently revert to Clerk. This is a contingency, not a selected additional dependency.
+
+## Operational responsibilities
+
+Provision mail delivery, verification/recovery abuse limits, shared rate limit cache, monitoring/alerting, credential redaction, privacy retention, incident response, key rotation, backup/restore, availability and security dependency updates. Fail closed if authorization or required assurance cannot be checked. Verify recovery without exposing account existence or bypassing staff MFA. Use library-backed recovery codes and passkey origin binding. No real account secrets in tests or telemetry. Retain only necessary upstream claims and tokens. Review actual provider credentials and data processing before release. For future native clients, add explicit public OIDC clients with PKCE and OS secure storage through a later ADR, not browser client secret reuse.
+
+## Legacy identity
+
+The historical SF-05 implementation remains evidence, not an auth dependency. DJ-00 inventories, DJ-06H designs mapping and recovery, DJ-23 rehearses ETL and DJ-26 authorizes cutover. Do not assume passwords or provider tokens can be exported. Map legacy stable subjects and foreign keys, quarantine ambiguous identities, verify recovery/relink and preserve entitlements. Require fresh staff provisioning and MFA. Normal APIs reject legacy Clerk tokens. No production changes without approval.
+
+## Primary references (checked 26 November 2026; recheck at execution)
+
+- https://docs.allauth.org/en/latest/release-notes/recent.html
+- https://docs.allauth.org/en/latest/idp/openid-connect/configuration.html
+- https://docs.allauth.org/en/latest/idp/openid-connect/clients.html
+- https://docs.allauth.org/en/latest/headless/introduction.html
+- https://docs.allauth.org/en/latest/headless/token-strategies/session-tokens.html
+- https://docs.allauth.org/en/latest/account/configuration.html
+- https://docs.allauth.org/en/latest/socialaccount/configuration.html
+- https://docs.allauth.org/en/latest/mfa/introduction.html
+- https://django-oauth-toolkit.readthedocs.io/en/latest/ (contingency only)
+- https://www.rfc-editor.org/rfc/rfc9700 (OAuth security BCP)

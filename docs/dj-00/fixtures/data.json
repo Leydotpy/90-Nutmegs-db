@@ -1,0 +1,66 @@
+{
+  "episodes": [
+    {
+      "id": "bd042036-b0de-5f1c-8587-8f2c51238485",
+      "podcast_id": "27b6fb04-f8a9-5ef6-a4db-70c240cba516",
+      "required_plan_id": null,
+      "slug": "6a1a69ee-1913-5492-89d8-a422f01f74f8",
+      "visibility": "public"
+    },
+    {
+      "id": "e83b2acd-f20e-51a7-ae36-f0ac480ed1ba",
+      "podcast_id": "27b6fb04-f8a9-5ef6-a4db-70c240cba516",
+      "required_plan_id": "b6251d60-d10e-5425-81e5-933ed4b61844",
+      "slug": "a66e6198-07bb-5c89-8983-0ebdd0072829",
+      "visibility": "plan"
+    }
+  ],
+  "media": [
+    {
+      "duration": 3600,
+      "episode_id": "bd042036-b0de-5f1c-8587-8f2c51238485",
+      "master": true,
+      "quality": "medium"
+    },
+    {
+      "duration": 3600,
+      "episode_id": "e83b2acd-f20e-51a7-ae36-f0ac480ed1ba",
+      "master": true,
+      "quality": "medium"
+    },
+    {
+      "duration": 30,
+      "episode_id": "e83b2acd-f20e-51a7-ae36-f0ac480ed1ba",
+      "master": false,
+      "quality": "preview"
+    }
+  ],
+  "plans": [
+    {
+      "id": "b6251d60-d10e-5425-81e5-933ed4b61844",
+      "tier": 1
+    }
+  ],
+  "podcast": {
+    "id": "27b6fb04-f8a9-5ef6-a4db-70c240cba516"
+  },
+  "progress": [
+    {
+      "current_timestamp": 1200,
+      "episode_id": "bd042036-b0de-5f1c-8587-8f2c51238485",
+      "is_completed": false,
+      "user_id": 2
+    }
+  ],
+  "source": "synthetic rows used by http.json, with normalized UUIDs",
+  "users": [
+    {
+      "legacy_pk": 2,
+      "legacy_subject": "clerk-sample-listener"
+    },
+    {
+      "legacy_pk": 3,
+      "legacy_subject": "clerk-sample-second"
+    }
+  ]
+}

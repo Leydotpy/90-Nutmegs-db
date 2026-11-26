@@ -1,80 +1,19 @@
-# CODEX_START_PROMPTS.md
+# Start prompts
 
-## Recommended first prompt — start SF-00
-
+## First run — DJ-00
 ```text
-We are beginning the controlled SANFootball implementation programme.
-
-Work on SF-00 only: Baseline & Repository Characterization.
-
-Follow the root AGENTS.md execution protocol.
-
-Read:
-- AGENTS.md
-- SUBAGENT_ORCHESTRATOR.md
-- SANFOOTBALL_IMPLEMENTATION_STATUS.md
-- agents/SF-00_baseline_repository_characterization.md
-- docs/SOURCE_SECTION_MAP.md
-- only the sections of docs/specifications/SANFOOTBALL_MASTER_SPECIFICATION.md referenced by SF-00, plus any additional master section that a concrete dependency, conflict, security, migration, or architecture issue genuinely requires.
-
-Do not load or implement the complete master specification wholesale.
-
-Before making code changes:
-1. inspect the repository and current git state;
-2. preserve all existing user changes;
-3. verify SF-00 has no unsatisfied dependencies;
-4. mark SF-00 IN_PROGRESS in SANFOOTBALL_IMPLEMENTATION_STATUS.md.
-
-Then perform only SF-00.
-
-Do not implement SF-01, SF-02, or any later concern even if you discover work belonging to them. Record such findings in the status document instead.
-
-When SF-00 is complete:
-- run every applicable validation/check required by SF-00;
-- update SANFOOTBALL_IMPLEMENTATION_STATUS.md;
-- mark SF-00 READY_FOR_REVIEW;
-- provide the required completion report and reviewer verification steps;
-- STOP.
-
-You are not authorised to mark SF-00 APPROVED.
-I will review and approve it manually before another concern begins.
+On rewrite/django-greenfield (verify branch, preserve all existing work), read the greenfield AGENTS.md, ORCHESTRATOR.md, IMPLEMENTATION_TRACKER.md, architecture and DJ-00 brief. Inspect the approved legacy checkpoint and main; pin exact refs, audit legacy source and original master/specification, map every SF concern to new requirements, data, APIs and external boundaries. This is a greenfield Django rewrite, not continuation of SF-06. Do not modify app code, delete old files, initialise a new project, merge branches, deploy, or access production data. Produce the DJ-00 evidence and review packet, update tracker to READY_FOR_REVIEW if gates pass, and stop. Report blockers honestly. Do not self-approve.
 ```
 
-## Start any later concern
-
+## Subsequent concern
 ```text
-Proceed with <SF-XX> only.
-
-Follow AGENTS.md and SUBAGENT_ORCHESTRATOR.md.
-Read SANFOOTBALL_IMPLEMENTATION_STATUS.md, the active agents/<SF-XX_...>.md file, docs/SOURCE_SECTION_MAP.md, and only the preserved master-specification sections referenced by that concern. Read additional master sections only when materially necessary.
-
-Verify every dependency is APPROVED. Preserve my existing changes. Set only <SF-XX> to IN_PROGRESS before implementation.
-
-Implement only <SF-XX>. Record later-scope discoveries instead of implementing them early.
-
-When finished, run the required checks, update documentation/status, mark <SF-XX> READY_FOR_REVIEW, give me the required completion report and STOP. Do not begin another concern.
+Implement only DJ-XX from this greenfield pack. Verify all listed dependencies are human APPROVED. Read its full brief, governing instructions and mapped original master sections. Preserve approved decisions and user changes. Implement fresh code against agreed contracts, add tests and document migrations, limitations and rollback. Run applicable quality gates. Update tracker and submit review packet; stop at READY_FOR_REVIEW. Do not self-approve or begin another concern.
 ```
 
-## Resume a concern after review comments
-
+## Approve after review
 ```text
-Resume only <SF-XX>. Read my review comments and the current repository/status first. Re-read only the active concern and master sections needed for those review findings. Keep the concern IN_PROGRESS while fixing the issues. Re-run the relevant tests/checks. Return it to READY_FOR_REVIEW and STOP again.
+I approve DJ-XX based on the reviewed evidence. Record my approval with date and reference in the greenfield tracker, update newly eligible tasks, and report the next recommended task. Do not implement it unless instructed.
 ```
 
-## Approve and prepare the next concern
-
-```text
-I have reviewed <SF-XX> and approve it. Mark <SF-XX> APPROVED in SANFOOTBALL_IMPLEMENTATION_STATUS.md with the review note. Recompute which concerns are READY from the dependency graph, but do not implement any of them until I explicitly name one.
-```
-
-## Reject / send back
-
-```text
-I do not approve <SF-XX>. Change it from READY_FOR_REVIEW to IN_PROGRESS and address only these review findings: <findings>. Do not advance any dependent concern.
-```
-
-## Inspect without implementing
-
-```text
-Audit <SF-XX> against its concern file, the current approved implementation status, and only the relevant sections of docs/specifications/SANFOOTBALL_MASTER_SPECIFICATION.md. Do not modify code. Tell me what is already compliant, what is missing, what would change, what migrations/risks are involved, and whether its dependencies are genuinely satisfied.
-```
+## Native identity amendment
+During DJ-00 treat Clerk as historical only; record original identity behaviors and migration evidence, not Clerk implementation requirements. DJ-01 approves native identity ADRs and DJ-02 bootstraps AUTH_USER_MODEL before first migration. Execute DJ-06A–H one eligible concern at a time; DJ-06 is the integrated acceptance gate. Read `docs/IDENTITY_ARCHITECTURE.md` and `contracts/IDENTITY_CLIENT_CONTRACT.md`. Do not install or qualify external identity providers prematurely; DJ-06D owns local issuer qualification and DJ-24 owns real provider tests.

@@ -1,0 +1,48 @@
+# Identity client contract — proposed v1 (DJ-04/06D/06F)
+
+Contract brief; no invented library endpoints or confirmed deployment. Use issuer discovery and installed allauth OpenAPI/routes; finalize in approved ADRs. Django is identity and API authority, each Next.js app is a confidential RP and BFF.
+
+| Client ID (proposed) | Web origin (illustrative) | Authorization policy |
+|---|---|---|
+| 90nutmegs-web | https://90nutmegs.com | public registration, listener permissions |
+| 90nutmegs-studio | https://studio.90nutmegs.com | authenticated onboarding, explicit creator membership for resources, step-up for sensitive operations |
+| 90nutmegs-admin | https://admin.90nutmegs.com | provisioned staff, mandatory MFA, explicit privilege + recent assurance |
+
+Separate secrets, callbacks, logout URLs, scopes, resource/client binding and session policies per client and environment. `auth.90nutmegs.com` is illustrative central issuer. No cross-environment cookies, wildcard callback, browser-stored API tokens or shared RP sessions. Client IDs are not permissions. Scopes (e.g. openid/profile/email plus explicitly approved application API scopes) are coarse upper bounds; domain permissions are checked for every resource. Staff role cannot be inferred from scope, email, or app selection.
+
+## Interactive login and callback
+1. Browser requests own BFF sign-in route (proposed `/auth/login`). BFF validates relative return path, stores short-lived transaction with state, nonce, PKCE verifier and intended client/issuer, and redirects to discovered authorization endpoint with S256 challenge.
+2. Issuer performs allauth account/social/MFA flow at its origin. Existing central session permits SSO only if policy and assurance allow. Admin must pass explicit staff/assurance policy before grant.
+3. Issuer redirects only to registered callback. BFF verifies state and transaction, exchanges one-time code server-to-server with verifier and client credentials, verifies ID token issuer/audience/nonce/signature/expiry, binds immutable sub to local session. It never sends ID token to business API.
+4. BFF stores access/refresh tokens server-side under protected session ID; browser gets Secure, HttpOnly, host-only SameSite cookie and CSRF defenses. BFF redirects to validated local return path. Browser does not see client secret, tokens or codes in persistent storage/logs.
+5. Browser calls same-origin BFF; BFF forwards access token to Django API. API verifies token purpose, client, intended resource, expiry, scopes, revocation, user active state and live resource policy. No client-supplied actor ID. Return 401 for absent/invalid credentials, 403 for insufficient authorization, documented step-up error for stale assurance; avoid identity enumeration.
+
+## Renewal, logout and lifecycle
+- Server-side refresh synchronized per RP session to avoid rotation races. If refresh fails or replay detected, invalidate affected session/grants per policy and require interactive login. Enforce absolute session limit independently of sliding refresh expiry. Do not blindly retry non-idempotent API requests after token refresh.
+- Local sign-out: authenticated CSRF-protected request; invalidate local BFF session and relevant grant/token family; not a global sign-out by default. Global sign-out: approved central logout/revocation flow and RP session invalidation or verified bounded denial; never claim instant cross-app revocation without evidence. Redirect only to registered URLs.
+- Password reset, account suspension, device removal, staff deprovision and suspected compromise invoke documented revoke/recheck behavior. Privileged APIs check live status and assurance immediately. Do not expose session tokens in events.
+- Provide account/session management UI contracts at central auth origin: register, verify, recover, link/unlink social, enroll MFA/passkey, list/revoke sessions, delete account, step-up. Headless API use is allowed for these flows but not a second business token issuer.
+- Guest merge: BFF rotates guest session after verified login and submits an authenticated, server-issued one-time binding reference. DJ-15 performs transactional idempotent queue/library merge with ownership checks; no arbitrary client-selected guest IDs.
+
+## Minimal principal and event semantics
+Internal principal: immutable local user ID, authenticated client, validated resource/scope, session/grant reference (non-secret identifier), current account status and verified authentication assurance/time when relevant. Never log token or raw upstream claims. OIDC ID token subject must map stably to local user, but do not assume format equality with UUID without verification. Userinfo exposes minimum consented profile fields. Application events carry domain user ID and event/aggregate version, not identity token, password or verification code. Machine authentication uses separate scoped credentials.
+
+## Required evidence and client test matrix
+
+| Scenario | Expected result |
+|---|---|
+| Listener signup then studio SSO | same user, independent RP sessions; studio onboarding allowed |
+| Ordinary listener attempts admin login/API | denied, no privileged grant |
+| Staff with listener/studio token calls admin API | denied even if local staff |
+| Staff with missing/stale MFA | denied or step-up required |
+| Replayed authorization code, invalid state/nonce/verifier | denied |
+| Wrong issuer/audience/client, ID/social/headless token | denied |
+| Refresh replay or revoked session | fail closed according to proven policy |
+| Local vs global logout | distinct, documented bounded effects |
+| Same social email different subject | no automatic merge |
+| Callback or return path injection | denied |
+| Suspension, staff revocation | immediate API denial |
+| Key rotation and JWKS overlap | existing valid tokens during overlap, retired/invalid keys denied |
+| Anonymous queue merge retry | one verified merge, no cross-user leakage |
+
+DJ-06D/06F must demonstrate real local issuer and three test clients. DJ-24 proves actual app and social/email integrations; use isolated sandbox credentials. No frontend repositories changed merely by creating this contract. Future public/native clients require separate ADR and tests.

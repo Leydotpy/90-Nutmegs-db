@@ -1,0 +1,13 @@
+{
+  "anonymous_queue_clear": 401,
+  "follow": {
+    "follow_after": true,
+    "follow_before": false,
+    "status": 500
+  },
+  "followed_show_list": 500,
+  "partial_checkpoint": 500,
+  "resolved_audio_actions": {
+    "delete": "delete_audio"
+  }
+}

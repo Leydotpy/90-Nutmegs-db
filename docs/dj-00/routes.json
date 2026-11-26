@@ -1,0 +1,2284 @@
+[
+  {
+    "callback": "conf.health.liveness",
+    "methods": null,
+    "name": "health-live",
+    "permissions": [],
+    "review_owner": "DJ-03",
+    "route": "health/live/"
+  },
+  {
+    "callback": "conf.health.readiness",
+    "methods": null,
+    "name": "health-ready",
+    "permissions": [],
+    "review_owner": "DJ-03",
+    "route": "health/ready/"
+  },
+  {
+    "callback": "api.rest.web.apps.media.audio.views.MediaAudioAPIView",
+    "methods": {
+      "options": "options",
+      "post": "post"
+    },
+    "name": "api_apps:media_web_api:add_audio",
+    "permissions": [
+      "rest_framework.permissions.AllowAny"
+    ],
+    "review_owner": "DJ-09/DJ-10",
+    "route": "api/rest/web/apps/media/audio/add/"
+  },
+  {
+    "callback": "api.rest.web.apps.media.offline.views.WrappedAPIView",
+    "methods": {
+      "options": "options",
+      "post": "post"
+    },
+    "name": "api_apps:media_web_api:media_offline_web_api:register_device",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticated"
+    ],
+    "review_owner": "DJ-22A/DJ-12",
+    "route": "api/rest/web/apps/media/offline/devices/register/"
+  },
+  {
+    "callback": "api.rest.web.apps.media.offline.views.WrappedAPIView",
+    "methods": {
+      "options": "options",
+      "post": "post"
+    },
+    "name": "api_apps:media_web_api:media_offline_web_api:request_offline_package",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticated"
+    ],
+    "review_owner": "DJ-22A/DJ-12",
+    "route": "api/rest/web/apps/media/offline/packages/request/"
+  },
+  {
+    "callback": "api.rest.web.apps.media.offline.views.WrappedAPIView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api_apps:media_web_api:media_offline_web_api:packaging_status",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticated"
+    ],
+    "review_owner": "DJ-22A/DJ-12",
+    "route": "api/rest/web/apps/media/offline/packages/status/<str:task_id>/"
+  },
+  {
+    "callback": "api.rest.web.apps.media.offline.views.WrappedAPIView",
+    "methods": {
+      "options": "options",
+      "post": "post"
+    },
+    "name": "api_apps:media_web_api:media_offline_web_api:revoke_offline_license",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticated"
+    ],
+    "review_owner": "DJ-22A/DJ-12",
+    "route": "api/rest/web/apps/media/offline/licenses/<uuid:license_id>/revoke/"
+  },
+  {
+    "callback": "api.rest.web.apps.media.streaming.views.WrappedAPIView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api_apps:media_web_api:media_streaming_web_api:stream_episode_progressive",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticatedOrReadOnly"
+    ],
+    "review_owner": "DJ-09/DJ-12",
+    "route": "api/rest/web/apps/media/streaming/episodes/<uuid:episode_id>/stream/"
+  },
+  {
+    "callback": "api.rest.web.apps.podcasts.views.AutomaticPromotionAPIView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api_apps:podcast_web_api:auto",
+    "permissions": [
+      "rest_framework.permissions.AllowAny"
+    ],
+    "review_owner": "DJ-18",
+    "route": "api/rest/web/apps/podcast/auto/"
+  },
+  {
+    "callback": "api.rest.web.apps.podcasts.views.HandpickedPromotionsAPIView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api_apps:podcast_web_api:handpicked",
+    "permissions": [
+      "rest_framework.permissions.AllowAny"
+    ],
+    "review_owner": "DJ-18",
+    "route": "api/rest/web/apps/podcast/handpicked/"
+  },
+  {
+    "callback": "api.rest.web.apps.podcasts.views.PromotionsAPIView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api_apps:podcast_web_api:promotions",
+    "permissions": [
+      "rest_framework.permissions.AllowAny"
+    ],
+    "review_owner": "DJ-18",
+    "route": "api/rest/web/apps/podcast/promotions/"
+  },
+  {
+    "callback": "api.rest.web.apps.podcasts.views.TrendingPodcastAPIView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api_apps:podcast_web_api:trending-podcast",
+    "permissions": [
+      "rest_framework.permissions.AllowAny"
+    ],
+    "review_owner": "DJ-18",
+    "route": "api/rest/web/apps/podcast/trending/"
+  },
+  {
+    "callback": "api.rest.web.apps.podcasts.views.RecentlyViewedPodcastAPIView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api_apps:podcast_web_api:recently-viewed",
+    "permissions": [
+      "rest_framework.permissions.AllowAny"
+    ],
+    "review_owner": "DJ-19/DJ-18",
+    "route": "api/rest/web/apps/podcast/recently-viewed/"
+  },
+  {
+    "callback": "api.rest.web.apps.podcasts.views.PlayBackListApiView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api_apps:podcast_web_api:recently-played",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticated"
+    ],
+    "review_owner": "DJ-14",
+    "route": "api/rest/web/apps/podcast/recently-played/"
+  },
+  {
+    "callback": "api.rest.web.apps.podcasts.views.PlaybackUncompletedListAPIView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api_apps:podcast_web_api:resume-playback",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticated"
+    ],
+    "review_owner": "DJ-14",
+    "route": "api/rest/web/apps/podcast/resume-playback/"
+  },
+  {
+    "callback": "api.rest.web.apps.podcasts.views.PodcastDetailAPIView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api_apps:podcast_web_api:podcast-detail",
+    "permissions": [
+      "rest_framework.permissions.AllowAny"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/web/apps/podcast/<slug:slug>/"
+  },
+  {
+    "callback": "api.rest.web.apps.podcasts.views.EpisodeListAPIView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api_apps:podcast_web_api:episodes-list",
+    "permissions": [
+      "rest_framework.permissions.AllowAny"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/web/apps/podcast/<slug:slug>/episodes/"
+  },
+  {
+    "callback": "api.rest.web.apps.podcasts.views.EpisodeDetailAPIView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api_apps:podcast_web_api:episode-detail",
+    "permissions": [
+      "rest_framework.permissions.AllowAny"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/web/apps/podcast/episode/<slug:slug>/"
+  },
+  {
+    "callback": "api.rest.web.apps.podcasts.views.PlaybackUpdateAPIView",
+    "methods": {
+      "options": "options",
+      "patch": "patch",
+      "put": "put"
+    },
+    "name": "api_apps:podcast_web_api:episode-update-playback",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticated"
+    ],
+    "review_owner": "DJ-14",
+    "route": "api/rest/web/apps/podcast/episode/<slug:slug>/update-playback"
+  },
+  {
+    "callback": "api.rest.web.apps.profile.views.UserSubscriptionAPIView",
+    "methods": {
+      "options": "options",
+      "post": "post"
+    },
+    "name": "api_apps:profile_web_api:user-subscription",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticated"
+    ],
+    "review_owner": "DJ-15",
+    "route": "api/rest/web/apps/profile/subscribe/"
+  },
+  {
+    "callback": "api.rest.web.apps.profile.views.SubscribedListPodcastAPIView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api_apps:profile_web_api:subscriptions",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticated"
+    ],
+    "review_owner": "DJ-15",
+    "route": "api/rest/web/apps/profile/subscriptions/podcast/"
+  },
+  {
+    "callback": "api.rest.web.apps.profile.views.FeaturedPlayListAPIView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api_apps:profile_web_api:featured-playlist",
+    "permissions": [
+      "rest_framework.permissions.AllowAny"
+    ],
+    "review_owner": "DJ-15",
+    "route": "api/rest/web/apps/profile/playlists/featured/"
+  },
+  {
+    "callback": "api.rest.web.apps.profile.views.PlaylistUserViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "api_apps:profile_web_api:add-to-playlist",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticated"
+    ],
+    "review_owner": "DJ-15",
+    "route": "api/rest/web/apps/profile/playlists/"
+  },
+  {
+    "callback": "api.rest.web.apps.profile.views.PlaylistUserViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "view_item",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "api_apps:profile_web_api:playlist-detail",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticated"
+    ],
+    "review_owner": "DJ-15",
+    "route": "api/rest/web/apps/profile/playlists/<int:pk>/"
+  },
+  {
+    "callback": "api.rest.web.apps.profile.views.PlaylistUserViewSet",
+    "methods": {
+      "post": "add_item"
+    },
+    "name": "api_apps:profile_web_api:add-to-playlist",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticated"
+    ],
+    "review_owner": "DJ-15",
+    "route": "api/rest/web/apps/profile/playlist/<int:pk>/add"
+  },
+  {
+    "callback": "api.rest.web.apps.profile.views.PlaylistUserViewSet",
+    "methods": {
+      "post": "remove_item"
+    },
+    "name": "api_apps:profile_web_api:remove-from-playlist",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticated"
+    ],
+    "review_owner": "DJ-15",
+    "route": "api/rest/web/apps/profile/playlist/<int:pk>/remove"
+  },
+  {
+    "callback": "api.rest.web.apps.profile.views.PlaylistUserViewSet",
+    "methods": {
+      "post": "reorder"
+    },
+    "name": "api_apps:profile_web_api:reorder-playlist",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticated"
+    ],
+    "review_owner": "DJ-15",
+    "route": "api/rest/web/apps/profile/playlist/<int:pk>/reorder"
+  },
+  {
+    "callback": "api.rest.web.apps.comments.views.CommentCreateAPIView",
+    "methods": {
+      "options": "options",
+      "post": "post"
+    },
+    "name": "api_apps:comment_web_api:create",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticated"
+    ],
+    "review_owner": "DJ-17",
+    "route": "api/rest/web/apps/comment/create/"
+  },
+  {
+    "callback": "api.rest.web.apps.queue.views.QueueViewSet",
+    "methods": {
+      "get": "list"
+    },
+    "name": "api_apps:queue_web_api:queue",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticatedOrReadOnly"
+    ],
+    "review_owner": "DJ-15",
+    "route": "api/rest/web/apps/queue/"
+  },
+  {
+    "callback": "api.rest.web.apps.queue.views.QueueViewSet",
+    "methods": {
+      "post": "add"
+    },
+    "name": "api_apps:queue_web_api:queue-add",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticatedOrReadOnly"
+    ],
+    "review_owner": "DJ-15",
+    "route": "api/rest/web/apps/queue/add/"
+  },
+  {
+    "callback": "api.rest.web.apps.queue.views.QueueViewSet",
+    "methods": {
+      "put": "clear"
+    },
+    "name": "api_apps:queue_web_api:queue-clear",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticatedOrReadOnly"
+    ],
+    "review_owner": "DJ-15",
+    "route": "api/rest/web/apps/queue/clear/"
+  },
+  {
+    "callback": "api.rest.web.apps.queue.views.QueueViewSet",
+    "methods": {
+      "delete": "remove"
+    },
+    "name": "api_apps:queue_web_api:queue-item-remove",
+    "permissions": [
+      "rest_framework.permissions.IsAuthenticatedOrReadOnly"
+    ],
+    "review_owner": "DJ-15",
+    "route": "api/rest/web/apps/queue/<uuid:episode_id>/remove/"
+  },
+  {
+    "callback": "api.rest.web.views.ExploreAPIView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "explore",
+    "permissions": [
+      "rest_framework.permissions.AllowAny"
+    ],
+    "review_owner": "DJ-18",
+    "route": "api/rest/web/explore/"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "match-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "match-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "match-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "match-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "post": "create_booking"
+    },
+    "name": "match-create-booking",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/live/booking/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "post": "create_booking"
+    },
+    "name": "match-create-booking",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/live/booking\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "post": "create_foul"
+    },
+    "name": "match-create-foul",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/live/foul/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "post": "create_foul"
+    },
+    "name": "match-create-foul",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/live/foul\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "post": "create_goal"
+    },
+    "name": "match-create-goal",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/live/goal/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "post": "create_goal"
+    },
+    "name": "match-create-goal",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/live/goal\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "post": "create_set_piece"
+    },
+    "name": "match-create-set-piece",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/live/set-piece/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "post": "create_set_piece"
+    },
+    "name": "match-create-set-piece",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/live/set-piece\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "post": "create_shot"
+    },
+    "name": "match-create-shot",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/live/shot/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "post": "create_shot"
+    },
+    "name": "match-create-shot",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/live/shot\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "post": "create_substitution"
+    },
+    "name": "match-create-substitution",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/live/substitution/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "post": "create_substitution"
+    },
+    "name": "match-create-substitution",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/live/substitution\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "post": "match_lineups"
+    },
+    "name": "match-match-lineups",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/lineups/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "post": "match_lineups"
+    },
+    "name": "match-match-lineups",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/lineups\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "get": "timeline"
+    },
+    "name": "match-timeline",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/timeline/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "get": "timeline"
+    },
+    "name": "match-timeline",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/timeline\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "patch": "update_lineups"
+    },
+    "name": "match-update-lineups",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/lineups/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.match.views.MatchViewSet",
+    "methods": {
+      "patch": "update_lineups"
+    },
+    "name": "match-update-lineups",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/matches/^(?P<pk>[^/.]+)/lineups\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.routers.StaffRootView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api-root",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-06G/DJ-23",
+    "route": "api/rest/dashboard/apps/matches/"
+  },
+  {
+    "callback": "api.rest.dashboard.routers.StaffRootView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api-root",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-06G/DJ-23",
+    "route": "api/rest/dashboard/apps/matches/<drf_format_suffix:format>"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.FeatureViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "memberships:feature-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^features/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.FeatureViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "memberships:feature-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^features\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.FeatureViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "memberships:feature-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^features/(?P<pk>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.FeatureViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "memberships:feature-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^features/(?P<pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.PlanViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "memberships:plan-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^plans/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.PlanViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "memberships:plan-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^plans\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.PlanViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "memberships:plan-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^plans/(?P<pk>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.PlanViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "memberships:plan-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^plans/(?P<pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.PlanViewSet",
+    "methods": {
+      "post": "add_feature"
+    },
+    "name": "memberships:plan-add-feature",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^plans/(?P<pk>[^/.]+)/add_feature/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.PlanViewSet",
+    "methods": {
+      "post": "add_feature"
+    },
+    "name": "memberships:plan-add-feature",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^plans/(?P<pk>[^/.]+)/add_feature\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.PlanFeatureViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "memberships:planfeature-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^plan-features/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.PlanFeatureViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "memberships:planfeature-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^plan-features\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.PlanFeatureViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "memberships:planfeature-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^plan-features/(?P<pk>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.PlanFeatureViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "memberships:planfeature-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^plan-features/(?P<pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.EntitlementViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "memberships:entitlement-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^entitlements/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.EntitlementViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "memberships:entitlement-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^entitlements\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.EntitlementViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "memberships:entitlement-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^entitlements/(?P<pk>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.EntitlementViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "memberships:entitlement-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^entitlements/(?P<pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.SubscriptionViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "memberships:subscription-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^subscriptions/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.SubscriptionViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "memberships:subscription-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^subscriptions\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.SubscriptionViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "memberships:subscription-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^subscriptions/(?P<pk>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.SubscriptionViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "memberships:subscription-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^subscriptions/(?P<pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.MembershipViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "memberships:membership-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.MembershipViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "memberships:membership-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.MembershipViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "memberships:membership-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^(?P<pk>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.memberships.views.MembershipViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "memberships:membership-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.StaffReadOnlyOrSuperuser"
+    ],
+    "review_owner": "DJ-12",
+    "route": "api/rest/dashboard/apps/memberships/^(?P<pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.routers.StaffRootView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "memberships:api-root",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-06G/DJ-23",
+    "route": "api/rest/dashboard/apps/memberships/"
+  },
+  {
+    "callback": "api.rest.dashboard.routers.StaffRootView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "memberships:api-root",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-06G/DJ-23",
+    "route": "api/rest/dashboard/apps/memberships/<drf_format_suffix:format>"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.SeasonViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "season-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^seasons/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.SeasonViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "season-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^seasons\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.SeasonViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "season-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^seasons/(?P<pk>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.SeasonViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "season-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^seasons/(?P<pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.EpisodeViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "episode-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^episodes/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.EpisodeViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "episode-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^episodes\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.EpisodeViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "episode-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^episodes/(?P<pk>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.EpisodeViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "episode-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^episodes/(?P<pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.EpisodeViewSet",
+    "methods": {
+      "get": "audios"
+    },
+    "name": "episode-audios",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-09/DJ-10",
+    "route": "api/rest/dashboard/apps/podcasts/^episodes/(?P<pk>[^/.]+)/audios/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.EpisodeViewSet",
+    "methods": {
+      "get": "audios"
+    },
+    "name": "episode-audios",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-09/DJ-10",
+    "route": "api/rest/dashboard/apps/podcasts/^episodes/(?P<pk>[^/.]+)/audios\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.EpisodeViewSet",
+    "methods": {
+      "delete": "delete_audio"
+    },
+    "name": "episode-delete-audio",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-09/DJ-10",
+    "route": "api/rest/dashboard/apps/podcasts/^episodes/(?P<pk>[^/.]+)/audio/(?P<audio_id>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.EpisodeViewSet",
+    "methods": {
+      "delete": "delete_audio"
+    },
+    "name": "episode-delete-audio",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-09/DJ-10",
+    "route": "api/rest/dashboard/apps/podcasts/^episodes/(?P<pk>[^/.]+)/audio/(?P<audio_id>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.EpisodeViewSet",
+    "methods": {
+      "delete": "delete_image"
+    },
+    "name": "episode-delete-image",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^episodes/(?P<pk>[^/.]+)/images/(?P<image_id>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.EpisodeViewSet",
+    "methods": {
+      "delete": "delete_image"
+    },
+    "name": "episode-delete-image",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^episodes/(?P<pk>[^/.]+)/images/(?P<image_id>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.EpisodeViewSet",
+    "methods": {
+      "patch": "update_audio"
+    },
+    "name": "episode-update-audio",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-09/DJ-10",
+    "route": "api/rest/dashboard/apps/podcasts/^episodes/(?P<pk>[^/.]+)/audio/(?P<audio_id>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.EpisodeViewSet",
+    "methods": {
+      "patch": "update_audio"
+    },
+    "name": "episode-update-audio",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-09/DJ-10",
+    "route": "api/rest/dashboard/apps/podcasts/^episodes/(?P<pk>[^/.]+)/audio/(?P<audio_id>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.EpisodeViewSet",
+    "methods": {
+      "post": "upload_audio"
+    },
+    "name": "episode-upload-audio",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-09/DJ-10",
+    "route": "api/rest/dashboard/apps/podcasts/^episodes/(?P<pk>[^/.]+)/upload_audio/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.EpisodeViewSet",
+    "methods": {
+      "post": "upload_audio"
+    },
+    "name": "episode-upload-audio",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-09/DJ-10",
+    "route": "api/rest/dashboard/apps/podcasts/^episodes/(?P<pk>[^/.]+)/upload_audio\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.EpisodeViewSet",
+    "methods": {
+      "post": "upload_image"
+    },
+    "name": "episode-upload-image",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^episodes/(?P<pk>[^/.]+)/images/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.EpisodeViewSet",
+    "methods": {
+      "post": "upload_image"
+    },
+    "name": "episode-upload-image",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^episodes/(?P<pk>[^/.]+)/images\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.PodcastViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "podcasts-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.PodcastViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "podcasts-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.PodcastViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "podcasts-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^(?P<pk>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.PodcastViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "podcasts-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^(?P<pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.PodcastViewSet",
+    "methods": {
+      "delete": "delete_image"
+    },
+    "name": "podcasts-delete-image",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^(?P<pk>[^/.]+)/images/(?P<image_id>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.PodcastViewSet",
+    "methods": {
+      "delete": "delete_image"
+    },
+    "name": "podcasts-delete-image",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^(?P<pk>[^/.]+)/images/(?P<image_id>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.PodcastViewSet",
+    "methods": {
+      "get": "episodes"
+    },
+    "name": "podcasts-episodes",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^(?P<pk>[^/.]+)/episodes/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.PodcastViewSet",
+    "methods": {
+      "get": "episodes"
+    },
+    "name": "podcasts-episodes",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^(?P<pk>[^/.]+)/episodes\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.PodcastViewSet",
+    "methods": {
+      "get": "seasons"
+    },
+    "name": "podcasts-seasons",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^(?P<pk>[^/.]+)/seasons/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.PodcastViewSet",
+    "methods": {
+      "get": "seasons"
+    },
+    "name": "podcasts-seasons",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^(?P<pk>[^/.]+)/seasons\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.PodcastViewSet",
+    "methods": {
+      "post": "upload_image"
+    },
+    "name": "podcasts-upload-image",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^(?P<pk>[^/.]+)/images/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.podcasts.views.PodcastViewSet",
+    "methods": {
+      "post": "upload_image"
+    },
+    "name": "podcasts-upload-image",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-07/DJ-11",
+    "route": "api/rest/dashboard/apps/podcasts/^(?P<pk>[^/.]+)/images\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.routers.StaffRootView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api-root",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-06G/DJ-23",
+    "route": "api/rest/dashboard/apps/podcasts/"
+  },
+  {
+    "callback": "api.rest.dashboard.routers.StaffRootView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api-root",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-06G/DJ-23",
+    "route": "api/rest/dashboard/apps/podcasts/<drf_format_suffix:format>"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.promotions.views.ImagePromotionViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "promotions_dashboard_api:promotion-image-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-18",
+    "route": "api/rest/dashboard/apps/promotions/^images/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.promotions.views.ImagePromotionViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "promotions_dashboard_api:promotion-image-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-18",
+    "route": "api/rest/dashboard/apps/promotions/^images\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.promotions.views.ImagePromotionViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "promotions_dashboard_api:promotion-image-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-18",
+    "route": "api/rest/dashboard/apps/promotions/^images/(?P<pk>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.promotions.views.ImagePromotionViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "promotions_dashboard_api:promotion-image-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-18",
+    "route": "api/rest/dashboard/apps/promotions/^images/(?P<pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.promotions.views.ImagePromotionViewSet",
+    "methods": {
+      "post": "refresh_status"
+    },
+    "name": "promotions_dashboard_api:promotion-image-refresh-status",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-18",
+    "route": "api/rest/dashboard/apps/promotions/^images/(?P<pk>[^/.]+)/refresh-status/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.promotions.views.ImagePromotionViewSet",
+    "methods": {
+      "post": "refresh_status"
+    },
+    "name": "promotions_dashboard_api:promotion-image-refresh-status",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-18",
+    "route": "api/rest/dashboard/apps/promotions/^images/(?P<pk>[^/.]+)/refresh-status\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.routers.StaffRootView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "promotions_dashboard_api:api-root",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-06G/DJ-23",
+    "route": "api/rest/dashboard/apps/promotions/"
+  },
+  {
+    "callback": "api.rest.dashboard.routers.StaffRootView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "promotions_dashboard_api:api-root",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-06G/DJ-23",
+    "route": "api/rest/dashboard/apps/promotions/<drf_format_suffix:format>"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.promotions.views.GiffyCallbackAPIView",
+    "methods": {
+      "options": "options",
+      "post": "post"
+    },
+    "name": "promotions_dashboard_api:giffy-callback",
+    "permissions": [
+      "rest_framework.permissions.AllowAny"
+    ],
+    "review_owner": "DJ-18/DJ-04/DJ-24",
+    "route": "api/rest/dashboard/apps/promotions/callbacks/giffy/"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.PlayerViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "player-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^players/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.PlayerViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "player-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^players\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.PlayerViewSet",
+    "methods": {
+      "get": "injury_types",
+      "post": "injury_types"
+    },
+    "name": "player-injury-types",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^players/injury-types/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.PlayerViewSet",
+    "methods": {
+      "get": "injury_types",
+      "post": "injury_types"
+    },
+    "name": "player-injury-types",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^players/injury-types\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.PlayerViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "player-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^players/(?P<pk>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.PlayerViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "player-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^players/(?P<pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.PlayerViewSet",
+    "methods": {
+      "delete": "contract",
+      "get": "contract"
+    },
+    "name": "player-contract",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^players/(?P<pk>[^/.]+)/transfer/(?P<transfer_pk>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.PlayerViewSet",
+    "methods": {
+      "delete": "contract",
+      "get": "contract"
+    },
+    "name": "player-contract",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^players/(?P<pk>[^/.]+)/transfer/(?P<transfer_pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.PlayerViewSet",
+    "methods": {
+      "get": "fitness",
+      "patch": "fitness",
+      "post": "fitness",
+      "put": "fitness"
+    },
+    "name": "player-fitness",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^players/(?P<pk>[^/.]+)/fitness/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.PlayerViewSet",
+    "methods": {
+      "get": "fitness",
+      "patch": "fitness",
+      "post": "fitness",
+      "put": "fitness"
+    },
+    "name": "player-fitness",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^players/(?P<pk>[^/.]+)/fitness\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.PlayerViewSet",
+    "methods": {
+      "get": "injuries",
+      "post": "injuries"
+    },
+    "name": "player-injuries",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^players/(?P<pk>[^/.]+)/injuries/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.PlayerViewSet",
+    "methods": {
+      "get": "injuries",
+      "post": "injuries"
+    },
+    "name": "player-injuries",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^players/(?P<pk>[^/.]+)/injuries\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.PlayerViewSet",
+    "methods": {
+      "delete": "injury_detail",
+      "get": "injury_detail",
+      "patch": "injury_detail",
+      "put": "injury_detail"
+    },
+    "name": "player-injury-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^players/(?P<pk>[^/.]+)/injuries/(?P<injury_pk>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.PlayerViewSet",
+    "methods": {
+      "delete": "injury_detail",
+      "get": "injury_detail",
+      "patch": "injury_detail",
+      "put": "injury_detail"
+    },
+    "name": "player-injury-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^players/(?P<pk>[^/.]+)/injuries/(?P<injury_pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.PlayerViewSet",
+    "methods": {
+      "get": "transfers",
+      "post": "transfers"
+    },
+    "name": "player-transfers",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^players/(?P<pk>[^/.]+)/transfers/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.PlayerViewSet",
+    "methods": {
+      "get": "transfers",
+      "post": "transfers"
+    },
+    "name": "player-transfers",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^players/(?P<pk>[^/.]+)/transfers\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.StaffViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "staff-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^staff/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.StaffViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "staff-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^staff\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.StaffViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "staff-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^staff/(?P<pk>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.persons.views.StaffViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "staff-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/persons/^staff/(?P<pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.routers.StaffRootView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api-root",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-06G/DJ-23",
+    "route": "api/rest/dashboard/apps/persons/"
+  },
+  {
+    "callback": "api.rest.dashboard.routers.StaffRootView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api-root",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-06G/DJ-23",
+    "route": "api/rest/dashboard/apps/persons/<drf_format_suffix:format>"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.CountryListAPIView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": null,
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/countries/"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.LeagueListAPIView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": null,
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/leagues/"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.TeamListAPIView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": null,
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/teams/"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.RegionViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "region-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/^$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.RegionViewSet",
+    "methods": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "region-list",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/^\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.RegionViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "region-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/^(?P<pk>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.RegionViewSet",
+    "methods": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "region-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/^(?P<pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.RegionViewSet",
+    "methods": {
+      "get": "countries",
+      "post": "countries"
+    },
+    "name": "region-countries",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/^(?P<pk>[^/.]+)/countries/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.RegionViewSet",
+    "methods": {
+      "get": "countries",
+      "post": "countries"
+    },
+    "name": "region-countries",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/^(?P<pk>[^/.]+)/countries\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.RegionViewSet",
+    "methods": {
+      "delete": "country_detail",
+      "get": "country_detail",
+      "patch": "country_detail",
+      "put": "country_detail"
+    },
+    "name": "region-country-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/^(?P<pk>[^/.]+)/countries/(?P<country_id>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.RegionViewSet",
+    "methods": {
+      "delete": "country_detail",
+      "get": "country_detail",
+      "patch": "country_detail",
+      "put": "country_detail"
+    },
+    "name": "region-country-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/^(?P<pk>[^/.]+)/countries/(?P<country_id>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.RegionViewSet",
+    "methods": {
+      "delete": "league_detail",
+      "get": "league_detail",
+      "patch": "league_detail",
+      "put": "league_detail"
+    },
+    "name": "region-league-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/^(?P<pk>[^/.]+)/countries/(?P<country_id>[^/.]+)/leagues/(?P<league_id>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.RegionViewSet",
+    "methods": {
+      "delete": "league_detail",
+      "get": "league_detail",
+      "patch": "league_detail",
+      "put": "league_detail"
+    },
+    "name": "region-league-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/^(?P<pk>[^/.]+)/countries/(?P<country_id>[^/.]+)/leagues/(?P<league_id>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.RegionViewSet",
+    "methods": {
+      "get": "leagues",
+      "post": "leagues"
+    },
+    "name": "region-leagues",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/^(?P<pk>[^/.]+)/countries/(?P<country_id>[^/.]+)/leagues/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.RegionViewSet",
+    "methods": {
+      "get": "leagues",
+      "post": "leagues"
+    },
+    "name": "region-leagues",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/^(?P<pk>[^/.]+)/countries/(?P<country_id>[^/.]+)/leagues\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.RegionViewSet",
+    "methods": {
+      "delete": "team_detail",
+      "get": "team_detail",
+      "patch": "team_detail",
+      "put": "team_detail"
+    },
+    "name": "region-team-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/^(?P<pk>[^/.]+)/countries/(?P<country_id>[^/.]+)/leagues/(?P<league_id>[^/.]+)/teams/(?P<team_id>[^/.]+)/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.RegionViewSet",
+    "methods": {
+      "delete": "team_detail",
+      "get": "team_detail",
+      "patch": "team_detail",
+      "put": "team_detail"
+    },
+    "name": "region-team-detail",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/^(?P<pk>[^/.]+)/countries/(?P<country_id>[^/.]+)/leagues/(?P<league_id>[^/.]+)/teams/(?P<team_id>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.RegionViewSet",
+    "methods": {
+      "get": "teams",
+      "post": "teams"
+    },
+    "name": "region-teams",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/^(?P<pk>[^/.]+)/countries/(?P<country_id>[^/.]+)/leagues/(?P<league_id>[^/.]+)/teams/$"
+  },
+  {
+    "callback": "api.rest.dashboard.apps.region.views.RegionViewSet",
+    "methods": {
+      "get": "teams",
+      "post": "teams"
+    },
+    "name": "region-teams",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-08",
+    "route": "api/rest/dashboard/apps/regions/^(?P<pk>[^/.]+)/countries/(?P<country_id>[^/.]+)/leagues/(?P<league_id>[^/.]+)/teams\\.(?P<format>[a-z0-9]+)/?$"
+  },
+  {
+    "callback": "api.rest.dashboard.routers.StaffRootView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api-root",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-06G/DJ-23",
+    "route": "api/rest/dashboard/apps/regions/"
+  },
+  {
+    "callback": "api.rest.dashboard.routers.StaffRootView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "api-root",
+    "permissions": [
+      "api.rest.dashboard.permissions.ActiveStaff"
+    ],
+    "review_owner": "DJ-06G/DJ-23",
+    "route": "api/rest/dashboard/apps/regions/<drf_format_suffix:format>"
+  },
+  {
+    "callback": "drf_spectacular.views.SpectacularAPIView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "schema",
+    "permissions": [
+      "rest_framework.permissions.AllowAny"
+    ],
+    "review_owner": "DJ-06G/DJ-23",
+    "route": "api/rest/dashboard/schema/"
+  },
+  {
+    "callback": "drf_spectacular.views.SpectacularSwaggerView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "swagger-ui",
+    "permissions": [
+      "rest_framework.permissions.AllowAny"
+    ],
+    "review_owner": "DJ-06G/DJ-23",
+    "route": "api/rest/dashboard/schema/swagger-ui/"
+  },
+  {
+    "callback": "drf_spectacular.views.SpectacularRedocView",
+    "methods": {
+      "get": "get",
+      "options": "options"
+    },
+    "name": "redoc",
+    "permissions": [
+      "rest_framework.permissions.AllowAny"
+    ],
+    "review_owner": "DJ-06G/DJ-23",
+    "route": "api/rest/dashboard/schema/redoc/"
+  }
+]

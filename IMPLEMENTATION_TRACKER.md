@@ -1,0 +1,74 @@
+# Greenfield Django implementation tracker
+
+Sole mutable execution ledger for the Django rewrite. DJ-00 has human approval. DJ-01 is eligible to start.
+
+| ID | Concern | Dependencies | State | Approval/evidence |
+|---|---|---|---|---|
+| DJ-00 | Legacy audit and requirements extraction | — | APPROVED | 2026-11-26 · human review and instruction to proceed · [DJ-00 review packet](docs/dj-00/REVIEW_PACKET.md) |
+| DJ-01 | Target architecture and domain modelling | DJ-00 | READY | DJ-00 reviewed on 2026-11-26 |
+| DJ-02 | Greenfield Django project initialisation | DJ-01 | NOT_STARTED | — |
+| DJ-03 | Configuration, runtime and infrastructure foundation | DJ-02 | NOT_STARTED | — |
+| DJ-04 | Shared service contracts and integration boundaries | DJ-01, DJ-02, DJ-03 | NOT_STARTED | — |
+| DJ-05 | Event infrastructure and transactional outbox | DJ-04 | NOT_STARTED | — |
+| DJ-06A | Canonical user and Django Auth foundation | DJ-02, DJ-03 | NOT_STARTED | — |
+| DJ-06B | Account registration, verification, login and recovery | DJ-06A | NOT_STARTED | — |
+| DJ-06C | Social authentication and secure account linking | DJ-06B | NOT_STARTED | — |
+| DJ-06D | Central OpenID Connect provider and OAuth client management | DJ-06B, DJ-04 | NOT_STARTED | — |
+| DJ-06E | MFA, passkeys and session lifecycle | DJ-06B, DJ-06D | NOT_STARTED | — |
+| DJ-06F | Multi-application SSO and Next.js BFF contracts | DJ-06C, DJ-06D, DJ-06E | NOT_STARTED | — |
+| DJ-06G | Staff authentication and privileged access controls | DJ-06E, DJ-06F | NOT_STARTED | — |
+| DJ-06H | Account lifecycle, legacy Clerk migration and security audit | DJ-06A, DJ-06C, DJ-06E, DJ-06G, DJ-05 | NOT_STARTED | — |
+| DJ-06 | Identity and authentication acceptance gate | DJ-06A, DJ-06B, DJ-06C, DJ-06D, DJ-06E, DJ-06F, DJ-06G, DJ-06H | NOT_STARTED | — |
+| DJ-07 | Podcast, season and episode domain | DJ-06 | NOT_STARTED | — |
+| DJ-08 | Football taxonomy and sports metadata | DJ-07 | NOT_STARTED | — |
+| DJ-09 | Media asset ownership and storage | DJ-04, DJ-06, DJ-07 | NOT_STARTED | — |
+| DJ-10 | Media processing orchestration | DJ-05, DJ-09 | NOT_STARTED | — |
+| DJ-11 | Creator accounts, networks and publishing | DJ-06, DJ-07, DJ-08, DJ-09 | NOT_STARTED | — |
+| DJ-12 | Plans, memberships, subscriptions and entitlements | DJ-06, DJ-07, DJ-11 | NOT_STARTED | — |
+| DJ-13 | Billing and payment integration | DJ-05, DJ-12 | NOT_STARTED | — |
+| DJ-14 | Playback progress and listening sessions | DJ-06, DJ-07, DJ-12 | NOT_STARTED | — |
+| DJ-15 | Queues, library and listening intent | DJ-14 | NOT_STARTED | — |
+| DJ-16 | Transcripts, chapters and accessibility | DJ-10, DJ-12 | NOT_STARTED | — |
+| DJ-17 | Community and moderation | DJ-05, DJ-06, DJ-07, DJ-08, DJ-12 | NOT_STARTED | — |
+| DJ-18 | Discovery, search and recommendations | DJ-04, DJ-05, DJ-08, DJ-12, DJ-15, DJ-16 | NOT_STARTED | — |
+| DJ-19 | Analytics and reporting foundation | DJ-05, DJ-07, DJ-12, DJ-14 | NOT_STARTED | — |
+| DJ-20 | RSS, OPML and podcast interoperability | DJ-07, DJ-09, DJ-12, DJ-15 | NOT_STARTED | — |
+| DJ-21 | Live broadcasting integration | DJ-04, DJ-05, DJ-07, DJ-09, DJ-10, DJ-11, DJ-12 | NOT_STARTED | — |
+| DJ-22A | Advanced player, downloads and devices | DJ-14, DJ-15, DJ-09, DJ-12 | NOT_STARTED | — |
+| DJ-22B | Clips, quote cards and video podcasts | DJ-10, DJ-12, DJ-16 | NOT_STARTED | — |
+| DJ-22C | Football intelligence and semantic search | DJ-08, DJ-16, DJ-18 | NOT_STARTED | — |
+| DJ-22D | Personalisation, notifications and highlights | DJ-15, DJ-18, DJ-19 | NOT_STARTED | — |
+| DJ-22E | Advanced creator analytics, recap and achievements | DJ-11, DJ-12, DJ-19 | NOT_STARTED | — |
+| DJ-22F | Matchday experiences and creator AI | DJ-16, DJ-17, DJ-21, DJ-22C | NOT_STARTED | — |
+| DJ-22 | Advanced feature completion gate | DJ-22A, DJ-22B, DJ-22C, DJ-22D, DJ-22E, DJ-22F, DJ-20 | NOT_STARTED | — |
+| DJ-23 | Legacy data migration and compatibility | DJ-22, DJ-13, DJ-19 | NOT_STARTED | — |
+| DJ-24 | Real external service integration | DJ-22, DJ-23 | NOT_STARTED | — |
+| DJ-25 | Security, performance, operations and deployment | DJ-22, DJ-03, DJ-05 | NOT_STARTED | — |
+| DJ-26 | Production readiness, cutover and legacy retirement | DJ-23, DJ-24, DJ-25 | NOT_STARTED | — |
+
+## Current concern
+
+DJ-00 ran on 26 November 2026 against the approved historical reference `9c7c94e595c127f035e5a5a5043f5e22df627bf6`. The reviewer completed review and instructed the programme to proceed. DJ-01 is the only newly eligible concern. The working branch is `rewrite/django-greenfield` in the isolated clone.
+
+## Approval and publication
+
+- 2026-11-26 · DJ-00 · Human reviewer, in this chat: “i have done the review. lets move on.” Recorded as approval of the submitted baseline for the next concern. Historical master checksum provenance remains as documented.
+- The reviewer requested a GitHub commit for each completed concern before reporting. Publish the validated scope on the rewrite branch and stop after reporting until the reviewer orders the next concern. Publication and human approval are recorded separately.
+
+## Evidence
+
+- [Review packet, acceptance criteria and reproduction](docs/dj-00/REVIEW_PACKET.md)
+- [Pinned refs, baseline, defects, source provenance and branch layout](docs/dj-00/AUDIT.md)
+- [All 46 SF concerns and full-master reconciliation](docs/dj-00/REQUIREMENTS.md)
+- [Route, data, domain and identity crosswalk](docs/dj-00/DOMAIN-MATRIX.md)
+- [Dependency risks and gates by owner](docs/dj-00/RISKS.md)
+
+## Risks, blockers and scope decisions for review
+
+The repository master hash differs from the historical checksum sidecar. All four retrieved refs carry the same Git bytes. The reviewed packet pins the Git bytes for design. Reconcile any authenticated original if it becomes available. Deployed client inventory, production data and any additional unpublished checkpoint remain unverified. These limit migration and cutover claims. The risk register assigns each open item to a DJ owner.
+
+## Migration, operations and identity
+
+DJ-00 used synthetic rows and an isolated copy of the historical application. Its 407 tests passed. The audit reproduced known API failures separately from supported behavior and compared normalized fixtures on replay. No target app, persistent migration, public API, external service or release change was made.
+
+The 26 November 2026 pack decision selects Django Auth and django-allauth. DJ-02 owns the initial custom user, DJ-06D qualifies the single candidate issuer, and DJ-06H/23 own legacy account reconciliation. DJ-24/25/26 retain actual integration, operational and cutover gates. No target capability is certified by DJ-00.

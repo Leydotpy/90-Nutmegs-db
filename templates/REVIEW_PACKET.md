@@ -1,0 +1,12 @@
+# DJ-XX review packet
+- Concern / state / base and result commit / date:
+- Approved dependencies and references:
+- Scope implemented and non-goals:
+- Changed files and canonical owners:
+- Acceptance criteria → evidence:
+- Commands, exit codes, test count and skipped/unavailable checks:
+- Migrations, compatibility, data integrity and rollback:
+- Security/privacy/access controls and operational implications:
+- External integration: fake vs real, version, limitations:
+- Remaining blockers, risks, deferred requirements and next eligible tasks:
+- Human approval reference (reviewer only):

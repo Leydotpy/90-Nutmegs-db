@@ -1,77 +1,193 @@
-# Dependency Map
+# Dependency map
 
-The default path follows the master dependency order. Some early refactor concerns can be inspected in parallel, but implementation remains one-concern-at-a-time unless the user explicitly authorizes parallel work.
+Every dependency must be human APPROVED. Waves are topological eligibility, not permission to parallelise. DJ-06 and DJ-22 are gates; DJ-24 requires actual providers/services.
 
-## Concern index
+- Wave 0: DJ-00
+- Wave 1: DJ-01
+- Wave 2: DJ-02
+- Wave 3: DJ-03
+- Wave 4: DJ-04, DJ-06A
+- Wave 5: DJ-05, DJ-06B
+- Wave 6: DJ-06C, DJ-06D
+- Wave 7: DJ-06E
+- Wave 8: DJ-06F
+- Wave 9: DJ-06G
+- Wave 10: DJ-06H
+- Wave 11: DJ-06
+- Wave 12: DJ-07
+- Wave 13: DJ-08, DJ-09
+- Wave 14: DJ-10, DJ-11
+- Wave 15: DJ-12
+- Wave 16: DJ-13, DJ-14, DJ-16, DJ-17, DJ-21
+- Wave 17: DJ-15, DJ-19, DJ-22B
+- Wave 18: DJ-18, DJ-20, DJ-22A, DJ-22E
+- Wave 19: DJ-22C, DJ-22D
+- Wave 20: DJ-22F
+- Wave 21: DJ-22
+- Wave 22: DJ-23, DJ-25
+- Wave 23: DJ-24
+- Wave 24: DJ-26
 
-| ID | Concern | Depends on |
-|---|---|---|
-| SF-00 | Baseline & Repository Characterization | — |
-| SF-01 | Characterization Test Safety Net | SF-00 |
-| SF-02 | Settings, Secrets & Environment Configuration | SF-00 |
-| SF-03 | Dependency, Runtime & Process Isolation | SF-02 |
-| SF-04 | Legacy Framework & API Structure Removal | SF-01, SF-02 |
-| SF-05 | Identity, Authentication & Authorization Foundation | SF-01, SF-02 |
-| SF-06 | Podcast Content & Sports Metadata Canonicalization | SF-04 |
-| SF-07 | Plan, Price, Subscription & Entitlement Models | SF-05, SF-06 |
-| SF-08 | Canonical Access Policy | SF-07 |
-| SF-09 | Billing Provider & Webhook Lifecycle | SF-08 |
-| SF-10 | Playback Progress & Continue Listening | SF-05, SF-06 |
-| SF-11 | Queue / Up Next Rewrite | SF-10 |
-| SF-12 | Library: Follows, Playlists & Bookmarks | SF-10, SF-11 |
-| SF-13 | Media Asset Model & Cloudflare Provider Boundary | SF-03, SF-06, SF-08 |
-| SF-14 | Direct Upload, Protected Delivery & Media Lifecycle | SF-13, SF-08 |
-| SF-15 | Transcription, Chapters, Summaries & AI Baseline | SF-13 |
-| SF-16 | Community & Moderation | SF-05, SF-06 |
-| SF-17 | Analytics Events & Transactional Publication | SF-05, SF-06 |
-| SF-18 | Discovery, Search, Recommendation & Editorial | SF-06, SF-12, SF-17 |
-| SF-19 | Offline / Downloads & Legacy DRM De-risking | SF-08, SF-14 |
-| SF-20 | Core Refactor Hardening Gate | SF-02, SF-03, SF-04, SF-05, SF-06, SF-07, SF-08, SF-09, SF-10, SF-11, SF-12, SF-13, SF-14, SF-15, SF-16, SF-17, SF-18, SF-19 |
-| SF-21 | Application Compute & Worker Topology | SF-20 |
-| SF-22 | Database, Cache, Broker & Search Hosting | SF-20 |
-| SF-23 | Edge, CDN & Object-Storage Security | SF-14, SF-20 |
-| SF-24 | Networking, Secrets & Least Privilege | SF-21, SF-22, SF-23 |
-| SF-25 | IaC, CI/CD, Releases & Environments | SF-21, SF-22, SF-23, SF-24 |
-| SF-26 | Backup, Restore & Disaster Recovery | SF-22, SF-25 |
-| SF-27 | Observability, Reliability, Capacity & FinOps | SF-21, SF-22, SF-23 |
-| SF-28 | Production Infrastructure Acceptance Gate | SF-21, SF-22, SF-23, SF-24, SF-25, SF-26, SF-27 |
-| SF-29 | Advanced Player | SF-28 |
-| SF-30 | Smart Library & Smart Downloads | SF-29 |
-| SF-31 | Cross-Device Playback & Active Session | SF-30 |
-| SF-32 | RSS & OPML Portability | SF-31 |
-| SF-33 | Clips & Quote Cards | SF-32 |
-| SF-34 | Video Podcasts & Media Variants | SF-33 |
-| SF-35 | Football Intelligence & Content Knowledge Graph | SF-34 |
-| SF-36 | Semantic Search / Ask SANFootball | SF-35 |
-| SF-37 | Intelligent Notifications, Personalised Home & Highlights | SF-36 |
-| SF-38 | Creator & Subscription Conversion Analytics | SF-37 |
-| SF-39 | Networks, Creator Teams & Advanced Commercial Packaging | SF-38 |
-| SF-40 | Live Podcasting | SF-39 |
-| SF-41 | Matchday Rooms, Chapters & Listen-Around-the-Match | SF-40 |
-| SF-42 | Listener Stats, Annual Recap & Achievements | SF-41 |
-| SF-43 | Connected Devices & Low-Bandwidth Experience | SF-42 |
-| SF-44 | Transcript Translation, Accessibility & Creator AI | SF-43 |
-| SF-45 | Final System Hardening, End-to-End Acceptance & Cleanup | SF-44 |
-
-## Execution waves
-
-### Wave A — Baseline and safety
-`SF-00 → SF-01`, with configuration work beginning from the approved baseline.
-
-### Wave B — Core canonicalisation
-`SF-02 … SF-19`, converging settings, identity, content, commercial state, access, billing, playback, media, community, events, discovery and downloads.
-
-### Wave C — Core refactor approval
-`SF-20` validates the canonicalisation programme before feature expansion.
-
-### Wave D — Production infrastructure foundation
-`SF-21 … SF-28` establishes the Stage-I production-safe hosting boundary and acceptance gate.
-
-### Wave E — Product expansion
-`SF-29 … SF-44` follows the master feature phase order.
-
-### Wave F — Final acceptance
-`SF-45` closes end-to-end, cleanup, documentation and production-readiness review.
-
-## Important
-A concern becoming technically complete does **not** unlock dependents until its status is `APPROVED`. This is deliberate so the user can inspect Codex changes incrementally.
+```mermaid
+flowchart TD
+  DJ00[DJ-00]
+  DJ01[DJ-01]
+  DJ02[DJ-02]
+  DJ03[DJ-03]
+  DJ04[DJ-04]
+  DJ05[DJ-05]
+  DJ06A[DJ-06A]
+  DJ06B[DJ-06B]
+  DJ06C[DJ-06C]
+  DJ06D[DJ-06D]
+  DJ06E[DJ-06E]
+  DJ06F[DJ-06F]
+  DJ06G[DJ-06G]
+  DJ06H[DJ-06H]
+  DJ06[DJ-06]
+  DJ07[DJ-07]
+  DJ08[DJ-08]
+  DJ09[DJ-09]
+  DJ10[DJ-10]
+  DJ11[DJ-11]
+  DJ12[DJ-12]
+  DJ13[DJ-13]
+  DJ14[DJ-14]
+  DJ15[DJ-15]
+  DJ16[DJ-16]
+  DJ17[DJ-17]
+  DJ18[DJ-18]
+  DJ19[DJ-19]
+  DJ20[DJ-20]
+  DJ21[DJ-21]
+  DJ22A[DJ-22A]
+  DJ22B[DJ-22B]
+  DJ22C[DJ-22C]
+  DJ22D[DJ-22D]
+  DJ22E[DJ-22E]
+  DJ22F[DJ-22F]
+  DJ22[DJ-22]
+  DJ23[DJ-23]
+  DJ24[DJ-24]
+  DJ25[DJ-25]
+  DJ26[DJ-26]
+  DJ00 --> DJ01
+  DJ01 --> DJ02
+  DJ02 --> DJ03
+  DJ01 --> DJ04
+  DJ02 --> DJ04
+  DJ03 --> DJ04
+  DJ04 --> DJ05
+  DJ02 --> DJ06A
+  DJ03 --> DJ06A
+  DJ06A --> DJ06B
+  DJ06B --> DJ06C
+  DJ06B --> DJ06D
+  DJ04 --> DJ06D
+  DJ06B --> DJ06E
+  DJ06D --> DJ06E
+  DJ06C --> DJ06F
+  DJ06D --> DJ06F
+  DJ06E --> DJ06F
+  DJ06E --> DJ06G
+  DJ06F --> DJ06G
+  DJ06A --> DJ06H
+  DJ06C --> DJ06H
+  DJ06E --> DJ06H
+  DJ06G --> DJ06H
+  DJ05 --> DJ06H
+  DJ06A --> DJ06
+  DJ06B --> DJ06
+  DJ06C --> DJ06
+  DJ06D --> DJ06
+  DJ06E --> DJ06
+  DJ06F --> DJ06
+  DJ06G --> DJ06
+  DJ06H --> DJ06
+  DJ06 --> DJ07
+  DJ07 --> DJ08
+  DJ04 --> DJ09
+  DJ06 --> DJ09
+  DJ07 --> DJ09
+  DJ05 --> DJ10
+  DJ09 --> DJ10
+  DJ06 --> DJ11
+  DJ07 --> DJ11
+  DJ08 --> DJ11
+  DJ09 --> DJ11
+  DJ06 --> DJ12
+  DJ07 --> DJ12
+  DJ11 --> DJ12
+  DJ05 --> DJ13
+  DJ12 --> DJ13
+  DJ06 --> DJ14
+  DJ07 --> DJ14
+  DJ12 --> DJ14
+  DJ14 --> DJ15
+  DJ10 --> DJ16
+  DJ12 --> DJ16
+  DJ05 --> DJ17
+  DJ06 --> DJ17
+  DJ07 --> DJ17
+  DJ08 --> DJ17
+  DJ12 --> DJ17
+  DJ04 --> DJ18
+  DJ05 --> DJ18
+  DJ08 --> DJ18
+  DJ12 --> DJ18
+  DJ15 --> DJ18
+  DJ16 --> DJ18
+  DJ05 --> DJ19
+  DJ07 --> DJ19
+  DJ12 --> DJ19
+  DJ14 --> DJ19
+  DJ07 --> DJ20
+  DJ09 --> DJ20
+  DJ12 --> DJ20
+  DJ15 --> DJ20
+  DJ04 --> DJ21
+  DJ05 --> DJ21
+  DJ07 --> DJ21
+  DJ09 --> DJ21
+  DJ10 --> DJ21
+  DJ11 --> DJ21
+  DJ12 --> DJ21
+  DJ14 --> DJ22A
+  DJ15 --> DJ22A
+  DJ09 --> DJ22A
+  DJ12 --> DJ22A
+  DJ10 --> DJ22B
+  DJ12 --> DJ22B
+  DJ16 --> DJ22B
+  DJ08 --> DJ22C
+  DJ16 --> DJ22C
+  DJ18 --> DJ22C
+  DJ15 --> DJ22D
+  DJ18 --> DJ22D
+  DJ19 --> DJ22D
+  DJ11 --> DJ22E
+  DJ12 --> DJ22E
+  DJ19 --> DJ22E
+  DJ16 --> DJ22F
+  DJ17 --> DJ22F
+  DJ21 --> DJ22F
+  DJ22C --> DJ22F
+  DJ22A --> DJ22
+  DJ22B --> DJ22
+  DJ22C --> DJ22
+  DJ22D --> DJ22
+  DJ22E --> DJ22
+  DJ22F --> DJ22
+  DJ20 --> DJ22
+  DJ22 --> DJ23
+  DJ13 --> DJ23
+  DJ19 --> DJ23
+  DJ22 --> DJ24
+  DJ23 --> DJ24
+  DJ22 --> DJ25
+  DJ03 --> DJ25
+  DJ05 --> DJ25
+  DJ23 --> DJ26
+  DJ24 --> DJ26
+  DJ25 --> DJ26
+```
