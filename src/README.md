@@ -10,7 +10,7 @@ From the rewrite checkout, run the following commands. Docker Compose creates a 
 cd src
 cp .env.example .env
 docker compose up --build -d
-curl --fail http://127.0.0.1:8010/health/live/
+curl --fail --retry 15 --retry-all-errors --retry-delay 1 http://127.0.0.1:8010/health/live/
 curl --fail http://127.0.0.1:8010/health/ready/
 ~~~
 

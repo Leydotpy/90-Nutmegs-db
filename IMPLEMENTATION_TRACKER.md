@@ -1,12 +1,12 @@
 # Greenfield Django implementation tracker
 
-Sole mutable execution ledger for the Django rewrite. DJ-00 and DJ-01 have human approval. DJ-02 is in progress on the rewrite branch.
+Sole mutable execution ledger for the Django rewrite. DJ-00 and DJ-01 have human approval. DJ-02 is READY_FOR_REVIEW on the rewrite branch.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
 | DJ-00 | Legacy audit and requirements extraction | — | APPROVED | 2026-11-26 · human review and instruction to proceed · [DJ-00 review packet](docs/dj-00/REVIEW_PACKET.md) |
 | DJ-01 | Target architecture and domain modelling | DJ-00 | APPROVED | 2026-11-27 · human instruction to proceed from published DJ-01 · [review packet](docs/dj-01/REVIEW_PACKET.md) |
-| DJ-02 | Greenfield Django project initialisation | DJ-01 | IN_PROGRESS | 2026-11-27 · started from e8fba5d after DJ-01 approval |
+| DJ-02 | Greenfield Django project initialisation | DJ-01 | READY_FOR_REVIEW | 2026-11-27 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/0d2499fe848638f62294f372bf23cf2daf770f79) · [PostgreSQL CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46035332882) · [review packet](docs/dj-02/REVIEW_PACKET.md) |
 | DJ-03 | Configuration, runtime and infrastructure foundation | DJ-02 | NOT_STARTED | — |
 | DJ-04 | Shared service contracts and integration boundaries | DJ-01, DJ-02, DJ-03 | NOT_STARTED | — |
 | DJ-05 | Event infrastructure and transactional outbox | DJ-04 | NOT_STARTED | — |
@@ -50,6 +50,8 @@ Sole mutable execution ledger for the Django rewrite. DJ-00 and DJ-01 have human
 
 DJ-00 ran on 26 November 2026 against the approved historical reference `9c7c94e595c127f035e5a5a5043f5e22df627bf6`. The reviewer completed review and instructed the programme to proceed. DJ-01 was the only newly eligible concern and started from `140dcbd745e0b14d390923eccebebb32fba35466` on 26 November 2026. It moved from READY through IN_PROGRESS to READY_FOR_REVIEW on the rewrite branch, `rewrite/django-greenfield`. The five proposed decisions cover runtime and isolation, identity and tenancy, HTTP compatibility, data lifecycle, and media and async jobs. The model has 25 acyclic contexts, 136 singly owned concepts and 41 verified ER relationships. The reviewer instructed the programme to move on. DJ-02 was the sole newly eligible concern. It started on 27 November 2026 with a clean worktree at `e8fba5d644205eada00e9331df3b5f9682ba6aea`.
 
+DJ-02 passed the clean-checkout suite with 16 tests and the hosted PostgreSQL and image checks. Its greenfield project, initial identity migration and local test guide are published. DJ-03 awaits DJ-02 approval.
+
 ## Approval and publication
 
 - 2026-11-26 · DJ-00 · Human reviewer, in this chat: “i have done the review. lets move on.” Recorded as approval of the submitted baseline for the next concern. Historical master checksum provenance remains as documented.
@@ -58,6 +60,7 @@ DJ-00 ran on 26 November 2026 against the approved historical reference `9c7c94e
 
 ## Evidence
 
+- DJ-02 · [Review packet, checks and rollback](docs/dj-02/REVIEW_PACKET.md) · [Run locally](src/README.md) · [Hosted CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46035332882)
 - DJ-01 · [Review packet and commands](docs/dj-01/REVIEW_PACKET.md) · [Architecture and ADR index](docs/ARCHITECTURE.md) · [Domain ownership and diagrams](docs/dj-01/DOMAIN_MODEL.md)
 - DJ-00 · [Review packet, acceptance criteria and reproduction](docs/dj-00/REVIEW_PACKET.md)
 - [Pinned refs, baseline, defects, source provenance and branch layout](docs/dj-00/AUDIT.md)
