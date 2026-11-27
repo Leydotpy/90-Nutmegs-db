@@ -1,0 +1,46 @@
+name: nutmegs-greenfield
+x-web: &web
+  image: nutmegs-greenfield:local
+  build: .
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.development
+    GREENFIELD_DB_HOST: db
+    GREENFIELD_DB_PORT: "5432"
+    GREENFIELD_DB_NAME: ${GREENFIELD_DB_NAME:?copy .env.example to .env}
+    GREENFIELD_DB_USER: ${GREENFIELD_DB_USER:?copy .env.example to .env}
+    GREENFIELD_DB_PASSWORD: ${GREENFIELD_DB_PASSWORD:?copy .env.example to .env}
+
+services:
+  db:
+    image: postgres:17.12-bookworm
+    environment:
+      POSTGRES_DB: ${GREENFIELD_DB_NAME}
+      POSTGRES_USER: ${GREENFIELD_DB_USER}
+      POSTGRES_PASSWORD: ${GREENFIELD_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:${GREENFIELD_DB_PORT:-55432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *web
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    <<: *web
+    # The local Django server supplies admin static files without a production static host.
+    command: ["python", "manage.py", "runserver", "--noreload", "0.0.0.0:8000"]
+    ports:
+      - "127.0.0.1:${GREENFIELD_HTTP_PORT:-8010}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:

@@ -1,0 +1,54 @@
+import ast
+import sys
+from importlib import import_module
+from pathlib import Path
+
+from django.apps import apps
+from django.conf import settings
+from django.db import connection
+from django.db.migrations.loader import MigrationLoader
+from django.test import TestCase
+
+
+class IsolationTests(TestCase):
+    def test_target_module_origins_and_graph(self):
+        root = Path(settings.BASE_DIR)
+        identity = apps.get_app_config("identity")
+        self.assertEqual(Path(identity.path).resolve(), root / "domains" / "identity")
+        for name in ("config", "api", "api.v1", "domains", "domains.identity.migrations"):
+            self.assertTrue(Path(import_module(name).__file__).resolve().is_relative_to(root))
+        loader = MigrationLoader(connection)
+        self.assertEqual(
+            {app for app, _ in loader.disk_migrations},
+            {"identity", "auth", "admin", "sessions", "contenttypes"},
+        )
+        plan = loader.graph.forwards_plan(("admin", "0001_initial"))
+        self.assertLess(
+            plan.index(("identity", "0001_initial")), plan.index(("admin", "0001_initial"))
+        )
+        legacy = root.parent / "app"
+        self.assertNotIn(str(legacy), sys.path)
+        self.assertFalse(
+            any(
+                Path(origin).resolve().is_relative_to(legacy)
+                for module in tuple(sys.modules.values())
+                if (origin := getattr(module, "__file__", None))
+            )
+        )
+
+    def test_source_has_no_legacy_imports(self):
+        root = Path(settings.BASE_DIR)
+        files = [root / "manage.py"]
+        for package in ("api", "config", "domains"):
+            files.extend((root / package).rglob("*.py"))
+        for source in files:
+            tree = ast.parse(source.read_text())
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    names = [item.name for item in node.names]
+                elif isinstance(node, ast.ImportFrom) and node.level == 0:
+                    names = [node.module or ""]
+                else:
+                    continue
+                for name in names:
+                    self.assertNotIn(name.split(".")[0], {"app", "apps", "conf"}, (source, name))

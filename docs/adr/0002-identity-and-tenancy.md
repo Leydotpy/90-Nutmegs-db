@@ -1,6 +1,6 @@
 # ADR 0002 · Native identity, public IDs and tenancy
 
-**Proposed for DJ-01 review · 26 November 2026.** The prior human decision selects Django Auth and django-allauth. This record specifies the user schema, tenant checks and qualification criteria for that direction. [v1.1 identity decision](../IDENTITY_ARCHITECTURE.md) · [Three-client contract](../../contracts/IDENTITY_CLIENT_CONTRACT.md)
+**Accepted · DJ-01 · 27 November 2026.** The prior human decision selects Django Auth and django-allauth. This record specifies the user schema, tenant checks and qualification criteria for that direction. [v1.1 identity decision](../IDENTITY_ARCHITECTURE.md) · [Three-client contract](../../contracts/IDENTITY_CLIENT_CONTRACT.md)
 
 ## Stable identity before the first migration
 

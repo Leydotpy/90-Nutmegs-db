@@ -1,0 +1,50 @@
+openapi: 3.0.3
+info:
+  title: 90nutmegs Greenfield API
+  version: 1.0.0
+paths:
+  /health/live/:
+    get:
+      operationId: health_live_retrieve
+      description: Process is serving HTTP.
+      tags:
+      - health
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProbeStatus'
+          description: ''
+  /health/ready/:
+    get:
+      operationId: health_ready_retrieve
+      description: The migrated identity table is readable.
+      tags:
+      - health
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProbeStatus'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProbeStatus'
+          description: ''
+components:
+  schemas:
+    ProbeStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+      - status

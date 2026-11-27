@@ -1,6 +1,6 @@
 # ADR 0005 · Storage, protected media, jobs and live operations
 
-**Proposed for DJ-01 review · 26 November 2026.**
+**Accepted · DJ-01 · 27 November 2026.**
 
 One missing boundary in the approved reference is the distinction between a completed execution attempt and a usable product asset. Django owns product state, permission, job intent, attempt acceptance and publication. Storage owns bytes. Independent processors own execution. The Media Control Plane owns running sessions, signalling and recording operations. [Historical evidence](../dj-00/AUDIT.md) · [Integration contract brief](../../contracts/CONTRACT_REQUIREMENTS.md)
 

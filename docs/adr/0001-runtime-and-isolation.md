@@ -1,6 +1,6 @@
 # ADR 0001 · Runtime and source isolation
 
-**Proposed for DJ-01 review · 26 November 2026.**
+**Accepted · DJ-01 · 27 November 2026.**
 
 The future application needs a supported Django/DRF combination with a real PostgreSQL driver and a path to the selected native identity stack. The legacy environment and its lock describe a different product runtime. Install and test the target independently.
 

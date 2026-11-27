@@ -1,0 +1,52 @@
+name: Greenfield Django
+
+on:
+  push:
+    branches: [rewrite/django-greenfield]
+    paths: ["src/**", ".github/workflows/django-greenfield.yml"]
+  pull_request:
+    paths: ["src/**", ".github/workflows/django-greenfield.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: src
+    services:
+      postgres:
+        image: postgres:17.12-bookworm
+        env:
+          POSTGRES_DB: nutmegs_greenfield
+          POSTGRES_USER: greenfield
+          POSTGRES_PASSWORD: local-ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U greenfield -d nutmegs_greenfield"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      GREENFIELD_DB_HOST: 127.0.0.1
+      GREENFIELD_DB_PORT: "5432"
+      GREENFIELD_DB_NAME: nutmegs_greenfield
+      GREENFIELD_DB_USER: greenfield
+      GREENFIELD_DB_PASSWORD: local-ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: src/.python-version
+      - name: Install the lockfile tool
+        run: python -m pip install uv==0.12.23
+      - name: Verify dependencies, migrations, tests, schema and advisories
+        run: ./scripts/check.sh
+      - name: Validate the local development configuration
+        run: docker compose --env-file .env.example config --quiet
+      - name: Build the runtime and test health before migration and after database loss
+        run: |
+          docker build -t nutmegs-greenfield:ci .
+          ./scripts/smoke-image.sh nutmegs-greenfield:ci

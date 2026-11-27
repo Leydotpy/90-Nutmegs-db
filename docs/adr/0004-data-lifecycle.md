@@ -1,6 +1,6 @@
 # ADR 0004 · State, transactions, money, audit and retention
 
-**Proposed for DJ-01 review · 26 November 2026.**
+**Accepted · DJ-01 · 27 November 2026.**
 
 PostgreSQL owns current business state. An audit trail explains a change, an outbox publishes it, and a projection serves a query. Keeping each separate avoids a stale event, cache entry or analytics row overriding an authoritative decision.
 

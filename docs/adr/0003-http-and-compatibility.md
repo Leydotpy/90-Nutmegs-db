@@ -1,6 +1,6 @@
 # ADR 0003 · HTTP conventions and legacy compatibility
 
-**Proposed for DJ-01 review · 26 November 2026.**
+**Accepted · DJ-01 · 27 November 2026.**
 
 The approved reference has 174 non-admin URL leaves, including format suffixes, schema and duplicate patterns. Existing clients and deployed traffic have yet to be inventoried. The target needs stable contracts for three BFFs, controlled retirement of legacy URLs and a way to distinguish a retry from a new mutation. [Pinned routes and methods](../dj-00/routes.json) · [Observed examples](../dj-00/fixtures/http.json)
 
