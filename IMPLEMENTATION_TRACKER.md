@@ -1,11 +1,11 @@
 # Greenfield Django implementation tracker
 
-Sole mutable execution ledger for the Django rewrite. DJ-00 has human approval. DJ-01 is eligible to start.
+Sole mutable execution ledger for the Django rewrite. DJ-00 has human approval. DJ-01 is ready for review on the rewrite branch. All 39 later concerns are NOT_STARTED.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
 | DJ-00 | Legacy audit and requirements extraction | — | APPROVED | 2026-11-26 · human review and instruction to proceed · [DJ-00 review packet](docs/dj-00/REVIEW_PACKET.md) |
-| DJ-01 | Target architecture and domain modelling | DJ-00 | READY | DJ-00 reviewed on 2026-11-26 |
+| DJ-01 | Target architecture and domain modelling | DJ-00 | READY_FOR_REVIEW | Validated 2026-11-26 · GitHub review handoff 2026-11-27 · [review packet](docs/dj-01/REVIEW_PACKET.md) |
 | DJ-02 | Greenfield Django project initialisation | DJ-01 | NOT_STARTED | — |
 | DJ-03 | Configuration, runtime and infrastructure foundation | DJ-02 | NOT_STARTED | — |
 | DJ-04 | Shared service contracts and integration boundaries | DJ-01, DJ-02, DJ-03 | NOT_STARTED | — |
@@ -48,7 +48,7 @@ Sole mutable execution ledger for the Django rewrite. DJ-00 has human approval. 
 
 ## Current concern
 
-DJ-00 ran on 26 November 2026 against the approved historical reference `9c7c94e595c127f035e5a5a5043f5e22df627bf6`. The reviewer completed review and instructed the programme to proceed. DJ-01 is the only newly eligible concern. The working branch is `rewrite/django-greenfield` in the isolated clone.
+DJ-00 ran on 26 November 2026 against the approved historical reference `9c7c94e595c127f035e5a5a5043f5e22df627bf6`. The reviewer completed review and instructed the programme to proceed. DJ-01 was the only newly eligible concern and started from `140dcbd745e0b14d390923eccebebb32fba35466` on 26 November 2026. It moved from READY through IN_PROGRESS to READY_FOR_REVIEW on the rewrite branch, `rewrite/django-greenfield`. The five proposed decisions cover runtime and isolation, identity and tenancy, HTTP compatibility, data lifecycle, and media and async jobs. The model has 25 acyclic contexts, 136 singly owned concepts and 41 verified ER relationships. DJ-02 awaits the reviewer’s direction.
 
 ## Approval and publication
 
@@ -57,7 +57,8 @@ DJ-00 ran on 26 November 2026 against the approved historical reference `9c7c94e
 
 ## Evidence
 
-- [Review packet, acceptance criteria and reproduction](docs/dj-00/REVIEW_PACKET.md)
+- DJ-01 · [Review packet and commands](docs/dj-01/REVIEW_PACKET.md) · [Architecture and ADR index](docs/ARCHITECTURE.md) · [Domain ownership and diagrams](docs/dj-01/DOMAIN_MODEL.md)
+- DJ-00 · [Review packet, acceptance criteria and reproduction](docs/dj-00/REVIEW_PACKET.md)
 - [Pinned refs, baseline, defects, source provenance and branch layout](docs/dj-00/AUDIT.md)
 - [All 46 SF concerns and full-master reconciliation](docs/dj-00/REQUIREMENTS.md)
 - [Route, data, domain and identity crosswalk](docs/dj-00/DOMAIN-MATRIX.md)
@@ -65,7 +66,7 @@ DJ-00 ran on 26 November 2026 against the approved historical reference `9c7c94e
 
 ## Risks, blockers and scope decisions for review
 
-The repository master hash differs from the historical checksum sidecar. All four retrieved refs carry the same Git bytes. The reviewed packet pins the Git bytes for design. Reconcile any authenticated original if it becomes available. Deployed client inventory, production data and any additional unpublished checkpoint remain unverified. These limit migration and cutover claims. The risk register assigns each open item to a DJ owner.
+The repository master hash differs from the historical checksum sidecar. All four retrieved refs carry the same Git bytes. The reviewed packet pins the Git bytes for design. Reconcile any authenticated original if it becomes available. Deployed client inventory, production data and any additional unpublished checkpoint remain unverified. These limit migration and cutover claims. The risk register assigns each open item to a DJ owner. DJ-01 dependency qualification covers a disposable installation and real PostgreSQL constraints. OIDC token/resource binding, upstream providers, BFF integrations and cutover retain their later gates. The new ADRs await human acceptance.
 
 ## Migration, operations and identity
 
