@@ -1,3 +1,4 @@
+import secrets
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from io import StringIO
@@ -45,17 +46,16 @@ class IdentityTests(TestCase):
             )
 
     def test_login_canonicalization_and_uuid(self):
-        user = User.objects.create_user("  CAFE\u0301.Extra+One@Bücher.de  ", "valid-credential")
+        password = secrets.token_urlsafe(24)
+        user = User.objects.create_user("  CAFE\u0301.Extra+One@Bücher.de  ", password)
         self.assertEqual(user.email, "café.extra+one@xn--bcher-kva.de")
         self.assertEqual(user.pk.version, 4)
         self.assertFalse(user.is_staff)
         self.assertFalse(user.is_superuser)
-        self.assertTrue(user.check_password("valid-credential"))
-        self.assertEqual(
-            authenticate(username="CAFÉ.EXTRA+ONE@BÜCHER.DE", password="valid-credential"), user
-        )
-        self.assertIsNone(authenticate(username="invalid", password="valid-credential"))
-        self.assertIsNone(authenticate(username=user.email, password="incorrect"))
+        self.assertTrue(user.check_password(password))
+        self.assertEqual(authenticate(username="CAFÉ.EXTRA+ONE@BÜCHER.DE", password=password), user)
+        self.assertIsNone(authenticate(username="invalid", password=password))
+        self.assertIsNone(authenticate(username=user.email, password=secrets.token_urlsafe(24)))
         self.assertNotEqual(User.objects.create_user("caféextra+one@bücher.de").pk, user.pk)
         self.assertNotEqual(User.objects.create_user("café.extra@bücher.de").pk, user.pk)
 
@@ -66,12 +66,13 @@ class IdentityTests(TestCase):
         self.assertEqual(await User.objects.aget_by_natural_key(" CAFE\u0301@EXAMPLE.ORG "), user)
 
     def test_admin_forms_and_management_command(self):
-        operator = User.objects.create_superuser("ａdmin@example.org", "unit-only-52-strong")
+        password = secrets.token_urlsafe(24)
+        operator = User.objects.create_superuser("ａdmin@example.org", password)
         login = self.client.post(
             reverse("admin:login"),
             {
                 "username": "ＡDMIN@example.org",
-                "password": "unit-only-52-strong",
+                "password": password,
                 "next": reverse("admin:index"),
             },
         )
@@ -80,14 +81,14 @@ class IdentityTests(TestCase):
             reverse("admin:identity_user_add"),
             {
                 "email": "LOCAL+Edit@Example.org",
-                "usable_password": "true",
-                "password1": "unit-only-52-strong",
-                "password2": "unit-only-52-strong",
+                "usable_password": "true",  # pragma: allowlist secret (form checkbox)
+                "password1": password,
+                "password2": password,
             },
         )
         self.assertEqual(response.status_code, 302)
         user = User.objects.get(email="local+edit@example.org")
-        self.assertTrue(user.check_password("unit-only-52-strong"))
+        self.assertTrue(user.check_password(password))
         response = self.client.post(
             reverse("admin:identity_user_change", args=[user.pk]),
             {

@@ -24,12 +24,24 @@ jobs:
         env:
           POSTGRES_DB: nutmegs_greenfield
           POSTGRES_USER: greenfield
-          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_PASSWORD: local-ci-only  # pragma: allowlist secret (disposable service)
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U greenfield -d nutmegs_greenfield"
           --health-interval 2s --health-timeout 3s --health-retries 20
+      cache:
+        image: valkey/valkey:8.1.12
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "valkey-cli ping" --health-interval 2s --health-timeout 2s --health-retries 20
+      broker:
+        image: valkey/valkey:8.1.12
+        ports: ["6380:6379"]
+        options: >-
+          --health-cmd "valkey-cli ping" --health-interval 2s --health-timeout 2s --health-retries 20
     env:
+      GREENFIELD_BROKER_URL: redis://127.0.0.1:6380/0
+      GREENFIELD_CACHE_URL: redis://127.0.0.1:6379/0
       GREENFIELD_DB_HOST: 127.0.0.1
       GREENFIELD_DB_PORT: "5432"
       GREENFIELD_DB_NAME: nutmegs_greenfield
@@ -45,8 +57,9 @@ jobs:
       - name: Verify dependencies, migrations, tests, schema and advisories
         run: ./scripts/check.sh
       - name: Validate the local development configuration
-        run: docker compose --env-file .env.example config --quiet
+        run: docker compose --profile jobs --env-file .env.example config --quiet
       - name: Build the runtime and test health before migration and after database loss
         run: |
           docker build -t nutmegs-greenfield:ci .
-          ./scripts/smoke-image.sh nutmegs-greenfield:ci
+          docker build --build-arg PROFILE=worker -t nutmegs-greenfield-jobs:ci .
+          ./scripts/smoke-image.sh nutmegs-greenfield:ci nutmegs-greenfield-jobs:ci

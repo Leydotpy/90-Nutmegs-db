@@ -4,19 +4,22 @@ version = "0.1.0"
 requires-python = ">=3.14.8,<3.15"
 dependencies = [
     "Django==5.2.19",
+    "django-allauth[headless,idp-oidc,mfa,socialaccount]==65.23.0",
+    "django-cors-headers==4.9.0",
+    "cryptography>=45",
+    "redis>=5",
     "djangorestframework==3.18.3",
     "drf-spectacular>=0.29,<1",
     "email-validator>=2.3,<3",
     "gunicorn>=23",
-    "psycopg[binary]==3.3.9",
+    "psycopg[binary,pool]==3.3.9",
 ]
 
-[project.optional-dependencies]
-identity = ["django-allauth[idp-oidc,mfa,socialaccount]==65.23.0"]
-
 [dependency-groups]
+jobs = ["celery[redis]==5.7.0", "Django==5.2.19", "redis>=5"]
 dev = [
     "coverage>=7.10",
+    "detect-secrets==1.5.0",
     "django-stubs[compatible-mypy]>=5.2,<6",
     "djangorestframework-stubs",
     "pip-audit>=2.9",

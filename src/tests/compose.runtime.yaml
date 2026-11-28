@@ -1,0 +1,66 @@
+# Disposable CI topology. Each container receives its own credentials.
+x-kv: &kv
+  image: valkey/valkey:8.1.12
+  command: ["valkey-server", "/run/service.conf"]
+x-server-files: &server-files
+  - pgdata:/var/lib/postgresql/data
+  - ${SMOKE_DIR}/server.crt:/run/server.crt:ro
+  - ${SMOKE_DIR}/server.key:/run/server.key:ro
+  - ${SMOKE_DIR}/ca.crt:/run/ca.crt:ro
+x-jobs: &jobs
+  image: ${JOBS_IMAGE}
+  env_file: ${SMOKE_DIR}/jobs.env
+  volumes: ["${SMOKE_DIR}/ca.crt:/run/ca.crt:ro"]
+  stop_grace_period: 25s
+services:
+  db:
+    image: postgres:17.12-bookworm
+    env_file: ${SMOKE_DIR}/postgres.env
+    ports: ["127.0.0.1::5432"]
+    volumes: *server-files
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        install -o postgres -g postgres -m 0600 /run/server.key /tmp/pg.key
+        exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/run/server.crt -c ssl_key_file=/tmp/pg.key
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U postgres -d smoke"]
+      interval: 1s
+      timeout: 2s
+      retries: 25
+  cache:
+    <<: *kv
+    volumes:
+      - ${SMOKE_DIR}/cache.conf:/run/service.conf:ro
+      - ${SMOKE_DIR}/server.crt:/run/server.crt:ro
+      - ${SMOKE_DIR}/server.key:/run/server.key:ro
+      - ${SMOKE_DIR}/ca.crt:/run/ca.crt:ro
+  broker:
+    <<: *kv
+    volumes:
+      - ${SMOKE_DIR}/broker.conf:/run/service.conf:ro
+      - ${SMOKE_DIR}/server.crt:/run/server.crt:ro
+      - ${SMOKE_DIR}/server.key:/run/server.key:ro
+      - ${SMOKE_DIR}/ca.crt:/run/ca.crt:ro
+  migrate:
+    image: ${WEB_IMAGE}
+    env_file: ${SMOKE_DIR}/migrate.env
+    volumes: ["${SMOKE_DIR}/ca.crt:/run/ca.crt:ro"]
+    command: ["python", "-m", "config.runtime", "migrate"]
+  web:
+    image: ${WEB_IMAGE}
+    env_file: ${SMOKE_DIR}/web.env
+    volumes:
+      - ${SMOKE_DIR}/ca.crt:/run/ca.crt:ro
+      - ${SMOKE_DIR}/oidc.pem:/run/oidc.pem:ro
+    ports: ["127.0.0.1::8000"]
+    stop_grace_period: 25s
+  worker:
+    <<: *jobs
+    command: ["python", "-m", "config.runtime", "worker"]
+  scheduler:
+    <<: *jobs
+    command: ["python", "-m", "config.runtime", "scheduler"]
+
+volumes:
+  pgdata:

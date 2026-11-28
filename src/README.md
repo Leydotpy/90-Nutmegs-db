@@ -1,10 +1,10 @@
 # 90nutmegs Django backend
 
-The greenfield project runs from this directory on Python 3.14.8 and PostgreSQL 17.12. Its dependencies, settings, database and migrations are independent of the historical application at the repository root.
+The greenfield project runs from this directory on Python 3.14.8, PostgreSQL 17.12 and Valkey 8.1.12. Use the rewrite branch and its own dependency lock.
 
-## Run locally with Docker
+## Run the backend
 
-From the rewrite checkout, run the following commands. Docker Compose creates a dedicated database, waits for it, applies migrations and then starts Django.
+From the repository root, run the following commands. Compose starts a dedicated PostgreSQL instance and shared rate-limit cache, runs the one-off migration and starts Django.
 
 ~~~sh
 cd src
@@ -14,32 +14,36 @@ curl --fail --retry 15 --retry-all-errors --retry-delay 1 http://127.0.0.1:8010/
 curl --fail http://127.0.0.1:8010/health/ready/
 ~~~
 
-The probes return `{"status":"live"}` and `{"status":"ready"}`. A missing schema or unavailable database returns HTTP 503 and `{"status":"unavailable"}` from readiness. Liveness stays available. The HTTP and database ports bind to loopback. Set `GREENFIELD_HTTP_PORT` or `GREENFIELD_DB_PORT` in the local environment file if the defaults are occupied.
+Liveness returns `{"status":"live"}`. Readiness returns `{"status":"ready"}` when the migrated identity table and shared cache are available. If either fails, readiness returns HTTP 503 with `{"status":"unavailable"}`. The schema is served at `/api/v1/schema/`. To try the development admin, run `docker compose exec web python manage.py createsuperuser` and open `http://127.0.0.1:8010/admin/`.
 
-The schema is at `/api/v1/schema/`. To try the local admin, run `docker compose exec web python manage.py createsuperuser`, enter an email and password, then open `http://127.0.0.1:8010/admin/`. The production settings expose the probes and public schema. Staff access in production belongs to DJ-06G.
+To exercise scheduled work, start the jobs profile and watch the worker receive the scheduler's health message. The broker uses a separate Valkey instance.
 
-Run `docker compose down` to stop the stack and retain the local database volume.
+~~~sh
+docker compose --profile jobs up --build -d worker scheduler
+docker compose logs -f worker
+~~~
+
+All published ports bind to loopback. Adjust the port and matching host-side connection URL in `.env` if necessary. Run `docker compose --profile jobs down` to stop the local stack and retain the PostgreSQL volume.
 
 ## Develop and verify
 
-Install uv 0.12.23 and run the commands below from this directory. The Compose development role can create the separate database that Django's test runner needs. Use a dedicated UTF-8 PostgreSQL 17 instance and the five `GREENFIELD_DB_*` values in `.env.example` to bring your own database.
+Install uv 0.12.23 and run the following commands from this directory. The local database role can create the separate database that Django's test runner needs.
 
 ~~~sh
 cp -n .env.example .env
-docker compose up -d --wait db
+docker compose --profile jobs up -d --wait db cache broker
 uv python install 3.14.8
-uv sync --locked
-uv run --env-file .env ./scripts/check.sh
+uv sync --locked --group jobs
+uv run --group jobs --env-file .env ./scripts/check.sh
 uv run --env-file .env python manage.py runserver 127.0.0.1:8011
 ~~~
 
-The check script applies migrations, runs the tests in a fresh test database, checks the lock and installed dependencies, formatting, lint, types and migration drift, compares the generated OpenAPI document and queries PyPI advisories for the locked runtime and optional identity dependencies. The default install excludes the identity extra. The checked-in schema is [openapi.yaml](openapi.yaml).
-
-To exercise the production image with a disposable PostgreSQL instance, run the following commands from this directory. The smoke check starts Gunicorn, tests the probes before and after migration, stops its own database and checks both probes again.
+The checks cover dependency consistency, Ruff, mypy, migration drift, tests, schema drift, advisories and secret detection. To exercise both production image profiles, use the following commands. The smoke test provisions isolated TLS services, generates disposable keys and cleans up afterward.
 
 ~~~sh
 docker build -t nutmegs-greenfield:check .
-./scripts/smoke-image.sh nutmegs-greenfield:check
+docker build --build-arg PROFILE=worker -t nutmegs-greenfield-jobs:check .
+./scripts/smoke-image.sh nutmegs-greenfield:check nutmegs-greenfield-jobs:check
 ~~~
 
-Management commands default to `config.settings.development`. WSGI and ASGI default to `config.settings.production`, which requires an explicit secret, host allowlist and database environment. Production migrations run as a separate command. The complete role and deployment configuration belongs to DJ-03 and DJ-25. [DJ-02 review packet](../docs/dj-02/REVIEW_PACKET.md)
+[Runtime settings and operator checks](RUNTIME.md) · [OpenAPI baseline](openapi.yaml)

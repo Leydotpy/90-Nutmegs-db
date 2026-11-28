@@ -6,20 +6,36 @@ export DJANGO_SETTINGS_MODULE=config.settings.test
 evidence=$(mktemp -d)
 trap 'rm -rf "$evidence"' EXIT
 
-uv sync --locked
-uv run --locked python -m pip check
-uv run --locked ruff format --check .
-uv run --locked ruff check .
-uv run --locked mypy
-uv run --locked python manage.py check --database default
-uv run --locked python manage.py makemigrations --check --dry-run
-uv run --locked python manage.py migrate --noinput
-uv run --locked python manage.py migrate --check
-uv run --locked coverage run manage.py test
-uv run --locked coverage report --show-missing
-uv run --locked python manage.py spectacular --validate --fail-on-warn --file "$evidence/openapi.yaml"
+uv sync --locked --group jobs
+uv run --locked --group jobs python -m pip check
+uv run --locked --group jobs ruff format --check .
+uv run --locked --group jobs ruff check .
+uv run --locked --group jobs mypy
+uv run --locked --group jobs python manage.py check --database default
+uv run --locked --group jobs python manage.py makemigrations --check --dry-run
+uv run --locked --group jobs python manage.py migrate --noinput
+uv run --locked --group jobs python manage.py migrate --check
+uv run --locked --group jobs coverage run manage.py test
+uv run --locked --group jobs coverage report --show-missing
+uv run --locked --group jobs python manage.py spectacular --validate --fail-on-warn --file "$evidence/openapi.yaml"
 diff -u openapi.yaml "$evidence/openapi.yaml"
-uv export --locked --no-dev --extra identity --no-emit-project --no-annotate --quiet \
+uv export --locked --no-dev --group jobs --no-emit-project --no-annotate --quiet \
     --output-file "$evidence/requirements.txt"
-uv run --locked pip-audit --vulnerability-service pypi --require-hashes --disable-pip --strict \
+uv run --locked --group jobs pip-audit --vulnerability-service pypi --require-hashes --disable-pip --strict \
     --requirement "$evidence/requirements.txt" --cache-dir "$evidence/audit-cache"
+
+uv run --locked --group jobs detect-secrets scan --all-files --no-verify \
+    --exclude-files '__pycache__|\.pyc$' api config domains scripts tests \
+    .env.example Dockerfile compose.yaml manage.py pyproject.toml README.md RUNTIME.md \
+    ../.github/workflows/django-greenfield.yml > "$evidence/secrets.json"
+uv run --locked --group jobs python - "$evidence/secrets.json" <<'PYTHON'
+import json, sys
+from pathlib import Path
+findings = json.loads(Path(sys.argv[1]).read_text())["results"]
+for path, records in findings.items():
+    for record in records:
+        print(f"{path}:{record['line_number']} {record['type']}", file=sys.stderr)
+if findings:
+    sys.exit(1)
+print("Scoped secret scan passed")
+PYTHON

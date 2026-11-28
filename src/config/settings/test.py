@@ -1,5 +1,11 @@
+from secrets import token_urlsafe
+
+from config.environment import cache_config
+
 from .base import *  # noqa: F403
 
-SECRET_KEY = "django-insecure-greenfield-tests-only"
+SECRET_KEY = token_urlsafe(64)
 ALLOWED_HOSTS = ["testserver", "localhost", "127.0.0.1"]
 ENABLE_LOCAL_ADMIN = True
+
+CACHES = cache_config(secure=False)

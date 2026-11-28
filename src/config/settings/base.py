@@ -1,5 +1,8 @@
-import os
+from ipaddress import IPv4Network, IPv6Network
 from pathlib import Path
+
+from config import environment as env
+from config.telemetry import LOGGING as LOGGING
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 DEBUG = False
@@ -14,12 +17,15 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "corsheaders",
     "rest_framework",
     "drf_spectacular",
     "domains.identity.apps.IdentityConfig",
 ]
 MIDDLEWARE = [
+    "config.http.RequestContext",
     "django.middleware.security.SecurityMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -40,17 +46,24 @@ TEMPLATES = [
         },
     }
 ]
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.environ.get("GREENFIELD_DB_NAME", "nutmegs_greenfield"),
-        "USER": os.environ.get("GREENFIELD_DB_USER", "greenfield"),
-        "PASSWORD": os.environ.get("GREENFIELD_DB_PASSWORD", ""),
-        "HOST": os.environ.get("GREENFIELD_DB_HOST", "127.0.0.1"),
-        "PORT": os.environ.get("GREENFIELD_DB_PORT", "55432"),
-        "OPTIONS": {"connect_timeout": 3},
-    }
+DATABASES = env.database(secure=False)
+TRUSTED_PROXY_NETWORKS: tuple[IPv4Network | IPv6Network, ...] = ()
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+CORS_URLS_REGEX = r"^/api/"
+CORS_ALLOW_CREDENTIALS = False
+CORS_EXPOSE_HEADERS = ["X-Request-ID"]
+EMAIL_TIMEOUT = 5
+EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+ACCOUNT_EMAIL_VERIFICATION = "mandatory"
+ACCOUNT_RATE_LIMITS = {
+    "login": "30/m/ip",
+    "login_failed": "5/5m/key,10/m/ip",
+    "reset_password": "5/m/key,20/m/ip",  # pragma: allowlist secret (rate limit)
 }
+ACCOUNT_ADAPTER = "allauth.account.adapter.DefaultAccountAdapter"
+IDP_OIDC_ADAPTER = "config.issuer.IssuerAdapter"
+AUTH_ISSUER = "http://localhost:8010"
+ENFORCE_DB_ROLE = False
 AUTH_USER_MODEL = "identity.User"
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": f"django.contrib.auth.password_validation.{name}"}

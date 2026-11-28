@@ -7,12 +7,40 @@ paths:
     get:
       operationId: health_live_retrieve
       description: Process is serving HTTP.
+      parameters:
+      - in: header
+        name: X-Correlation-ID
+        schema:
+          type: string
+          format: uuid
+        description: A UUID is assigned when the incoming value is missing or invalid.
+      - in: header
+        name: X-Request-ID
+        schema:
+          type: string
+          format: uuid
+        description: A UUID is assigned when the incoming value is missing or invalid.
       tags:
       - health
       security:
       - {}
       responses:
         '200':
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+              description: A UUID is assigned when the incoming value is missing or
+                invalid.
+              required: true
+            X-Correlation-ID:
+              schema:
+                type: string
+                format: uuid
+              description: A UUID is assigned when the incoming value is missing or
+                invalid.
+              required: true
           content:
             application/json:
               schema:
@@ -21,19 +49,63 @@ paths:
   /health/ready/:
     get:
       operationId: health_ready_retrieve
-      description: The migrated identity table is readable.
+      description: The migrated identity table and the shared rate-limit cache are
+        available.
+      parameters:
+      - in: header
+        name: X-Correlation-ID
+        schema:
+          type: string
+          format: uuid
+        description: A UUID is assigned when the incoming value is missing or invalid.
+      - in: header
+        name: X-Request-ID
+        schema:
+          type: string
+          format: uuid
+        description: A UUID is assigned when the incoming value is missing or invalid.
       tags:
       - health
       security:
       - {}
       responses:
         '200':
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+              description: A UUID is assigned when the incoming value is missing or
+                invalid.
+              required: true
+            X-Correlation-ID:
+              schema:
+                type: string
+                format: uuid
+              description: A UUID is assigned when the incoming value is missing or
+                invalid.
+              required: true
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProbeStatus'
           description: ''
         '503':
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+              description: A UUID is assigned when the incoming value is missing or
+                invalid.
+              required: true
+            X-Correlation-ID:
+              schema:
+                type: string
+                format: uuid
+              description: A UUID is assigned when the incoming value is missing or
+                invalid.
+              required: true
           content:
             application/json:
               schema:
