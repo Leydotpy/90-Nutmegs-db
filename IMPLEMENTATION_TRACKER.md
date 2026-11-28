@@ -1,13 +1,13 @@
 # Greenfield Django implementation tracker
 
-Sole mutable execution ledger for the Django rewrite. DJ-00 through DJ-02 have human approval. DJ-03 is in progress on the rewrite branch.
+Sole mutable execution ledger for the Django rewrite. DJ-00 through DJ-02 have human approval. DJ-03 is READY_FOR_REVIEW on the rewrite branch.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
 | DJ-00 | Legacy audit and requirements extraction | — | APPROVED | 2026-11-26 · human review and instruction to proceed · [DJ-00 review packet](docs/dj-00/REVIEW_PACKET.md) |
 | DJ-01 | Target architecture and domain modelling | DJ-00 | APPROVED | 2026-11-27 · human instruction to proceed from published DJ-01 · [review packet](docs/dj-01/REVIEW_PACKET.md) |
 | DJ-02 | Greenfield Django project initialisation | DJ-01 | APPROVED | 2026-11-27 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/0d2499fe848638f62294f372bf23cf2daf770f79) · [PostgreSQL CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46035332882) · [review packet](docs/dj-02/REVIEW_PACKET.md) |
-| DJ-03 | Configuration, runtime and infrastructure foundation | DJ-02 | IN_PROGRESS | 2026-11-27 · started at f6f9b3a after DJ-02 approval |
+| DJ-03 | Configuration, runtime and infrastructure foundation | DJ-02 | READY_FOR_REVIEW | 2026-11-28 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/f5d45c7813f100e8038aba9cda6fdd295dee33c4) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46171319262) · [review packet](docs/dj-03/REVIEW_PACKET.md) |
 | DJ-04 | Shared service contracts and integration boundaries | DJ-01, DJ-02, DJ-03 | NOT_STARTED | — |
 | DJ-05 | Event infrastructure and transactional outbox | DJ-04 | NOT_STARTED | — |
 | DJ-06A | Canonical user and Django Auth foundation | DJ-02, DJ-03 | NOT_STARTED | — |
@@ -52,6 +52,8 @@ DJ-00 ran on 26 November 2026 against the approved historical reference `9c7c94e
 
 DJ-02 passed the clean-checkout suite with 16 tests and the hosted PostgreSQL and image checks. Its greenfield project, initial identity migration and local test guide are published. Following the reviewer's instruction, DJ-03 was the sole eligible concern and started from a clean worktree at `f6f9b3a8d7de798aec55dffbf07dc680fa3d8b89`.
 
+DJ-03 passed 26 tests on a clean checkout plus real TLS, role isolation, concurrency and shutdown checks. GitHub Actions passed both image builds and the outage/recovery smoke test. DJ-04 and DJ-06A await DJ-03 approval.
+
 ## Approval and publication
 
 - 2026-11-26 · DJ-00 · Human reviewer, in this chat: “i have done the review. lets move on.” Recorded as approval of the submitted baseline for the next concern. Historical master checksum provenance remains as documented.
@@ -61,6 +63,7 @@ DJ-02 passed the clean-checkout suite with 16 tests and the hosted PostgreSQL an
 
 ## Evidence
 
+- DJ-03 · [Review evidence and rollback](docs/dj-03/REVIEW_PACKET.md) · [Runtime operator guide](src/RUNTIME.md) · [Hosted CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46171319262)
 - DJ-02 · [Review packet, checks and rollback](docs/dj-02/REVIEW_PACKET.md) · [Run locally](src/README.md) · [Hosted CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46035332882)
 - DJ-01 · [Review packet and commands](docs/dj-01/REVIEW_PACKET.md) · [Architecture and ADR index](docs/ARCHITECTURE.md) · [Domain ownership and diagrams](docs/dj-01/DOMAIN_MODEL.md)
 - DJ-00 · [Review packet, acceptance criteria and reproduction](docs/dj-00/REVIEW_PACKET.md)

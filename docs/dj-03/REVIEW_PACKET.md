@@ -1,0 +1,39 @@
+# DJ-03 review packet
+
+**READY_FOR_REVIEW · Runtime and infrastructure foundation · 28 November 2026 (Lagos).** The implementation is published on `rewrite/django-greenfield`. [Implementation f5d45c7](https://github.com/Leydotpy/90-Nutmegs-db/commit/f5d45c7813f100e8038aba9cda6fdd295dee33c4) · [GitHub Actions](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46171319262)
+
+| Item | Record |
+|---|---|
+| Authority and base | The reviewer said “lets continue to the next task” after the DJ-02 handoff. DJ-02 was recorded as approved. DJ-03 was the sole eligible concern and started on a clean worktree at `f6f9b3a8d7de798aec55dffbf07dc680fa3d8b89`. |
+| Requirements | DJ-03, the accepted runtime/identity/HTTP/jobs ADRs, identity architecture and client contract. Historical SF-02/03/21/22/24/25/27 were consulted through the section map. Live infrastructure provisioning belongs to later concerns. |
+| Ownership | `src/config/` owns trust configuration, process entry points, connection limits, safe logging and operator checks. `src/api/` owns the public probes. Redaction, middleware and health behavior have regression tests under `src/tests/`. The Dockerfile, Compose profiles and greenfield workflow exercise these entry points. |
+| Data and compatibility | Domain models and migrations have no diff from DJ-02. Both public probe paths and response bodies are preserved. Readiness now requires a writable shared rate cache and a least-privilege database role in production. Correlation headers are additive and documented in OpenAPI. |
+| Runtime choice | Gunicorn serves HTTP. A separate Celery 5.7.0 image runs an ordinary worker or singleton scheduler. Separate Valkey 8.1.12 instances serve rate counters and the disposable heartbeat queue. DJ-04/05 own future transport contracts and durable events. |
+
+## Acceptance evidence
+
+| Criterion | Observed result |
+|---|---|
+| Unsafe production configuration fails at startup | Fresh WSGI startup rejected weak/missing secrets, invalid or unlisted issuer origins, unsafe cache transport/options, missing signing and mail credentials, wildcard trust, an oversized DB topology and inconsistent HSTS flags. The configured allauth adapter returned the fixed issuer when loaded with the vendor apps in a test-only subprocess. |
+| Critical dependencies are distinguishable | Public readiness failed with HTTP 503 on an unreachable TLS cache or unreadable identity table and returned 200 on recovery. Broker loss kept web readiness at 200. Liveness returned 200 throughout. Role-specific checks reported dependency booleans. No public response contained a hostname, DSN or exception. |
+| Separate authority for migration and web | The isolated migration role applied Django migrations and a second invocation found nothing to apply. Production refused a superuser as migrator. The web role connected over verified TLS and PostgreSQL denied its attempted DDL with SQLSTATE `42501`. A concurrent migration was refused while another session held the advisory lock. |
+| Lightweight images and shutdown | The web server completed 12 concurrent HTTP requests. A further request was held on an observed PostgreSQL lock, Gunicorn received TERM, the lock was released and the response completed before the process exited 0. Two real worker child processes finished their active test tasks during warm shutdown and retained the published correlation ID. The actual scheduler delivered the expiring heartbeat over authenticated TLS to the worker. Both roles exited 0 on TERM. |
+| Secrets and auth dependencies | Allauth 65.23.0 was the newest published release checked on 27 November UTC; PyPI listed no advisories for that release. The lock includes social, headless, MFA and OIDC extras. Strict hash-based pip-audit found no known advisories for the locked runtime and jobs exports. Scope-limited secret detection passed. Checks against real web, worker and scheduler logs found none of the generated credentials, broker passwords or private-key material. |
+| Legacy isolation | Target origin/import and migration-graph checks passed. The historical source, root lock and settings, legacy CI and SF tracker have no diff. The approved SF-06 ref still points to `9c7c94e595c127f035e5a5a5043f5e22df627bf6`. |
+
+The push-triggered GitHub Actions job passed, including clean checks, Compose validation, both image builds and the full TLS outage and shutdown sequence. The runtime content check found no FFmpeg executable or media/ML modules in the web image. [CI result](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46171319262)
+
+## Reproduction and results
+
+1. From `src/`, start the development dependencies with `docker compose --profile jobs up -d --wait db cache broker`. Run `uv run --env-file .env --group jobs ./scripts/check.sh`. In a detached clean checkout, the locked installation, pip consistency, Ruff format and lint, mypy (31 source files), Django checks and fresh PostgreSQL migrations exited 0. **26 tests passed, 0 skipped.** Schema regeneration matched the snapshot, the dependency audit passed and the secret scan passed. Test-runner statement coverage was 60%. Process, TLS and image checks run separately. [Local setup](../../src/README.md)
+2. Build the web and jobs images and run `./scripts/smoke-image.sh WEB_IMAGE JOBS_IMAGE`. The disposable fixture generates role credentials and a CA with server certificates. The smoke checks exercise the real production entry points, database grants, pre-migration readiness, dependency outages, log redaction, web image contents and shutdown. [Smoke checks](../../src/scripts/smoke-image.sh) · [Hosted job](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46171319262/job/141060155414)
+3. Run `python -m config.runtime check-web` with the web environment or `check-broker` with the jobs environment. Healthy checks exited 0 and unavailable dependencies exited 1. `manage.py check --deploy --database default` reported the two expected HSTS warnings for the host-only policy. Both disappeared when the fixture explicitly enabled subdomain coverage and preload. Production activation remains a hostname-ownership decision. [Configuration, budgets and operations](../../src/RUNTIME.md)
+4. From the repository root, `python3 docs/dj-00/verify.py`, `python3 docs/dj-01/verify.py` and `git diff --check f6f9b3a..HEAD` passed. The historical application suite was last exercised at DJ-01. This concern's regression gate uses the isolated target.
+
+## Scope, failure and rollback
+
+Only the migration process receives schema-writer credentials. Web readiness checks the identity table and the rate-cache write path. The cache holds counters and the broker carries short-lived runtime work. A full rate cache uses no eviction and refuses new writes. When workers are offline, Celery checks pulse expiry upon delivery; the broker's independent memory cap bounds backlog storage. Process logs use an allowlist of fields. Celery may also emit a fixed warm-shutdown console notice.
+
+PostgreSQL, Valkey, TLS, Gunicorn, Celery and the PyPI advisory service were real. A unit test injected an exception to examine redaction, and two synthetic tasks held work open for the drain test. Production SMTP configuration was instantiated; external mail delivery, social providers, actual OIDC issuance, BFF integration and a live rollout were outside this concern. DJ-06B/D and DJ-24 retain their qualification gates. Production cloud provisioning, HA/restore, fleet monitoring and load targets retain their later owners.
+
+Roll back by stopping the jobs profile, restoring the previous web image and its matching environment and verifying probes before switching traffic. Preserve PostgreSQL. DJ-03 adds no migration to reverse. The reviewer's approval of DJ-03 is pending. Its approval makes DJ-04 and DJ-06A eligible.
