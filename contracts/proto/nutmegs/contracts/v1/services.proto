@@ -1,0 +1,273 @@
+syntax = "proto3";
+
+package nutmegs.contracts.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Profile versions select closed, owner-reviewed parameters. No executable options.
+enum Operation {
+  OPERATION_UNSPECIFIED = 0;
+  AUDIO_PROBE = 1;
+  AUDIO_NORMALISE = 2;
+  AUDIO_EXTRACT = 3;
+  AUDIO_WAVEFORM = 4;
+  AUDIO_SEGMENT = 5;
+  AUDIO_MIX = 6;
+  VIDEO_PROBE = 10;
+  VIDEO_ENCODE = 11;
+  VIDEO_SEGMENT = 12;
+  VIDEO_THUMBNAIL = 13;
+  VIDEO_COMPOSE = 14;
+  IMAGE_RESIZE = 20;
+  IMAGE_OPTIMISE = 21;
+  IMAGE_QUOTE_CARD = 22;
+  SPEECH_TRANSCRIBE = 30;
+  AI_SUMMARISE = 40;
+  AI_TRANSLATE = 41;
+  AI_EDITORIAL = 42;
+  AI_EXTRACT_ENTITIES = 43;
+  DISCOVERY_RANK = 50;
+  DISCOVERY_SEARCH = 51;
+  STORAGE_UPLOAD = 60;
+  STORAGE_VERIFY = 61;
+  STORAGE_DELIVER = 62;
+  STORAGE_RECONCILE = 63;
+  STORAGE_DELETE = 64;
+  LIVE_SCHEDULE = 70;
+  LIVE_ADMIT = 71;
+  LIVE_SET_ROLE = 72;
+  LIVE_STATUS = 73;
+}
+
+enum JobState {
+  JOB_STATE_UNSPECIFIED = 0;
+  QUEUED = 1;
+  DISPATCHED = 2;
+  ACCEPTED = 3;
+  RUNNING = 4;
+  SUCCEEDED = 5;
+  FAILED = 6;
+  CANCEL_REQUESTED = 7;
+  CANCELLED = 8;
+  EXPIRED = 9;
+}
+
+// Safe to store. Never send provider exception text.
+enum Failure {
+  FAILURE_UNSPECIFIED = 0;
+  BAD_INPUT = 1;
+  DENIED = 2;
+  UNSUPPORTED = 3;
+  UNAVAILABLE = 4;
+  OVER_CAPACITY = 5;
+  DEADLINE_EXCEEDED = 6;
+  UNKNOWN_REFERENCE = 7;
+  CONFLICT = 8;
+}
+
+enum AccountState {
+  ACCOUNT_STATE_UNSPECIFIED = 0;
+  ACTIVE = 1;
+  SUSPENDED = 2;
+  DELETION_PENDING = 3;
+  DELETED = 4;
+}
+
+enum LiveState {
+  LIVE_STATE_UNSPECIFIED = 0;
+  SCHEDULED = 1;
+  ON_AIR = 2;
+  ENDED = 3;
+  INTERRUPTED = 4;
+}
+
+enum ArtifactKind {
+  ARTIFACT_KIND_UNSPECIFIED = 0;
+  AUDIO = 1;
+  VIDEO = 2;
+  IMAGE = 3;
+  TRANSCRIPT = 4;
+  DOCUMENT = 5;
+  RANKED_IDS = 6;
+  MANIFEST = 7;
+}
+
+message Capability {
+  Operation operation = 1;
+  uint32 profile_version = 2;
+}
+
+message ObjectRevision {
+  string asset_id = 1;
+  uint64 revision = 2;
+  string object_id = 3; // Immutable application reference, resolved under tenant scope.
+}
+
+message Artifact {
+  ObjectRevision object = 1;
+  string sha256 = 2;
+  ArtifactKind kind = 3;
+  uint64 size_bytes = 4;
+  optional uint64 duration_ms = 5;
+}
+
+message Attempt {
+  string job_id = 1;
+  string attempt_id = 2; // Unique lease identity per dispatch attempt.
+  uint32 number = 3;
+  Capability capability = 4;
+}
+
+message JobSubmitted {
+  Attempt attempt = 1;
+  string idempotency_key = 2;
+  repeated ObjectRevision inputs = 3;
+  google.protobuf.Timestamp deadline = 4;
+}
+
+message JobCancelRequested { Attempt attempt = 1; }
+
+message JobResult {
+  Attempt attempt = 1;
+  JobState state = 2;
+  repeated Artifact outputs = 3;
+  Failure failure = 4;
+  bool retryable = 5;
+  google.protobuf.Timestamp completed_at = 6;
+  string build_id = 7; // Immutable processor/model/index provenance UUID.
+}
+
+message IdentityLifecycle { AccountState state = 1; }
+
+message LiveChanged { LiveState state = 1; }
+
+message RecordingCompleted {
+  string attempt_id = 1;
+  Artifact recording = 2;
+}
+
+// Topic, producer and subject must match the registered payload.
+// Only the authenticated adapter supplies delivery identity and authorization.
+message Event {
+  string event_id = 1;
+  string type = 2;
+  uint32 schema_version = 3;
+  google.protobuf.Timestamp occurred_at = 4;
+  string producer = 5;
+  string correlation_id = 6;
+  optional string causation_id = 7;
+  string aggregate_type = 8;
+  string aggregate_id = 9;
+  uint64 aggregate_version = 10;
+  optional string tenant_id = 11;
+  oneof payload {
+    JobSubmitted job_submitted = 20;
+    JobCancelRequested job_cancel_requested = 21;
+    JobResult job_result = 22;
+    IdentityLifecycle identity_lifecycle = 23;
+    LiveChanged live_changed = 24;
+    RecordingCompleted recording_completed = 25;
+  }
+}
+
+// A bounded point-in-time read. Commands and results travel as events.
+message CapabilityQuery {}
+message JobQuery { Attempt attempt = 1; }
+message ObjectQuery { ObjectRevision object = 1; }
+message LiveQuery { string broadcast_id = 1; }
+
+message ControlQuery {
+  uint32 schema_version = 1;
+  string request_id = 2;
+  string tenant_id = 3;
+  google.protobuf.Timestamp deadline = 4;
+  oneof query {
+    CapabilityQuery capabilities = 10;
+    JobQuery job = 11;
+    ObjectQuery object = 12;
+    LiveQuery live = 13;
+  }
+}
+message Capabilities {
+  repeated Capability supported = 1;
+}
+message JobSnapshot {
+  Attempt attempt = 1;
+  JobState state = 2;
+}
+message LiveSnapshot {
+  string broadcast_id = 1;
+  uint64 sequence = 2;
+  LiveState state = 3;
+}
+message ControlReply {
+  uint32 schema_version = 1;
+  string request_id = 2;
+  string tenant_id = 3;
+  oneof outcome {
+    Capabilities capabilities = 10;
+    JobSnapshot job = 11;
+    Artifact object = 12;
+    LiveSnapshot live = 13;
+    Failure error = 14;
+  }
+}
+// Bounded control intents. A reply may contain a transient bearer capability.
+// Neither the command nor its reply is an event or an outbox payload.
+enum LiveRole {
+  LIVE_ROLE_UNSPECIFIED = 0;
+  LISTENER = 1;
+  SPEAKER = 2;
+  MODERATOR = 3;
+}
+enum TransferUse {
+  TRANSFER_USE_UNSPECIFIED = 0;
+  WRITE_INGRESS = 1;
+  READ_PREVIEW = 2;
+  READ_STREAM = 3;
+  READ_DOWNLOAD = 4;
+}
+message StorageIntent {
+  ObjectRevision object = 1;
+  TransferUse use = 2;
+  uint64 max_bytes = 3; // Required for upload.
+  google.protobuf.Timestamp grant_until = 4;
+}
+message BroadcastIntent {
+  string broadcast_id = 1;
+  uint64 version = 2;
+  optional string participant_id = 3; // Canonical user ID for admission or role changes.
+  LiveRole role = 4;
+  google.protobuf.Timestamp scheduled_for = 5;
+  google.protobuf.Timestamp grant_until = 6;
+}
+message ControlCommand {
+  uint32 schema_version = 1;
+  string request_id = 2; // Idempotency key scoped to tenant, operation and immutable intent.
+  string tenant_id = 3;
+  google.protobuf.Timestamp deadline = 4;
+  Capability capability = 5;
+  oneof target {
+    StorageIntent storage = 10;
+    BroadcastIntent broadcast = 11;
+  }
+}
+message Applied {}
+message EphemeralGrant {
+  string value = 1; // Opaque bearer, never log, persist, or place in an event.
+  google.protobuf.Timestamp expires_at = 2;
+}
+message CommandReply {
+  uint32 schema_version = 1;
+  string request_id = 2;
+  string tenant_id = 3;
+  oneof outcome {
+    Applied applied = 10;
+    EphemeralGrant grant = 11;
+    Failure error = 12;
+  }
+}
+service ServiceControl {
+  rpc Inspect(ControlQuery) returns (ControlReply);
+  rpc Apply(ControlCommand) returns (CommandReply);
+}

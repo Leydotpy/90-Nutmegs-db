@@ -1,0 +1,1214 @@
+name: "nutmegs/contracts/v1/services.proto"
+package: "nutmegs.contracts.v1"
+dependency: "google/protobuf/timestamp.proto"
+message_type {
+  name: "Capability"
+  field {
+    name: "operation"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_ENUM
+    type_name: ".nutmegs.contracts.v1.Operation"
+    json_name: "operation"
+  }
+  field {
+    name: "profile_version"
+    number: 2
+    label: LABEL_OPTIONAL
+    type: TYPE_UINT32
+    json_name: "profileVersion"
+  }
+}
+message_type {
+  name: "ObjectRevision"
+  field {
+    name: "asset_id"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "assetId"
+  }
+  field {
+    name: "revision"
+    number: 2
+    label: LABEL_OPTIONAL
+    type: TYPE_UINT64
+    json_name: "revision"
+  }
+  field {
+    name: "object_id"
+    number: 3
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "objectId"
+  }
+}
+message_type {
+  name: "Artifact"
+  field {
+    name: "object"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.ObjectRevision"
+    json_name: "object"
+  }
+  field {
+    name: "sha256"
+    number: 2
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "sha256"
+  }
+  field {
+    name: "kind"
+    number: 3
+    label: LABEL_OPTIONAL
+    type: TYPE_ENUM
+    type_name: ".nutmegs.contracts.v1.ArtifactKind"
+    json_name: "kind"
+  }
+  field {
+    name: "size_bytes"
+    number: 4
+    label: LABEL_OPTIONAL
+    type: TYPE_UINT64
+    json_name: "sizeBytes"
+  }
+  field {
+    name: "duration_ms"
+    number: 5
+    label: LABEL_OPTIONAL
+    type: TYPE_UINT64
+    oneof_index: 0
+    json_name: "durationMs"
+    proto3_optional: true
+  }
+  oneof_decl {
+    name: "_duration_ms"
+  }
+}
+message_type {
+  name: "Attempt"
+  field {
+    name: "job_id"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "jobId"
+  }
+  field {
+    name: "attempt_id"
+    number: 2
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "attemptId"
+  }
+  field {
+    name: "number"
+    number: 3
+    label: LABEL_OPTIONAL
+    type: TYPE_UINT32
+    json_name: "number"
+  }
+  field {
+    name: "capability"
+    number: 4
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.Capability"
+    json_name: "capability"
+  }
+}
+message_type {
+  name: "JobSubmitted"
+  field {
+    name: "attempt"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.Attempt"
+    json_name: "attempt"
+  }
+  field {
+    name: "idempotency_key"
+    number: 2
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "idempotencyKey"
+  }
+  field {
+    name: "inputs"
+    number: 3
+    label: LABEL_REPEATED
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.ObjectRevision"
+    json_name: "inputs"
+  }
+  field {
+    name: "deadline"
+    number: 4
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".google.protobuf.Timestamp"
+    json_name: "deadline"
+  }
+}
+message_type {
+  name: "JobCancelRequested"
+  field {
+    name: "attempt"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.Attempt"
+    json_name: "attempt"
+  }
+}
+message_type {
+  name: "JobResult"
+  field {
+    name: "attempt"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.Attempt"
+    json_name: "attempt"
+  }
+  field {
+    name: "state"
+    number: 2
+    label: LABEL_OPTIONAL
+    type: TYPE_ENUM
+    type_name: ".nutmegs.contracts.v1.JobState"
+    json_name: "state"
+  }
+  field {
+    name: "outputs"
+    number: 3
+    label: LABEL_REPEATED
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.Artifact"
+    json_name: "outputs"
+  }
+  field {
+    name: "failure"
+    number: 4
+    label: LABEL_OPTIONAL
+    type: TYPE_ENUM
+    type_name: ".nutmegs.contracts.v1.Failure"
+    json_name: "failure"
+  }
+  field {
+    name: "retryable"
+    number: 5
+    label: LABEL_OPTIONAL
+    type: TYPE_BOOL
+    json_name: "retryable"
+  }
+  field {
+    name: "completed_at"
+    number: 6
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".google.protobuf.Timestamp"
+    json_name: "completedAt"
+  }
+  field {
+    name: "build_id"
+    number: 7
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "buildId"
+  }
+}
+message_type {
+  name: "IdentityLifecycle"
+  field {
+    name: "state"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_ENUM
+    type_name: ".nutmegs.contracts.v1.AccountState"
+    json_name: "state"
+  }
+}
+message_type {
+  name: "LiveChanged"
+  field {
+    name: "state"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_ENUM
+    type_name: ".nutmegs.contracts.v1.LiveState"
+    json_name: "state"
+  }
+}
+message_type {
+  name: "RecordingCompleted"
+  field {
+    name: "attempt_id"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "attemptId"
+  }
+  field {
+    name: "recording"
+    number: 2
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.Artifact"
+    json_name: "recording"
+  }
+}
+message_type {
+  name: "Event"
+  field {
+    name: "event_id"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "eventId"
+  }
+  field {
+    name: "type"
+    number: 2
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "type"
+  }
+  field {
+    name: "schema_version"
+    number: 3
+    label: LABEL_OPTIONAL
+    type: TYPE_UINT32
+    json_name: "schemaVersion"
+  }
+  field {
+    name: "occurred_at"
+    number: 4
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".google.protobuf.Timestamp"
+    json_name: "occurredAt"
+  }
+  field {
+    name: "producer"
+    number: 5
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "producer"
+  }
+  field {
+    name: "correlation_id"
+    number: 6
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "correlationId"
+  }
+  field {
+    name: "causation_id"
+    number: 7
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    oneof_index: 1
+    json_name: "causationId"
+    proto3_optional: true
+  }
+  field {
+    name: "aggregate_type"
+    number: 8
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "aggregateType"
+  }
+  field {
+    name: "aggregate_id"
+    number: 9
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "aggregateId"
+  }
+  field {
+    name: "aggregate_version"
+    number: 10
+    label: LABEL_OPTIONAL
+    type: TYPE_UINT64
+    json_name: "aggregateVersion"
+  }
+  field {
+    name: "tenant_id"
+    number: 11
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    oneof_index: 2
+    json_name: "tenantId"
+    proto3_optional: true
+  }
+  field {
+    name: "job_submitted"
+    number: 20
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.JobSubmitted"
+    oneof_index: 0
+    json_name: "jobSubmitted"
+  }
+  field {
+    name: "job_cancel_requested"
+    number: 21
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.JobCancelRequested"
+    oneof_index: 0
+    json_name: "jobCancelRequested"
+  }
+  field {
+    name: "job_result"
+    number: 22
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.JobResult"
+    oneof_index: 0
+    json_name: "jobResult"
+  }
+  field {
+    name: "identity_lifecycle"
+    number: 23
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.IdentityLifecycle"
+    oneof_index: 0
+    json_name: "identityLifecycle"
+  }
+  field {
+    name: "live_changed"
+    number: 24
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.LiveChanged"
+    oneof_index: 0
+    json_name: "liveChanged"
+  }
+  field {
+    name: "recording_completed"
+    number: 25
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.RecordingCompleted"
+    oneof_index: 0
+    json_name: "recordingCompleted"
+  }
+  oneof_decl {
+    name: "payload"
+  }
+  oneof_decl {
+    name: "_causation_id"
+  }
+  oneof_decl {
+    name: "_tenant_id"
+  }
+}
+message_type {
+  name: "CapabilityQuery"
+}
+message_type {
+  name: "JobQuery"
+  field {
+    name: "attempt"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.Attempt"
+    json_name: "attempt"
+  }
+}
+message_type {
+  name: "ObjectQuery"
+  field {
+    name: "object"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.ObjectRevision"
+    json_name: "object"
+  }
+}
+message_type {
+  name: "LiveQuery"
+  field {
+    name: "broadcast_id"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "broadcastId"
+  }
+}
+message_type {
+  name: "ControlQuery"
+  field {
+    name: "schema_version"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_UINT32
+    json_name: "schemaVersion"
+  }
+  field {
+    name: "request_id"
+    number: 2
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "requestId"
+  }
+  field {
+    name: "tenant_id"
+    number: 3
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "tenantId"
+  }
+  field {
+    name: "deadline"
+    number: 4
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".google.protobuf.Timestamp"
+    json_name: "deadline"
+  }
+  field {
+    name: "capabilities"
+    number: 10
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.CapabilityQuery"
+    oneof_index: 0
+    json_name: "capabilities"
+  }
+  field {
+    name: "job"
+    number: 11
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.JobQuery"
+    oneof_index: 0
+    json_name: "job"
+  }
+  field {
+    name: "object"
+    number: 12
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.ObjectQuery"
+    oneof_index: 0
+    json_name: "object"
+  }
+  field {
+    name: "live"
+    number: 13
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.LiveQuery"
+    oneof_index: 0
+    json_name: "live"
+  }
+  oneof_decl {
+    name: "query"
+  }
+}
+message_type {
+  name: "Capabilities"
+  field {
+    name: "supported"
+    number: 1
+    label: LABEL_REPEATED
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.Capability"
+    json_name: "supported"
+  }
+}
+message_type {
+  name: "JobSnapshot"
+  field {
+    name: "attempt"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.Attempt"
+    json_name: "attempt"
+  }
+  field {
+    name: "state"
+    number: 2
+    label: LABEL_OPTIONAL
+    type: TYPE_ENUM
+    type_name: ".nutmegs.contracts.v1.JobState"
+    json_name: "state"
+  }
+}
+message_type {
+  name: "LiveSnapshot"
+  field {
+    name: "broadcast_id"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "broadcastId"
+  }
+  field {
+    name: "sequence"
+    number: 2
+    label: LABEL_OPTIONAL
+    type: TYPE_UINT64
+    json_name: "sequence"
+  }
+  field {
+    name: "state"
+    number: 3
+    label: LABEL_OPTIONAL
+    type: TYPE_ENUM
+    type_name: ".nutmegs.contracts.v1.LiveState"
+    json_name: "state"
+  }
+}
+message_type {
+  name: "ControlReply"
+  field {
+    name: "schema_version"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_UINT32
+    json_name: "schemaVersion"
+  }
+  field {
+    name: "request_id"
+    number: 2
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "requestId"
+  }
+  field {
+    name: "tenant_id"
+    number: 3
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "tenantId"
+  }
+  field {
+    name: "capabilities"
+    number: 10
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.Capabilities"
+    oneof_index: 0
+    json_name: "capabilities"
+  }
+  field {
+    name: "job"
+    number: 11
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.JobSnapshot"
+    oneof_index: 0
+    json_name: "job"
+  }
+  field {
+    name: "object"
+    number: 12
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.Artifact"
+    oneof_index: 0
+    json_name: "object"
+  }
+  field {
+    name: "live"
+    number: 13
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.LiveSnapshot"
+    oneof_index: 0
+    json_name: "live"
+  }
+  field {
+    name: "error"
+    number: 14
+    label: LABEL_OPTIONAL
+    type: TYPE_ENUM
+    type_name: ".nutmegs.contracts.v1.Failure"
+    oneof_index: 0
+    json_name: "error"
+  }
+  oneof_decl {
+    name: "outcome"
+  }
+}
+message_type {
+  name: "StorageIntent"
+  field {
+    name: "object"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.ObjectRevision"
+    json_name: "object"
+  }
+  field {
+    name: "use"
+    number: 2
+    label: LABEL_OPTIONAL
+    type: TYPE_ENUM
+    type_name: ".nutmegs.contracts.v1.TransferUse"
+    json_name: "use"
+  }
+  field {
+    name: "max_bytes"
+    number: 3
+    label: LABEL_OPTIONAL
+    type: TYPE_UINT64
+    json_name: "maxBytes"
+  }
+  field {
+    name: "grant_until"
+    number: 4
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".google.protobuf.Timestamp"
+    json_name: "grantUntil"
+  }
+}
+message_type {
+  name: "BroadcastIntent"
+  field {
+    name: "broadcast_id"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "broadcastId"
+  }
+  field {
+    name: "version"
+    number: 2
+    label: LABEL_OPTIONAL
+    type: TYPE_UINT64
+    json_name: "version"
+  }
+  field {
+    name: "participant_id"
+    number: 3
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    oneof_index: 0
+    json_name: "participantId"
+    proto3_optional: true
+  }
+  field {
+    name: "role"
+    number: 4
+    label: LABEL_OPTIONAL
+    type: TYPE_ENUM
+    type_name: ".nutmegs.contracts.v1.LiveRole"
+    json_name: "role"
+  }
+  field {
+    name: "scheduled_for"
+    number: 5
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".google.protobuf.Timestamp"
+    json_name: "scheduledFor"
+  }
+  field {
+    name: "grant_until"
+    number: 6
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".google.protobuf.Timestamp"
+    json_name: "grantUntil"
+  }
+  oneof_decl {
+    name: "_participant_id"
+  }
+}
+message_type {
+  name: "ControlCommand"
+  field {
+    name: "schema_version"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_UINT32
+    json_name: "schemaVersion"
+  }
+  field {
+    name: "request_id"
+    number: 2
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "requestId"
+  }
+  field {
+    name: "tenant_id"
+    number: 3
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "tenantId"
+  }
+  field {
+    name: "deadline"
+    number: 4
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".google.protobuf.Timestamp"
+    json_name: "deadline"
+  }
+  field {
+    name: "capability"
+    number: 5
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.Capability"
+    json_name: "capability"
+  }
+  field {
+    name: "storage"
+    number: 10
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.StorageIntent"
+    oneof_index: 0
+    json_name: "storage"
+  }
+  field {
+    name: "broadcast"
+    number: 11
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.BroadcastIntent"
+    oneof_index: 0
+    json_name: "broadcast"
+  }
+  oneof_decl {
+    name: "target"
+  }
+}
+message_type {
+  name: "Applied"
+}
+message_type {
+  name: "EphemeralGrant"
+  field {
+    name: "value"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "value"
+  }
+  field {
+    name: "expires_at"
+    number: 2
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".google.protobuf.Timestamp"
+    json_name: "expiresAt"
+  }
+}
+message_type {
+  name: "CommandReply"
+  field {
+    name: "schema_version"
+    number: 1
+    label: LABEL_OPTIONAL
+    type: TYPE_UINT32
+    json_name: "schemaVersion"
+  }
+  field {
+    name: "request_id"
+    number: 2
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "requestId"
+  }
+  field {
+    name: "tenant_id"
+    number: 3
+    label: LABEL_OPTIONAL
+    type: TYPE_STRING
+    json_name: "tenantId"
+  }
+  field {
+    name: "applied"
+    number: 10
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.Applied"
+    oneof_index: 0
+    json_name: "applied"
+  }
+  field {
+    name: "grant"
+    number: 11
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".nutmegs.contracts.v1.EphemeralGrant"
+    oneof_index: 0
+    json_name: "grant"
+  }
+  field {
+    name: "error"
+    number: 12
+    label: LABEL_OPTIONAL
+    type: TYPE_ENUM
+    type_name: ".nutmegs.contracts.v1.Failure"
+    oneof_index: 0
+    json_name: "error"
+  }
+  oneof_decl {
+    name: "outcome"
+  }
+}
+enum_type {
+  name: "Operation"
+  value {
+    name: "OPERATION_UNSPECIFIED"
+    number: 0
+  }
+  value {
+    name: "AUDIO_PROBE"
+    number: 1
+  }
+  value {
+    name: "AUDIO_NORMALISE"
+    number: 2
+  }
+  value {
+    name: "AUDIO_EXTRACT"
+    number: 3
+  }
+  value {
+    name: "AUDIO_WAVEFORM"
+    number: 4
+  }
+  value {
+    name: "AUDIO_SEGMENT"
+    number: 5
+  }
+  value {
+    name: "AUDIO_MIX"
+    number: 6
+  }
+  value {
+    name: "VIDEO_PROBE"
+    number: 10
+  }
+  value {
+    name: "VIDEO_ENCODE"
+    number: 11
+  }
+  value {
+    name: "VIDEO_SEGMENT"
+    number: 12
+  }
+  value {
+    name: "VIDEO_THUMBNAIL"
+    number: 13
+  }
+  value {
+    name: "VIDEO_COMPOSE"
+    number: 14
+  }
+  value {
+    name: "IMAGE_RESIZE"
+    number: 20
+  }
+  value {
+    name: "IMAGE_OPTIMISE"
+    number: 21
+  }
+  value {
+    name: "IMAGE_QUOTE_CARD"
+    number: 22
+  }
+  value {
+    name: "SPEECH_TRANSCRIBE"
+    number: 30
+  }
+  value {
+    name: "AI_SUMMARISE"
+    number: 40
+  }
+  value {
+    name: "AI_TRANSLATE"
+    number: 41
+  }
+  value {
+    name: "AI_EDITORIAL"
+    number: 42
+  }
+  value {
+    name: "AI_EXTRACT_ENTITIES"
+    number: 43
+  }
+  value {
+    name: "DISCOVERY_RANK"
+    number: 50
+  }
+  value {
+    name: "DISCOVERY_SEARCH"
+    number: 51
+  }
+  value {
+    name: "STORAGE_UPLOAD"
+    number: 60
+  }
+  value {
+    name: "STORAGE_VERIFY"
+    number: 61
+  }
+  value {
+    name: "STORAGE_DELIVER"
+    number: 62
+  }
+  value {
+    name: "STORAGE_RECONCILE"
+    number: 63
+  }
+  value {
+    name: "STORAGE_DELETE"
+    number: 64
+  }
+  value {
+    name: "LIVE_SCHEDULE"
+    number: 70
+  }
+  value {
+    name: "LIVE_ADMIT"
+    number: 71
+  }
+  value {
+    name: "LIVE_SET_ROLE"
+    number: 72
+  }
+  value {
+    name: "LIVE_STATUS"
+    number: 73
+  }
+}
+enum_type {
+  name: "JobState"
+  value {
+    name: "JOB_STATE_UNSPECIFIED"
+    number: 0
+  }
+  value {
+    name: "QUEUED"
+    number: 1
+  }
+  value {
+    name: "DISPATCHED"
+    number: 2
+  }
+  value {
+    name: "ACCEPTED"
+    number: 3
+  }
+  value {
+    name: "RUNNING"
+    number: 4
+  }
+  value {
+    name: "SUCCEEDED"
+    number: 5
+  }
+  value {
+    name: "FAILED"
+    number: 6
+  }
+  value {
+    name: "CANCEL_REQUESTED"
+    number: 7
+  }
+  value {
+    name: "CANCELLED"
+    number: 8
+  }
+  value {
+    name: "EXPIRED"
+    number: 9
+  }
+}
+enum_type {
+  name: "Failure"
+  value {
+    name: "FAILURE_UNSPECIFIED"
+    number: 0
+  }
+  value {
+    name: "BAD_INPUT"
+    number: 1
+  }
+  value {
+    name: "DENIED"
+    number: 2
+  }
+  value {
+    name: "UNSUPPORTED"
+    number: 3
+  }
+  value {
+    name: "UNAVAILABLE"
+    number: 4
+  }
+  value {
+    name: "OVER_CAPACITY"
+    number: 5
+  }
+  value {
+    name: "DEADLINE_EXCEEDED"
+    number: 6
+  }
+  value {
+    name: "UNKNOWN_REFERENCE"
+    number: 7
+  }
+  value {
+    name: "CONFLICT"
+    number: 8
+  }
+}
+enum_type {
+  name: "AccountState"
+  value {
+    name: "ACCOUNT_STATE_UNSPECIFIED"
+    number: 0
+  }
+  value {
+    name: "ACTIVE"
+    number: 1
+  }
+  value {
+    name: "SUSPENDED"
+    number: 2
+  }
+  value {
+    name: "DELETION_PENDING"
+    number: 3
+  }
+  value {
+    name: "DELETED"
+    number: 4
+  }
+}
+enum_type {
+  name: "LiveState"
+  value {
+    name: "LIVE_STATE_UNSPECIFIED"
+    number: 0
+  }
+  value {
+    name: "SCHEDULED"
+    number: 1
+  }
+  value {
+    name: "ON_AIR"
+    number: 2
+  }
+  value {
+    name: "ENDED"
+    number: 3
+  }
+  value {
+    name: "INTERRUPTED"
+    number: 4
+  }
+}
+enum_type {
+  name: "ArtifactKind"
+  value {
+    name: "ARTIFACT_KIND_UNSPECIFIED"
+    number: 0
+  }
+  value {
+    name: "AUDIO"
+    number: 1
+  }
+  value {
+    name: "VIDEO"
+    number: 2
+  }
+  value {
+    name: "IMAGE"
+    number: 3
+  }
+  value {
+    name: "TRANSCRIPT"
+    number: 4
+  }
+  value {
+    name: "DOCUMENT"
+    number: 5
+  }
+  value {
+    name: "RANKED_IDS"
+    number: 6
+  }
+  value {
+    name: "MANIFEST"
+    number: 7
+  }
+}
+enum_type {
+  name: "LiveRole"
+  value {
+    name: "LIVE_ROLE_UNSPECIFIED"
+    number: 0
+  }
+  value {
+    name: "LISTENER"
+    number: 1
+  }
+  value {
+    name: "SPEAKER"
+    number: 2
+  }
+  value {
+    name: "MODERATOR"
+    number: 3
+  }
+}
+enum_type {
+  name: "TransferUse"
+  value {
+    name: "TRANSFER_USE_UNSPECIFIED"
+    number: 0
+  }
+  value {
+    name: "WRITE_INGRESS"
+    number: 1
+  }
+  value {
+    name: "READ_PREVIEW"
+    number: 2
+  }
+  value {
+    name: "READ_STREAM"
+    number: 3
+  }
+  value {
+    name: "READ_DOWNLOAD"
+    number: 4
+  }
+}
+service {
+  name: "ServiceControl"
+  method {
+    name: "Inspect"
+    input_type: ".nutmegs.contracts.v1.ControlQuery"
+    output_type: ".nutmegs.contracts.v1.ControlReply"
+  }
+  method {
+    name: "Apply"
+    input_type: ".nutmegs.contracts.v1.ControlCommand"
+    output_type: ".nutmegs.contracts.v1.CommandReply"
+  }
+}
+syntax: "proto3"

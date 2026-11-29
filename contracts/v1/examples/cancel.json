@@ -1,0 +1,24 @@
+{
+  "eventId": "00000000-0000-0000-0000-000000000002",
+  "type": "processing.job.cancel_requested",
+  "schemaVersion": 1,
+  "occurredAt": "2026-11-28T12:00:00Z",
+  "producer": "django.jobs",
+  "correlationId": "00000000-0000-0000-0000-000000000068",
+  "causationId": "00000000-0000-0000-0000-000000000001",
+  "aggregateType": "job",
+  "aggregateId": "00000000-0000-0000-0000-000000000065",
+  "aggregateVersion": "2",
+  "tenantId": "00000000-0000-0000-0000-000000000067",
+  "jobCancelRequested": {
+    "attempt": {
+      "jobId": "00000000-0000-0000-0000-000000000065",
+      "attemptId": "00000000-0000-0000-0000-000000000066",
+      "number": 1,
+      "capability": {
+        "operation": "AUDIO_NORMALISE",
+        "profileVersion": 1
+      }
+    }
+  }
+}

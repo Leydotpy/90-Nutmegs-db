@@ -94,6 +94,30 @@ class ProductionSettingsTests(SimpleTestCase):
                 ):
                     self.assertNotIn(self.runtime[secret], result.stderr)
 
+    def test_required_service_adapters_fail_closed_in_web_and_worker(self):
+        for profile in ("production", "staging"):
+            for route, expected in (
+                ("events", "No qualified"),
+                ("storage", "No qualified"),
+                ("tests.service_fakes.MemoryTransport", "unknown service port"),
+                (",", "unknown service port"),
+            ):
+                result = self.boot(
+                    "from config.wsgi import application",
+                    GREENFIELD_REQUIRED_SERVICE_PORTS=route,
+                    DJANGO_SETTINGS_MODULE=f"config.settings.{profile}",
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(expected, result.stderr)
+        for role in ("worker", "scheduler", "check-broker"):
+            result = self.boot(
+                "from config.runtime import main; main()",
+                GREENFIELD_IMAGE_ROLE=role,
+                GREENFIELD_REQUIRED_SERVICE_PORTS="processing",
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("No qualified service adapter for processing", result.stderr)
+
     def test_verified_web_wiring_and_library_settings(self):
         code = """
 from django.conf import settings

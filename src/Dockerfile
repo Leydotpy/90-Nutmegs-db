@@ -20,7 +20,7 @@ ENV PATH="/opt/nutmegs/.venv/bin:${PATH}" \
     DJANGO_SETTINGS_MODULE=config.settings.production
 COPY --from=build /opt/nutmegs/.venv ./.venv
 COPY . ./
-RUN chmod -R a+rX api config domains && chmod 644 manage.py
+RUN chmod -R a+rX api config domains integrations nutmegs && chmod 644 manage.py
 ARG PROFILE=web
 ENV GREENFIELD_IMAGE_ROLE=${PROFILE}
 USER 10001:10001

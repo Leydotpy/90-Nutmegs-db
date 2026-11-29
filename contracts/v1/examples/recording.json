@@ -1,0 +1,27 @@
+{
+  "eventId": "00000000-0000-0000-0000-000000000006",
+  "type": "live.recording.completed",
+  "schemaVersion": 1,
+  "occurredAt": "2026-11-28T12:00:00Z",
+  "producer": "media.plane",
+  "correlationId": "00000000-0000-0000-0000-000000000068",
+  "causationId": "00000000-0000-0000-0000-000000000005",
+  "aggregateType": "broadcast",
+  "aggregateId": "00000000-0000-0000-0000-00000000006e",
+  "aggregateVersion": "2",
+  "tenantId": "00000000-0000-0000-0000-000000000067",
+  "recordingCompleted": {
+    "attemptId": "00000000-0000-0000-0000-00000000006f",
+    "recording": {
+      "object": {
+        "assetId": "00000000-0000-0000-0000-00000000006c",
+        "revision": "1",
+        "objectId": "00000000-0000-0000-0000-000000000454"
+      },
+      "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "kind": "AUDIO",
+      "sizeBytes": "4096",
+      "durationMs": "2000"
+    }
+  }
+}

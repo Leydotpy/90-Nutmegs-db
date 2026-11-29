@@ -10,6 +10,7 @@ uv sync --locked --group jobs
 uv run --locked --group jobs python -m pip check
 uv run --locked --group jobs ruff format --check .
 uv run --locked --group jobs ruff check .
+uv run --locked --group jobs python scripts/contracts.py
 uv run --locked --group jobs mypy
 uv run --locked --group jobs python manage.py check --database default
 uv run --locked --group jobs python manage.py makemigrations --check --dry-run
@@ -25,7 +26,7 @@ uv run --locked --group jobs pip-audit --vulnerability-service pypi --require-ha
     --requirement "$evidence/requirements.txt" --cache-dir "$evidence/audit-cache"
 
 uv run --locked --group jobs detect-secrets scan --all-files --no-verify \
-    --exclude-files '__pycache__|\.pyc$' api config domains scripts tests \
+    --exclude-files '__pycache__|\.pyc$|_pb2\.pyi?$' api config domains integrations nutmegs scripts tests ../contracts \
     .env.example Dockerfile compose.yaml manage.py pyproject.toml README.md RUNTIME.md \
     ../.github/workflows/django-greenfield.yml > "$evidence/secrets.json"
 uv run --locked --group jobs python - "$evidence/secrets.json" <<'PYTHON'

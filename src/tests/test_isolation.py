@@ -39,7 +39,7 @@ class IsolationTests(TestCase):
     def test_source_has_no_legacy_imports(self):
         root = Path(settings.BASE_DIR)
         files = [root / "manage.py"]
-        for package in ("api", "config", "domains"):
+        for package in ("api", "config", "domains", "integrations", "nutmegs"):
             files.extend((root / package).rglob("*.py"))
         for source in files:
             tree = ast.parse(source.read_text())

@@ -3,9 +3,9 @@ name: Greenfield Django
 on:
   push:
     branches: [rewrite/django-greenfield]
-    paths: ["src/**", ".github/workflows/django-greenfield.yml"]
+    paths: ["contracts/**", "src/**", ".github/workflows/django-greenfield.yml"]
   pull_request:
-    paths: ["src/**", ".github/workflows/django-greenfield.yml"]
+    paths: ["contracts/**", "src/**", ".github/workflows/django-greenfield.yml"]
   workflow_dispatch:
 
 permissions:
@@ -49,12 +49,16 @@ jobs:
       GREENFIELD_DB_PASSWORD: local-ci-only
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version-file: src/.python-version
       - name: Install the lockfile tool
         run: python -m pip install uv==0.12.23
       - name: Verify dependencies, migrations, tests, schema and advisories
+        env:
+          CONTRACT_BASE_REV: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: ./scripts/check.sh
       - name: Validate the local development configuration
         run: docker compose --profile jobs --env-file .env.example config --quiet

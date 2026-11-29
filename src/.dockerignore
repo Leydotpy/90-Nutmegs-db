@@ -9,5 +9,9 @@
 !config/**
 !domains/
 !domains/**
+!integrations/
+!integrations/**
+!nutmegs/
+!nutmegs/**
 **/__pycache__/
 **/*.pyc

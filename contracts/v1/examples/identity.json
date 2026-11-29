@@ -1,0 +1,14 @@
+{
+  "eventId": "00000000-0000-0000-0000-000000000004",
+  "type": "identity.lifecycle.changed",
+  "schemaVersion": 1,
+  "occurredAt": "2026-11-28T12:00:00Z",
+  "producer": "django.identity",
+  "correlationId": "00000000-0000-0000-0000-000000000068",
+  "aggregateType": "user",
+  "aggregateId": "00000000-0000-0000-0000-00000000006d",
+  "aggregateVersion": "3",
+  "identityLifecycle": {
+    "state": "SUSPENDED"
+  }
+}

@@ -1,0 +1,276 @@
+{
+  "control_readers": {
+    "media.plane": "django.live",
+    "processor.ai": "django.jobs",
+    "processor.audio": "django.jobs",
+    "processor.discovery": "django.jobs",
+    "processor.image": "django.jobs",
+    "processor.speech": "django.jobs",
+    "processor.video": "django.jobs",
+    "storage": "django.media"
+  },
+  "events": {
+    "identity.lifecycle.changed": {
+      "aggregate": "user",
+      "audience": "identity.lifecycle",
+      "payload": "identity_lifecycle",
+      "producer": "django.identity",
+      "scope": "identity.publish",
+      "tenant_scoped": false
+    },
+    "live.broadcast.changed": {
+      "aggregate": "broadcast",
+      "audience": "django.live",
+      "payload": "live_changed",
+      "producer": "media.plane",
+      "scope": "live.publish",
+      "tenant_scoped": true
+    },
+    "live.recording.completed": {
+      "aggregate": "broadcast",
+      "audience": "django.live",
+      "payload": "recording_completed",
+      "producer": "media.plane",
+      "scope": "live.publish",
+      "tenant_scoped": true
+    },
+    "processing.attempt.finished": {
+      "aggregate": "attempt",
+      "audience": "django.jobs",
+      "payload": "job_result",
+      "producer": "processor",
+      "scope": "job.result",
+      "tenant_scoped": true
+    },
+    "processing.job.cancel_requested": {
+      "aggregate": "job",
+      "audience": "processor",
+      "payload": "job_cancel_requested",
+      "producer": "django.jobs",
+      "scope": "job.cancel",
+      "tenant_scoped": true
+    },
+    "processing.job.submitted": {
+      "aggregate": "job",
+      "audience": "processor",
+      "payload": "job_submitted",
+      "producer": "django.jobs",
+      "scope": "job.submit",
+      "tenant_scoped": true
+    }
+  },
+  "operations": {
+    "AI_EDITORIAL": {
+      "number": 42,
+      "owner": "processor.ai",
+      "profile_versions": [
+        1
+      ]
+    },
+    "AI_EXTRACT_ENTITIES": {
+      "number": 43,
+      "owner": "processor.ai",
+      "profile_versions": [
+        1
+      ]
+    },
+    "AI_SUMMARISE": {
+      "number": 40,
+      "owner": "processor.ai",
+      "profile_versions": [
+        1
+      ]
+    },
+    "AI_TRANSLATE": {
+      "number": 41,
+      "owner": "processor.ai",
+      "profile_versions": [
+        1
+      ]
+    },
+    "AUDIO_EXTRACT": {
+      "number": 3,
+      "owner": "processor.audio",
+      "profile_versions": [
+        1
+      ]
+    },
+    "AUDIO_MIX": {
+      "number": 6,
+      "owner": "processor.audio",
+      "profile_versions": [
+        1
+      ]
+    },
+    "AUDIO_NORMALISE": {
+      "number": 2,
+      "owner": "processor.audio",
+      "profile_versions": [
+        1
+      ]
+    },
+    "AUDIO_PROBE": {
+      "number": 1,
+      "owner": "processor.audio",
+      "profile_versions": [
+        1
+      ]
+    },
+    "AUDIO_SEGMENT": {
+      "number": 5,
+      "owner": "processor.audio",
+      "profile_versions": [
+        1
+      ]
+    },
+    "AUDIO_WAVEFORM": {
+      "number": 4,
+      "owner": "processor.audio",
+      "profile_versions": [
+        1
+      ]
+    },
+    "DISCOVERY_RANK": {
+      "number": 50,
+      "owner": "processor.discovery",
+      "profile_versions": [
+        1
+      ]
+    },
+    "DISCOVERY_SEARCH": {
+      "number": 51,
+      "owner": "processor.discovery",
+      "profile_versions": [
+        1
+      ]
+    },
+    "IMAGE_OPTIMISE": {
+      "number": 21,
+      "owner": "processor.image",
+      "profile_versions": [
+        1
+      ]
+    },
+    "IMAGE_QUOTE_CARD": {
+      "number": 22,
+      "owner": "processor.image",
+      "profile_versions": [
+        1
+      ]
+    },
+    "IMAGE_RESIZE": {
+      "number": 20,
+      "owner": "processor.image",
+      "profile_versions": [
+        1
+      ]
+    },
+    "LIVE_ADMIT": {
+      "number": 71,
+      "owner": "media.plane",
+      "profile_versions": [
+        1
+      ]
+    },
+    "LIVE_SCHEDULE": {
+      "number": 70,
+      "owner": "media.plane",
+      "profile_versions": [
+        1
+      ]
+    },
+    "LIVE_SET_ROLE": {
+      "number": 72,
+      "owner": "media.plane",
+      "profile_versions": [
+        1
+      ]
+    },
+    "LIVE_STATUS": {
+      "number": 73,
+      "owner": "media.plane",
+      "profile_versions": [
+        1
+      ]
+    },
+    "SPEECH_TRANSCRIBE": {
+      "number": 30,
+      "owner": "processor.speech",
+      "profile_versions": [
+        1
+      ]
+    },
+    "STORAGE_DELETE": {
+      "number": 64,
+      "owner": "storage",
+      "profile_versions": [
+        1
+      ]
+    },
+    "STORAGE_DELIVER": {
+      "number": 62,
+      "owner": "storage",
+      "profile_versions": [
+        1
+      ]
+    },
+    "STORAGE_RECONCILE": {
+      "number": 63,
+      "owner": "storage",
+      "profile_versions": [
+        1
+      ]
+    },
+    "STORAGE_UPLOAD": {
+      "number": 60,
+      "owner": "storage",
+      "profile_versions": [
+        1
+      ]
+    },
+    "STORAGE_VERIFY": {
+      "number": 61,
+      "owner": "storage",
+      "profile_versions": [
+        1
+      ]
+    },
+    "VIDEO_COMPOSE": {
+      "number": 14,
+      "owner": "processor.video",
+      "profile_versions": [
+        1
+      ]
+    },
+    "VIDEO_ENCODE": {
+      "number": 11,
+      "owner": "processor.video",
+      "profile_versions": [
+        1
+      ]
+    },
+    "VIDEO_PROBE": {
+      "number": 10,
+      "owner": "processor.video",
+      "profile_versions": [
+        1
+      ]
+    },
+    "VIDEO_SEGMENT": {
+      "number": 12,
+      "owner": "processor.video",
+      "profile_versions": [
+        1
+      ]
+    },
+    "VIDEO_THUMBNAIL": {
+      "number": 13,
+      "owner": "processor.video",
+      "profile_versions": [
+        1
+      ]
+    }
+  },
+  "package": "nutmegs.contracts.v1",
+  "schema_version": 1
+}

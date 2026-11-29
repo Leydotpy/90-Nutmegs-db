@@ -59,6 +59,10 @@ def main() -> int:
     role = parser.parse_args().role
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.production")
     secure = secure_environment()
+    if secure and role in ("worker", "scheduler", "check-broker"):
+        from integrations.wiring import check_required_adapters
+
+        check_required_adapters()
     if role == "migrate":
         return migrate(secure)
     if role == "check-web":

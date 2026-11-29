@@ -1,5 +1,7 @@
 # Proposed shared contract requirements (DJ-04)
 
+The DJ-04 review candidate, checked-in schema, fixtures and provider inventory are available in the [v1 service contract](v1/README.md).
+
 This file is a design brief, not an approved wire schema or generated SDK. External owners must review before publication. Select a versioned Protobuf package namespace; document codegen, compatibility and contract fixture ownership. No Django ORM classes in transport contracts.
 
 ## Event envelope

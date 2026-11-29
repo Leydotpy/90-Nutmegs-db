@@ -1,0 +1,120 @@
+[
+  {
+    "reader": "django.jobs",
+    "service": "processor.audio",
+    "query": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-0000000000c8",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "deadline": "2026-11-28T12:00:02Z",
+      "capabilities": {}
+    },
+    "reply": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-0000000000c8",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "capabilities": {
+        "supported": [
+          {
+            "operation": "AUDIO_NORMALISE",
+            "profileVersion": 1
+          }
+        ]
+      }
+    }
+  },
+  {
+    "reader": "django.jobs",
+    "service": "processor.audio",
+    "query": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-0000000000c9",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "deadline": "2026-11-28T12:00:02Z",
+      "job": {
+        "attempt": {
+          "jobId": "00000000-0000-0000-0000-000000000065",
+          "attemptId": "00000000-0000-0000-0000-000000000066",
+          "number": 1,
+          "capability": {
+            "operation": "AUDIO_NORMALISE",
+            "profileVersion": 1
+          }
+        }
+      }
+    },
+    "reply": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-0000000000c9",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "job": {
+        "attempt": {
+          "jobId": "00000000-0000-0000-0000-000000000065",
+          "attemptId": "00000000-0000-0000-0000-000000000066",
+          "number": 1,
+          "capability": {
+            "operation": "AUDIO_NORMALISE",
+            "profileVersion": 1
+          }
+        },
+        "state": "RUNNING"
+      }
+    }
+  },
+  {
+    "reader": "django.media",
+    "service": "storage",
+    "query": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-0000000000ca",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "deadline": "2026-11-28T12:00:02Z",
+      "object": {
+        "object": {
+          "assetId": "00000000-0000-0000-0000-00000000006c",
+          "revision": "1",
+          "objectId": "00000000-0000-0000-0000-000000000454"
+        }
+      }
+    },
+    "reply": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-0000000000ca",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "object": {
+        "object": {
+          "assetId": "00000000-0000-0000-0000-00000000006c",
+          "revision": "1",
+          "objectId": "00000000-0000-0000-0000-000000000454"
+        },
+        "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "kind": "AUDIO",
+        "sizeBytes": "4096",
+        "durationMs": "2000"
+      }
+    }
+  },
+  {
+    "reader": "django.live",
+    "service": "media.plane",
+    "query": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-0000000000cb",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "deadline": "2026-11-28T12:00:02Z",
+      "live": {
+        "broadcastId": "00000000-0000-0000-0000-00000000006e"
+      }
+    },
+    "reply": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-0000000000cb",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "live": {
+        "broadcastId": "00000000-0000-0000-0000-00000000006e",
+        "sequence": "2",
+        "state": "ENDED"
+      }
+    }
+  }
+]

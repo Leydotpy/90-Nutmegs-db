@@ -48,6 +48,11 @@ compose exec -T web python -m config.runtime check-web
 compose exec -T web python - <<'PY'
 import importlib.util, os, shutil
 from config.asgi import application
+from integrations.registry import EVENTS
+from nutmegs.contracts.v1 import services_pb2
+from pathlib import Path
+assert "identity.lifecycle.changed" in EVENTS and services_pb2.Event.DESCRIPTOR.name == "Event"
+assert not Path("tests/service_fakes.py").exists()
 from django.test import Client
 from django.db import DatabaseError, connection, transaction
 with connection.cursor() as cursor:
@@ -61,7 +66,7 @@ with connection.cursor() as cursor:
     else:
         raise AssertionError("Web credentials allow DDL")
 assert os.getuid() != 0 and not shutil.which("ffmpeg")
-for module in ("celery", "torch", "transformers", "openai", "faiss", "ffmpeg"):
+for module in ("celery", "torch", "transformers", "openai", "faiss", "ffmpeg", "grpc_tools", "jrtc", "broka", "pycflare"):
     assert importlib.util.find_spec(module) is None, module
 c = Client(HTTP_HOST="auth.example.org")
 assert c.get("/admin/", secure=True).status_code == 404

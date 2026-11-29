@@ -1,0 +1,32 @@
+{
+  "eventId": "00000000-0000-0000-0000-000000000001",
+  "type": "processing.job.submitted",
+  "schemaVersion": 1,
+  "occurredAt": "2026-11-28T12:00:00Z",
+  "producer": "django.jobs",
+  "correlationId": "00000000-0000-0000-0000-000000000068",
+  "aggregateType": "job",
+  "aggregateId": "00000000-0000-0000-0000-000000000065",
+  "aggregateVersion": "1",
+  "tenantId": "00000000-0000-0000-0000-000000000067",
+  "jobSubmitted": {
+    "attempt": {
+      "jobId": "00000000-0000-0000-0000-000000000065",
+      "attemptId": "00000000-0000-0000-0000-000000000066",
+      "number": 1,
+      "capability": {
+        "operation": "AUDIO_NORMALISE",
+        "profileVersion": 1
+      }
+    },
+    "idempotencyKey": "00000000-0000-0000-0000-000000000069",
+    "inputs": [
+      {
+        "assetId": "00000000-0000-0000-0000-00000000006a",
+        "revision": "1",
+        "objectId": "00000000-0000-0000-0000-000000000452"
+      }
+    ],
+    "deadline": "2026-11-28T12:10:00Z"
+  }
+}

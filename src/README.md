@@ -38,7 +38,7 @@ uv run --group jobs --env-file .env ./scripts/check.sh
 uv run --env-file .env python manage.py runserver 127.0.0.1:8011
 ~~~
 
-The checks cover dependency consistency, Ruff, mypy, migration drift, tests, schema drift, advisories and secret detection. To exercise both production image profiles, use the following commands. The smoke test provisions isolated TLS services, generates disposable keys and cleans up afterward.
+The checks cover dependency consistency, Ruff, mypy, migration drift, tests, OpenAPI and Protobuf compatibility, advisories and secret detection. To exercise both production image profiles, use the following commands. The smoke test provisions isolated TLS services, generates disposable keys and cleans up afterward.
 
 ~~~sh
 docker build -t nutmegs-greenfield:check .
@@ -46,4 +46,4 @@ docker build --build-arg PROFILE=worker -t nutmegs-greenfield-jobs:check .
 ./scripts/smoke-image.sh nutmegs-greenfield:check nutmegs-greenfield-jobs:check
 ~~~
 
-[Runtime settings and operator checks](RUNTIME.md) · [OpenAPI baseline](openapi.yaml)
+[Service contracts and verification](../contracts/v1/README.md) · [Runtime settings and operator checks](RUNTIME.md) · [OpenAPI baseline](openapi.yaml)

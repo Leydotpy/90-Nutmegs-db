@@ -1,0 +1,40 @@
+{
+  "eventId": "00000000-0000-0000-0000-000000000003",
+  "type": "processing.attempt.finished",
+  "schemaVersion": 1,
+  "occurredAt": "2026-11-28T12:00:00Z",
+  "producer": "processor.audio",
+  "correlationId": "00000000-0000-0000-0000-000000000068",
+  "causationId": "00000000-0000-0000-0000-000000000001",
+  "aggregateType": "attempt",
+  "aggregateId": "00000000-0000-0000-0000-000000000066",
+  "aggregateVersion": "1",
+  "tenantId": "00000000-0000-0000-0000-000000000067",
+  "jobResult": {
+    "attempt": {
+      "jobId": "00000000-0000-0000-0000-000000000065",
+      "attemptId": "00000000-0000-0000-0000-000000000066",
+      "number": 1,
+      "capability": {
+        "operation": "AUDIO_NORMALISE",
+        "profileVersion": 1
+      }
+    },
+    "state": "SUCCEEDED",
+    "outputs": [
+      {
+        "object": {
+          "assetId": "00000000-0000-0000-0000-00000000006c",
+          "revision": "1",
+          "objectId": "00000000-0000-0000-0000-000000000454"
+        },
+        "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "kind": "AUDIO",
+        "sizeBytes": "4096",
+        "durationMs": "2000"
+      }
+    ],
+    "completedAt": "2026-11-28T12:00:00Z",
+    "buildId": "00000000-0000-0000-0000-00000000006b"
+  }
+}

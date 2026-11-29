@@ -24,6 +24,8 @@ Separate secrets, callbacks, logout URLs, scopes, resource/client binding and se
 - Provide account/session management UI contracts at central auth origin: register, verify, recover, link/unlink social, enroll MFA/passkey, list/revoke sessions, delete account, step-up. Headless API use is allowed for these flows but not a second business token issuer.
 - Guest merge: BFF rotates guest session after verified login and submits an authenticated, server-issued one-time binding reference. DJ-15 performs transactional idempotent queue/library merge with ownership checks; no arbitrary client-selected guest IDs.
 
+The review candidate specifies lifecycle event fields, machine audiences, current account state and replay handling. [DJ-04 service contract](v1/README.md)
+
 ## Minimal principal and event semantics
 Internal principal: immutable local user ID, authenticated client, validated resource/scope, session/grant reference (non-secret identifier), current account status and verified authentication assurance/time when relevant. Never log token or raw upstream claims. OIDC ID token subject must map stably to local user, but do not assume format equality with UUID without verification. Userinfo exposes minimum consented profile fields. Application events carry domain user ID and event/aggregate version, not identity token, password or verification code. Machine authentication uses separate scoped credentials.
 

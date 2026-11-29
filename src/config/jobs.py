@@ -10,7 +10,12 @@ from config import environment as env
 from config.runtime import secure_environment
 from config.telemetry import LOGGING, correlation_id, identifier
 
-url = env.kv_url("BROKER_URL", secure_environment())
+secure = secure_environment()
+if secure:
+    from integrations.wiring import check_required_adapters
+
+    check_required_adapters()
+url = env.kv_url("BROKER_URL", secure)
 app = Celery("greenfield_runtime", broker=url, fixups=[])
 interval = env.integer("HEARTBEAT_SECONDS", 30, 2, 300)
 app.conf.update(

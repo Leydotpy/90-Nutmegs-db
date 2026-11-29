@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import EmailValidator
 
 from config import environment as env
+from integrations.wiring import check_required_adapters
 
 from .base import *  # noqa: F403
 
@@ -57,3 +58,5 @@ SECURE_REDIRECT_EXEMPT = [r"^health/(live|ready)/$"]
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = "https"
 
 ENFORCE_DB_ROLE = True
+
+check_required_adapters()

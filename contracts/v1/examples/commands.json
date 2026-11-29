@@ -1,0 +1,188 @@
+[
+  {
+    "command": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-00000000012c",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "deadline": "2026-11-28T12:00:02Z",
+      "capability": {
+        "operation": "STORAGE_UPLOAD",
+        "profileVersion": 1
+      },
+      "storage": {
+        "object": {
+          "assetId": "00000000-0000-0000-0000-000000000078",
+          "revision": "1",
+          "objectId": "00000000-0000-0000-0000-000000000460"
+        },
+        "use": "WRITE_INGRESS",
+        "maxBytes": "4096",
+        "grantUntil": "2026-11-28T12:03:00Z"
+      }
+    },
+    "reply": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-00000000012c",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "grant": {
+        "value": "example-only",
+        "expiresAt": "2026-11-28T12:02:00Z"
+      }
+    }
+  },
+  {
+    "command": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-00000000012d",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "deadline": "2026-11-28T12:00:02Z",
+      "capability": {
+        "operation": "STORAGE_DELIVER",
+        "profileVersion": 1
+      },
+      "storage": {
+        "object": {
+          "assetId": "00000000-0000-0000-0000-000000000078",
+          "revision": "1",
+          "objectId": "00000000-0000-0000-0000-000000000460"
+        },
+        "use": "READ_PREVIEW",
+        "grantUntil": "2026-11-28T12:03:00Z"
+      }
+    },
+    "reply": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-00000000012d",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "grant": {
+        "value": "example-only",
+        "expiresAt": "2026-11-28T12:02:00Z"
+      }
+    }
+  },
+  {
+    "command": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-00000000012e",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "deadline": "2026-11-28T12:00:02Z",
+      "capability": {
+        "operation": "STORAGE_RECONCILE",
+        "profileVersion": 1
+      },
+      "storage": {
+        "object": {
+          "assetId": "00000000-0000-0000-0000-000000000078",
+          "revision": "1",
+          "objectId": "00000000-0000-0000-0000-000000000460"
+        }
+      }
+    },
+    "reply": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-00000000012e",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "applied": {}
+    }
+  },
+  {
+    "command": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-00000000012f",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "deadline": "2026-11-28T12:00:02Z",
+      "capability": {
+        "operation": "STORAGE_DELETE",
+        "profileVersion": 1
+      },
+      "storage": {
+        "object": {
+          "assetId": "00000000-0000-0000-0000-000000000078",
+          "revision": "1",
+          "objectId": "00000000-0000-0000-0000-000000000460"
+        }
+      }
+    },
+    "reply": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-00000000012f",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "applied": {}
+    }
+  },
+  {
+    "command": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-000000000130",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "deadline": "2026-11-28T12:00:02Z",
+      "capability": {
+        "operation": "LIVE_SCHEDULE",
+        "profileVersion": 1
+      },
+      "broadcast": {
+        "broadcastId": "00000000-0000-0000-0000-00000000006e",
+        "version": "1",
+        "scheduledFor": "2026-11-28T12:30:00Z"
+      }
+    },
+    "reply": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-000000000130",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "applied": {}
+    }
+  },
+  {
+    "command": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-000000000131",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "deadline": "2026-11-28T12:00:02Z",
+      "capability": {
+        "operation": "LIVE_ADMIT",
+        "profileVersion": 1
+      },
+      "broadcast": {
+        "broadcastId": "00000000-0000-0000-0000-00000000006e",
+        "version": "1",
+        "participantId": "00000000-0000-0000-0000-00000000006d",
+        "role": "LISTENER",
+        "grantUntil": "2026-11-28T12:03:00Z"
+      }
+    },
+    "reply": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-000000000131",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "grant": {
+        "value": "example-only",
+        "expiresAt": "2026-11-28T12:02:00Z"
+      }
+    }
+  },
+  {
+    "command": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-000000000132",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "deadline": "2026-11-28T12:00:02Z",
+      "capability": {
+        "operation": "LIVE_SET_ROLE",
+        "profileVersion": 1
+      },
+      "broadcast": {
+        "broadcastId": "00000000-0000-0000-0000-00000000006e",
+        "version": "2",
+        "participantId": "00000000-0000-0000-0000-00000000006d",
+        "role": "SPEAKER"
+      }
+    },
+    "reply": {
+      "schemaVersion": 1,
+      "requestId": "00000000-0000-0000-0000-000000000132",
+      "tenantId": "00000000-0000-0000-0000-000000000067",
+      "applied": {}
+    }
+  }
+]
