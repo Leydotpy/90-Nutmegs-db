@@ -1,6 +1,6 @@
 # Greenfield Django implementation tracker
 
-Sole mutable execution ledger for the Django rewrite. DJ-00 through DJ-03 have human approval. DJ-04 is in progress on the rewrite branch.
+Sole mutable execution ledger for the Django rewrite. DJ-00 through DJ-03 have human approval. DJ-04 is READY_FOR_REVIEW on the rewrite branch. DJ-06A is independently READY.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
@@ -8,7 +8,7 @@ Sole mutable execution ledger for the Django rewrite. DJ-00 through DJ-03 have h
 | DJ-01 | Target architecture and domain modelling | DJ-00 | APPROVED | 2026-11-27 · human instruction to proceed from published DJ-01 · [review packet](docs/dj-01/REVIEW_PACKET.md) |
 | DJ-02 | Greenfield Django project initialisation | DJ-01 | APPROVED | 2026-11-27 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/0d2499fe848638f62294f372bf23cf2daf770f79) · [PostgreSQL CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46035332882) · [review packet](docs/dj-02/REVIEW_PACKET.md) |
 | DJ-03 | Configuration, runtime and infrastructure foundation | DJ-02 | APPROVED | 2026-11-28 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/f5d45c7813f100e8038aba9cda6fdd295dee33c4) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46171319262) · [review packet](docs/dj-03/REVIEW_PACKET.md) |
-| DJ-04 | Shared service contracts and integration boundaries | DJ-01, DJ-02, DJ-03 | IN_PROGRESS | 2026-11-28 · started at 655f672 |
+| DJ-04 | Shared service contracts and integration boundaries | DJ-01, DJ-02, DJ-03 | READY_FOR_REVIEW | 2026-11-29 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/ec991b9ed66dde55e3fd637edf12c302a15c7123) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46228432312) · [review packet](docs/dj-04/REVIEW_PACKET.md) |
 | DJ-05 | Event infrastructure and transactional outbox | DJ-04 | NOT_STARTED | — |
 | DJ-06A | Canonical user and Django Auth foundation | DJ-02, DJ-03 | READY | 2026-11-28 · prerequisites approved |
 | DJ-06B | Account registration, verification, login and recovery | DJ-06A | NOT_STARTED | — |
@@ -54,6 +54,8 @@ DJ-02 passed the clean-checkout suite with 16 tests and the hosted PostgreSQL an
 
 DJ-03 passed 26 tests on a clean checkout plus real TLS, role isolation, concurrency and shutdown checks. GitHub Actions passed both image builds and the outage/recovery smoke test. Approval of DJ-03 made DJ-04 and DJ-06A eligible. DJ-04 started first in programme order from a clean checkout at `655f6727769fa8752a3bacda0d5ad273f6660d62`.
 
+DJ-04 passed 46 tests on a clean checkout and the hosted PostgreSQL and runtime image checks. Its wire schema, examples and fail-closed wiring are available for review. DJ-06A remains READY. DJ-05 depends on human approval of DJ-04.
+
 ## Approval and publication
 
 - 2026-11-26 · DJ-00 · Human reviewer, in this chat: “i have done the review. lets move on.” Recorded as approval of the submitted baseline for the next concern. Historical master checksum provenance remains as documented.
@@ -64,6 +66,7 @@ DJ-03 passed 26 tests on a clean checkout plus real TLS, role isolation, concurr
 
 ## Evidence
 
+- DJ-04 · [Review packet and reviewer steps](docs/dj-04/REVIEW_PACKET.md) · [Service contracts and compatibility](contracts/v1/README.md) · [Provider inventory](contracts/v1/PROVIDERS.md) · [Hosted CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46228432312)
 - DJ-03 · [Review evidence and rollback](docs/dj-03/REVIEW_PACKET.md) · [Runtime operator guide](src/RUNTIME.md) · [Hosted CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46171319262)
 - DJ-02 · [Review packet, checks and rollback](docs/dj-02/REVIEW_PACKET.md) · [Run locally](src/README.md) · [Hosted CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46035332882)
 - DJ-01 · [Review packet and commands](docs/dj-01/REVIEW_PACKET.md) · [Architecture and ADR index](docs/ARCHITECTURE.md) · [Domain ownership and diagrams](docs/dj-01/DOMAIN_MODEL.md)
@@ -74,6 +77,8 @@ DJ-03 passed 26 tests on a clean checkout plus real TLS, role isolation, concurr
 - [Dependency risks and gates by owner](docs/dj-00/RISKS.md)
 
 ## Risks, blockers and scope decisions for review
+
+DJ-05 owns a verified Broka integration gap. The 0.0.2 wheel requires Django ≥6.1 and its default registry looks for the missing `pyev` namespace. The approved web runtime uses Django 5.2.19. DJ-05 must qualify a compatible package or isolated transport binding before enabling production delivery. DJ-09/10/21 own storage, processor and live bindings. DJ-24 owns real-service qualification. [Pinned upstream evidence](contracts/v1/PROVIDERS.md)
 
 The repository master hash differs from the historical checksum sidecar. All four retrieved refs carry the same Git bytes. The reviewed packet pins the Git bytes for design. Reconcile any authenticated original if it becomes available. Deployed client inventory, production data and any additional unpublished checkpoint remain unverified. These limit migration and cutover claims. The risk register assigns each open item to a DJ owner. DJ-01 dependency qualification covers a disposable installation and real PostgreSQL constraints. OIDC token/resource binding, upstream providers, BFF integrations and cutover retain their later gates. The reviewer accepted the DJ-01 design as the basis for DJ-02.
 
