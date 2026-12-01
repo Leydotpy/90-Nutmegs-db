@@ -1,6 +1,6 @@
 # Greenfield Django implementation tracker
 
-Sole mutable execution ledger for the Django rewrite. DJ-00 through DJ-03 have human approval. DJ-04 is READY_FOR_REVIEW on the rewrite branch. DJ-06A is independently READY.
+Sole mutable execution ledger for the Django rewrite. DJ-00 through DJ-04 have human approval. DJ-05 is IN_PROGRESS on the rewrite branch. DJ-06A is independently READY.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
@@ -8,8 +8,8 @@ Sole mutable execution ledger for the Django rewrite. DJ-00 through DJ-03 have h
 | DJ-01 | Target architecture and domain modelling | DJ-00 | APPROVED | 2026-11-27 · human instruction to proceed from published DJ-01 · [review packet](docs/dj-01/REVIEW_PACKET.md) |
 | DJ-02 | Greenfield Django project initialisation | DJ-01 | APPROVED | 2026-11-27 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/0d2499fe848638f62294f372bf23cf2daf770f79) · [PostgreSQL CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46035332882) · [review packet](docs/dj-02/REVIEW_PACKET.md) |
 | DJ-03 | Configuration, runtime and infrastructure foundation | DJ-02 | APPROVED | 2026-11-28 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/f5d45c7813f100e8038aba9cda6fdd295dee33c4) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46171319262) · [review packet](docs/dj-03/REVIEW_PACKET.md) |
-| DJ-04 | Shared service contracts and integration boundaries | DJ-01, DJ-02, DJ-03 | READY_FOR_REVIEW | 2026-11-29 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/ec991b9ed66dde55e3fd637edf12c302a15c7123) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46228432312) · [review packet](docs/dj-04/REVIEW_PACKET.md) |
-| DJ-05 | Event infrastructure and transactional outbox | DJ-04 | NOT_STARTED | — |
+| DJ-04 | Shared service contracts and integration boundaries | DJ-01, DJ-02, DJ-03 | APPROVED | 2026-11-29 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/ec991b9ed66dde55e3fd637edf12c302a15c7123) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46228432312) · [review packet](docs/dj-04/REVIEW_PACKET.md) |
+| DJ-05 | Event infrastructure and transactional outbox | DJ-04 | IN_PROGRESS | 2026-11-30 · clean base 06ec067 |
 | DJ-06A | Canonical user and Django Auth foundation | DJ-02, DJ-03 | READY | 2026-11-28 · prerequisites approved |
 | DJ-06B | Account registration, verification, login and recovery | DJ-06A | NOT_STARTED | — |
 | DJ-06C | Social authentication and secure account linking | DJ-06B | NOT_STARTED | — |
@@ -54,7 +54,7 @@ DJ-02 passed the clean-checkout suite with 16 tests and the hosted PostgreSQL an
 
 DJ-03 passed 26 tests on a clean checkout plus real TLS, role isolation, concurrency and shutdown checks. GitHub Actions passed both image builds and the outage/recovery smoke test. Approval of DJ-03 made DJ-04 and DJ-06A eligible. DJ-04 started first in programme order from a clean checkout at `655f6727769fa8752a3bacda0d5ad273f6660d62`.
 
-DJ-04 passed 46 tests on a clean checkout and the hosted PostgreSQL and runtime image checks. Its wire schema, examples and fail-closed wiring are available for review. DJ-06A remains READY. DJ-05 depends on human approval of DJ-04.
+DJ-04 passed 46 tests on a clean checkout and the hosted PostgreSQL and runtime image checks. Its wire schema, examples and fail-closed wiring are available for review. DJ-06A remains READY. Following human approval of DJ-04, DJ-05 started first in programme order from clean commit `06ec0675973a010d124a12ca21308d15d8051555`.
 
 ## Approval and publication
 
@@ -62,6 +62,7 @@ DJ-04 passed 46 tests on a clean checkout and the hosted PostgreSQL and runtime 
 - 2026-11-27 · DJ-01 · Human reviewer, in this chat: “lets move on to the next task”. Recorded as acceptance of the published design and ADRs 0001–0005 for DJ-02. The decision authorizes project initialization.
 - 2026-11-27 · DJ-02 · Human reviewer, in this chat: “lets continue to the next task”. Recorded as acceptance of the published DJ-02 handoff for DJ-03.
 - 2026-11-28 · DJ-03 · Human reviewer in this chat explicitly approved the published runtime foundation: “yes, i approve of it. continue to the next task”.
+- 2026-11-30 · DJ-04 · The human reviewer approved the published service contracts and directed the next concern. “continue to the next task. i have given my approval for the previously completed task”.
 - The reviewer requested a GitHub commit for each completed concern before reporting. Publish the validated scope on the rewrite branch and stop after reporting until the reviewer orders the next concern. Publication and human approval are recorded separately.
 
 ## Evidence

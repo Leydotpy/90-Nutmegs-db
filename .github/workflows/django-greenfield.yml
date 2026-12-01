@@ -66,4 +66,7 @@ jobs:
         run: |
           docker build -t nutmegs-greenfield:ci .
           docker build --build-arg PROFILE=worker -t nutmegs-greenfield-jobs:ci .
+          docker build --build-arg PROFILE=events -t nutmegs-greenfield-events:ci .
+          docker run --rm nutmegs-greenfield-events:ci python -c "import importlib.util; assert importlib.util.find_spec('broka') is None"
+          docker run --rm nutmegs-greenfield-events:ci event_transport/.venv/bin/python -c "from broka.engines.redis import RedisEngine; assert RedisEngine.name == 'redis'"
           ./scripts/smoke-image.sh nutmegs-greenfield:ci nutmegs-greenfield-jobs:ci

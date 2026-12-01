@@ -13,5 +13,10 @@
 !integrations/**
 !nutmegs/
 !nutmegs/**
+!event_transport/
+event_transport/**
+!event_transport/publish.py
+!event_transport/pyproject.toml
+!event_transport/uv.lock
 **/__pycache__/
 **/*.pyc

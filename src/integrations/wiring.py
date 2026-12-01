@@ -16,7 +16,16 @@ type PortName = Literal["events", "processing", "storage", "live"]
 def production_adapter(
     name: PortName,
 ) -> EventPublisher | EventConsumer | ControlTransport | CommandTransport:
-    # DJ-04 establishes contracts. Register a concrete adapter here in its owning concern.
+    if name == "events":
+        from integrations.broka import configured_publisher, configured_reader
+
+        mode = env.value("EVENT_MODE")
+        if mode == "publish":
+            return configured_publisher()
+        if mode == "consume":
+            return configured_reader(env.value("EVENT_SUBSCRIPTION"))
+        raise env.invalid("EVENT_MODE", "requires publish or consume")
+    # Register each remaining adapter in its owning concern.
     # Never load arbitrary Python paths or fall back to the lightweight runtime queue.
     raise ImproperlyConfigured(f"No qualified service adapter for {name}")
 

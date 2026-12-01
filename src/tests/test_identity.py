@@ -17,7 +17,7 @@ from domains.identity.models import User
 
 
 class IdentityTests(TestCase):
-    def test_migration_owns_only_bootstrap_tables_and_swappable_fks(self):
+    def test_target_tables_and_swappable_identity_fks(self):
         tables = set(connection.introspection.table_names())
         self.assertEqual(connection.vendor, "postgresql")
         self.assertEqual(get_user_model(), User)
@@ -32,6 +32,10 @@ class IdentityTests(TestCase):
                 "django_content_type",
                 "django_migrations",
                 "django_session",
+                "events_eventrecord",
+                "events_operatoraudit",
+                "events_quarantinedmessage",
+                "events_streamposition",
                 "identity_user",
                 "identity_user_groups",
                 "identity_user_user_permissions",

@@ -43,3 +43,7 @@ Use `python -m config.runtime check-web` inside the web role or `check-broker` i
 HTTP responses include UUID request and correlation IDs. Valid incoming IDs are retained and malformed ones replaced. Application JSON logs contain a bounded event, severity, time, component and applicable IDs, status or duration. Broker publications propagate correlation in a header. Raw headers, query strings, exception messages and task arguments are excluded. Restrict logs and credentials by role. Use transport and database metrics for pool waits, queue age, dependency outages and saturation. Fleet alerts, production IaC, backups, provider qualification and measured SLOs retain their later programme gates.
 
 DJ-03 introduces no application tables or data migration. To roll back a deployment, stop the new jobs processes, restore the earlier image and its matching environment, and verify its probes before routing traffic. Retain PostgreSQL. The shared rate cache and broker contain ephemeral counters and health pulses.
+
+## Durable event processes
+
+The `events` image profile runs the PostgreSQL outbox dispatcher with a separate Broka interpreter. Subscribers use a dedicated consumer group and scoped broker identity. [Event runtime, grants and recovery](../docs/dj-05/OPERATIONS.md)

@@ -53,6 +53,7 @@ from nutmegs.contracts.v1 import services_pb2
 from pathlib import Path
 assert "identity.lifecycle.changed" in EVENTS and services_pb2.Event.DESCRIPTOR.name == "Event"
 assert not Path("tests/service_fakes.py").exists()
+assert not Path("event_transport/.venv").exists()
 from django.test import Client
 from django.db import DatabaseError, connection, transaction
 with connection.cursor() as cursor:

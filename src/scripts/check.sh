@@ -7,6 +7,7 @@ evidence=$(mktemp -d)
 trap 'rm -rf "$evidence"' EXIT
 
 uv sync --locked --group jobs
+UV_PROJECT_ENVIRONMENT="$PWD/event_transport/.venv" uv sync --project event_transport --locked --no-dev
 uv run --locked --group jobs python -m pip check
 uv run --locked --group jobs ruff format --check .
 uv run --locked --group jobs ruff check .
@@ -25,8 +26,13 @@ uv export --locked --no-dev --group jobs --no-emit-project --no-annotate --quiet
 uv run --locked --group jobs pip-audit --vulnerability-service pypi --require-hashes --disable-pip --strict \
     --requirement "$evidence/requirements.txt" --cache-dir "$evidence/audit-cache"
 
+uv export --project event_transport --locked --no-dev --no-emit-project --no-annotate --quiet \
+    --output-file "$evidence/transport-requirements.txt"
+uv run --locked --group jobs pip-audit --vulnerability-service pypi --require-hashes --disable-pip --strict \
+    --requirement "$evidence/transport-requirements.txt" --cache-dir "$evidence/audit-cache"
+
 uv run --locked --group jobs detect-secrets scan --all-files --no-verify \
-    --exclude-files '__pycache__|\.pyc$|_pb2\.pyi?$' api config domains integrations nutmegs scripts tests ../contracts \
+    --exclude-files '__pycache__|\.pyc$|_pb2\.pyi?$' api config domains integrations nutmegs scripts tests event_transport/publish.py event_transport/pyproject.toml ../contracts \
     .env.example Dockerfile compose.yaml manage.py pyproject.toml README.md RUNTIME.md \
     ../.github/workflows/django-greenfield.yml > "$evidence/secrets.json"
 uv run --locked --group jobs python - "$evidence/secrets.json" <<'PYTHON'

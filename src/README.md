@@ -46,4 +46,4 @@ docker build --build-arg PROFILE=worker -t nutmegs-greenfield-jobs:check .
 ./scripts/smoke-image.sh nutmegs-greenfield:check nutmegs-greenfield-jobs:check
 ~~~
 
-[Service contracts and verification](../contracts/v1/README.md) · [Runtime settings and operator checks](RUNTIME.md) · [OpenAPI baseline](openapi.yaml)
+[Durable events and broker testing](../docs/dj-05/OPERATIONS.md) · [Service contracts and verification](../contracts/v1/README.md) · [Runtime settings and operator checks](RUNTIME.md) · [OpenAPI baseline](openapi.yaml)

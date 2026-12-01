@@ -54,7 +54,7 @@ def main() -> int:
         "role",
         nargs="?",
         default=os.environ.get("GREENFIELD_IMAGE_ROLE", "web"),
-        choices=("web", "worker", "scheduler", "migrate", "check-web", "check-broker"),
+        choices=("web", "worker", "scheduler", "migrate", "events", "check-web", "check-broker"),
     )
     role = parser.parse_args().role
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.production")
@@ -63,6 +63,10 @@ def main() -> int:
         from integrations.wiring import check_required_adapters
 
         check_required_adapters()
+    if role == "events":
+        if secure:
+            os.environ["DJANGO_SETTINGS_MODULE"] = "config.settings.events"
+        os.execv(sys.executable, [sys.executable, "manage.py", "dispatch_events"])
     if role == "migrate":
         return migrate(secure)
     if role == "check-web":

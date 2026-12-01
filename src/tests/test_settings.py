@@ -97,7 +97,7 @@ class ProductionSettingsTests(SimpleTestCase):
     def test_required_service_adapters_fail_closed_in_web_and_worker(self):
         for profile in ("production", "staging"):
             for route, expected in (
-                ("events", "No qualified"),
+                ("events", "GREENFIELD_EVENT_MODE"),
                 ("storage", "No qualified"),
                 ("tests.service_fakes.MemoryTransport", "unknown service port"),
                 (",", "unknown service port"),
@@ -117,6 +117,30 @@ class ProductionSettingsTests(SimpleTestCase):
             )
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("No qualified service adapter for processing", result.stderr)
+
+    def test_event_binding_requires_named_tls_identity_and_a_registered_route(self):
+        credential = secrets.token_urlsafe(24)
+        config = {
+            "GREENFIELD_REQUIRED_SERVICE_PORTS": "events",
+            "GREENFIELD_EVENT_MODE": "consume",
+            "GREENFIELD_EVENT_SUBSCRIPTION": "lifecycle",
+            "GREENFIELD_EVENT_AUDIENCE": "identity.lifecycle",
+            "GREENFIELD_EVENT_PRODUCER": "django.identity",
+            "GREENFIELD_EVENT_TENANT": "global",
+            "GREENFIELD_EVENT_CONSUME_URL": f"rediss://reader:{credential}@broker:6379/0",
+        }
+        command = "from config.wsgi import application"
+        self.assertEqual(self.boot(command, **config).returncode, 0)
+        for key, value in (
+            ("GREENFIELD_EVENT_CONSUME_URL", f"redis://reader:{credential}@broker:6379/0"),
+            ("GREENFIELD_EVENT_CONSUME_URL", f"rediss://default:{credential}@broker:6379/0"),
+            ("GREENFIELD_EVENT_PRODUCER", "processor"),
+            ("GREENFIELD_EVENT_TENANT", "00000000-0000-0000-0000-000000000001"),
+        ):
+            with self.subTest(key=key, value=value):
+                result = self.boot(command, **(config | {key: value}))
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn(credential, result.stderr)
 
     def test_verified_web_wiring_and_library_settings(self):
         code = """
