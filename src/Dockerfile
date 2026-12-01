@@ -10,7 +10,7 @@ RUN --mount=type=secret,id=build_ca,target=/etc/ssl/certs/ca-certificates.crt \
     export UV_SYSTEM_CERTS=true; \
     case "$PROFILE" in \
       web) uv sync --locked --no-dev ;; \
-      worker) uv sync --locked --only-group jobs ;;
+      worker) uv sync --locked --only-group jobs ;; \
       events) uv sync --locked --no-dev && uv sync --project event_transport --locked --no-dev ;; \
       *) exit 2 ;; \
     esac
