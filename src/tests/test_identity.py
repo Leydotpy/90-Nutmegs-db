@@ -36,13 +36,20 @@ class IdentityTests(TestCase):
                 "events_operatoraudit",
                 "events_quarantinedmessage",
                 "events_streamposition",
+                "identity_accountstatuschange",
+                "identity_profile",
                 "identity_user",
                 "identity_user_groups",
                 "identity_user_user_permissions",
             },
         )
         self.assertEqual(LogEntry._meta.get_field("user").remote_field.model, User)
-        for table in ("django_admin_log", "identity_user_groups", "identity_user_user_permissions"):
+        for table in (
+            "django_admin_log",
+            "identity_profile",
+            "identity_user_groups",
+            "identity_user_user_permissions",
+        ):
             with connection.cursor() as cursor:
                 constraints = connection.introspection.get_constraints(cursor, table)
             self.assertIn(

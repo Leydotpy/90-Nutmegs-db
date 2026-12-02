@@ -19,6 +19,14 @@
 
 Do not reimplement password hashing, MFA, OAuth or WebAuthn cryptography. Avoid duplicate allauth models and custom token engines. Public user ID is immutable, not an email or third-party subject. Decide DB uniqueness, collation/normalization, account states and profile separation before the first migration. Email verification is not sufficient proof of ownership of another account. No automatic email-only account merging.
 
+### Account foundation implemented in DJ-06A
+
+`identity.User` remains the single credential row. Its UUIDv4 identifies the account through email changes. The existing manager resolves the canonical login address. `active_account(user_id)` reloads eligibility from PostgreSQL. An optional, owner-only profile stores a display name and IANA time zone. A change to either field grants no permission. Django groups and individual permissions govern platform actions. Each product domain checks its own tenant membership and object access. [Models](../src/domains/identity/models.py) · [Account and subject lookups](../src/domains/identity/selectors.py)
+
+`set_account_status` changes Django's `is_active` flag and writes its audit record in one transaction. It reloads and locks the operator and target, checks active staff membership and the `identity.manage_account_status` permission, and rejects self-directed transitions. Changing a staff or superuser account requires a different active superuser. The development admin exposes explicit activate and suspend actions. Full credential and grant editing uses its superuser form. A stale record save that would reverse a newer decision fails at the database boundary. For independent changes such as a login-key update, write only the fields the operation owns. [Status service](../src/domains/identity/services.py) · [Database guard](../src/domains/identity/migrations/0002_account_foundation.py)
+
+Status audit records contain the operator and subject UUIDs, action, UTC timestamp, correlation UUID and a sequence ID. Give the status writer insert and sequence access plus the column reads required by the database guard. Restrict audit reads and retention deletes to their designated roles. ADR 0004 sets 365 days for minimal privileged audit data. DJ-06H owns lifecycle publication and erasure, and DJ-25 owns production retention and restore drills. [Data lifecycle](adr/0004-data-lifecycle.md)
+
 ## Topology
 
 ```mermaid

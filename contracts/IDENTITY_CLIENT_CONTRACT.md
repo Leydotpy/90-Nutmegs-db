@@ -29,6 +29,8 @@ The review candidate specifies lifecycle event fields, machine audiences, curren
 ## Minimal principal and event semantics
 Internal principal: immutable local user ID, authenticated client, validated resource/scope, session/grant reference (non-secret identifier), current account status and verified authentication assurance/time when relevant. Never log token or raw upstream claims. OIDC ID token subject must map stably to local user, but do not assume format equality with UUID without verification. Userinfo exposes minimum consented profile fields. Application events carry domain user ID and event/aggregate version, not identity token, password or verification code. Machine authentication uses separate scoped credentials.
 
+DJ-06A verified the subject hooks of installed django-allauth 65.23.0. For this user model, the public `get_user_sub(client, user)` hook emits the canonical lowercase, hyphenated UUID. Django resolves an already verified `(iss, sub)` pair by exact issuer and subject and returns only an active account. An email change or later reuse of the old address preserves the original mapping. The same subject was observed for the three client fixtures. BFFs must still treat it as opaque and keep the issuer with it. DJ-06D owns actual grants, tokens, discovery and validation across registered clients. [Configured adapter](../src/config/issuer.py) · [Installed-library probe](../src/tests/oidc_subject_probe.py)
+
 ## Required evidence and client test matrix
 
 | Scenario | Expected result |

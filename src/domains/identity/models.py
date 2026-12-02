@@ -1,7 +1,9 @@
 import uuid
 from typing import ClassVar
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from asgiref.sync import sync_to_async
+from django.conf import settings
 from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
@@ -50,6 +52,7 @@ class User(AbstractUser):
     objects: ClassVar[UserManager] = UserManager()  # type: ignore[assignment]
 
     class Meta:
+        permissions = [("manage_account_status", "Can activate and suspend accounts")]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(
@@ -91,3 +94,41 @@ class User(AbstractUser):
         self.email = canonical_email(self.email, using=using)
         super().save(*args, **kwargs)
         self._saved_id = self.pk
+
+
+def validate_time_zone(value: str) -> None:
+    try:
+        ZoneInfo(value)
+    except ValueError, ZoneInfoNotFoundError:
+        raise ValidationError("Choose an IANA time zone.", code="invalid") from None
+
+
+class Profile(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, primary_key=True
+    )
+    display_name = models.CharField(max_length=100, blank=True)
+    time_zone = models.CharField(max_length=64, blank=True, validators=[validate_time_zone])
+
+
+class StatusAction(models.TextChoices):
+    ACTIVATE = "activate", "Activate"
+    SUSPEND = "suspend", "Suspend"
+
+
+class AccountStatusChange(models.Model):
+    # Pseudonymous snapshots keep the decision attributable through later account erasure.
+    actor_id = models.UUIDField()
+    subject_id = models.UUIDField()
+    action = models.CharField(max_length=8, choices=StatusAction)
+    correlation_id = models.UUIDField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        default_permissions = ()
+        indexes = [models.Index(fields=["subject_id", "-id"], name="identity_status_latest")]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(action__in=StatusAction.values), name="identity_status_action"
+            ),
+        ]

@@ -26,7 +26,8 @@ class SafeFormatter(logging.Formatter):
             "time": datetime.fromtimestamp(record.created, UTC).isoformat(),
             "level": record.levelname,
             "event": event
-            if event in ("http_request", "worker_heartbeat", "dependency_failure")
+            if event
+            in ("http_request", "worker_heartbeat", "dependency_failure", "account_status_denied")
             else "runtime_log",
         }
         source = (record.name or "").partition(".")[0]

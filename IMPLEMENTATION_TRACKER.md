@@ -1,6 +1,6 @@
 # Greenfield Django implementation tracker
 
-Sole mutable execution ledger for the Django rewrite. DJ-00 through DJ-04 have human approval. DJ-05 is READY_FOR_REVIEW. DJ-06A is the only concern READY to start.
+Sole mutable execution ledger for the Django rewrite. DJ-00 through DJ-04 have human approval. DJ-05 is READY_FOR_REVIEW. DJ-06A is IN_PROGRESS.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
@@ -10,7 +10,7 @@ Sole mutable execution ledger for the Django rewrite. DJ-00 through DJ-04 have h
 | DJ-03 | Configuration, runtime and infrastructure foundation | DJ-02 | APPROVED | 2026-11-28 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/f5d45c7813f100e8038aba9cda6fdd295dee33c4) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46171319262) · [review packet](docs/dj-03/REVIEW_PACKET.md) |
 | DJ-04 | Shared service contracts and integration boundaries | DJ-01, DJ-02, DJ-03 | APPROVED | 2026-11-29 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/ec991b9ed66dde55e3fd637edf12c302a15c7123) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46228432312) · [review packet](docs/dj-04/REVIEW_PACKET.md) |
 | DJ-05 | Event infrastructure and transactional outbox | DJ-04 | READY_FOR_REVIEW | 2026-12-01 · [implementation diff](https://github.com/Leydotpy/90-Nutmegs-db/compare/06ec0675973a010d124a12ca21308d15d8051555...dad86054f821d546d5c21605b1c6da1d8594d52f) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46619204683) · [review packet](docs/dj-05/REVIEW_PACKET.md) |
-| DJ-06A | Canonical user and Django Auth foundation | DJ-02, DJ-03 | READY | 2026-11-28 · prerequisites approved |
+| DJ-06A | Canonical user and Django Auth foundation | DJ-02, DJ-03 | IN_PROGRESS | 2026-12-01 · approved DJ-02 and DJ-03 · clean base 4ad8ddb |
 | DJ-06B | Account registration, verification, login and recovery | DJ-06A | NOT_STARTED | — |
 | DJ-06C | Social authentication and secure account linking | DJ-06B | NOT_STARTED | — |
 | DJ-06D | Central OpenID Connect provider and OAuth client management | DJ-06B, DJ-04 | NOT_STARTED | — |
@@ -66,6 +66,7 @@ DJ-05 reached READY_FOR_REVIEW on 1 December. All 60 tests passed locally and on
 - 2026-11-28 · DJ-03 · Human reviewer in this chat explicitly approved the published runtime foundation: “yes, i approve of it. continue to the next task”.
 - 2026-11-30 · DJ-04 · The human reviewer approved the published service contracts and directed the next concern. “continue to the next task. i have given my approval for the previously completed task”.
 - The reviewer requested a GitHub commit for each completed concern before reporting. Publish the validated scope on the rewrite branch and stop after reporting until the reviewer orders the next concern. Publication and human approval are recorded separately.
+- On 1 December the reviewer directed DJ-06A to start and requested a list of completed and pending tasks in every subsequent handoff. DJ-06A starts at `4ad8ddb25d268a7d1c2a85b264753f56ae621d50` with independently approved prerequisites.
 
 ## Evidence
 
