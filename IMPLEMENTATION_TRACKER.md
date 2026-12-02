@@ -11,7 +11,7 @@ Sole mutable execution ledger for the Django rewrite. DJ-00 through DJ-04 and DJ
 | DJ-04 | Shared service contracts and integration boundaries | DJ-01, DJ-02, DJ-03 | APPROVED | 2026-11-29 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/ec991b9ed66dde55e3fd637edf12c302a15c7123) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46228432312) · [review packet](docs/dj-04/REVIEW_PACKET.md) |
 | DJ-05 | Event infrastructure and transactional outbox | DJ-04 | READY_FOR_REVIEW | 2026-12-01 · [implementation diff](https://github.com/Leydotpy/90-Nutmegs-db/compare/06ec0675973a010d124a12ca21308d15d8051555...dad86054f821d546d5c21605b1c6da1d8594d52f) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46619204683) · [review packet](docs/dj-05/REVIEW_PACKET.md) |
 | DJ-06A | Canonical user and Django Auth foundation | DJ-02, DJ-03 | APPROVED | 2026-12-02 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/751d13086dedf5e8402e57741375062526b43950) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46848255930) · [review packet](docs/dj-06a/REVIEW_PACKET.md) |
-| DJ-06B | Account registration, verification, login and recovery | DJ-06A | IN_PROGRESS | 2026-12-02 · clean base 1bd1dd0 |
+| DJ-06B | Account registration, verification, login and recovery | DJ-06A | READY_FOR_REVIEW | 2026-12-02 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/2e7bbd47cea94bcd2d178521a2a24fce55f294c9) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46987214087) · [review packet](docs/dj-06b/REVIEW_PACKET.md) |
 | DJ-06C | Social authentication and secure account linking | DJ-06B | NOT_STARTED | — |
 | DJ-06D | Central OpenID Connect provider and OAuth client management | DJ-06B, DJ-04 | NOT_STARTED | — |
 | DJ-06E | MFA, passkeys and session lifecycle | DJ-06B, DJ-06D | NOT_STARTED | — |
@@ -62,6 +62,8 @@ DJ-06A reached READY_FOR_REVIEW on 2 December. Upgrading a database created by t
 
 Approval of DJ-06A made DJ-06B the only eligible concern. It started on 2 December from clean commit `1bd1dd0c00cc0ba08771c5b28df699651685fd9e`.
 
+DJ-06B reached READY_FOR_REVIEW on 2 December. All 96 tests passed on the clean checkout, including 25 account tests. GitHub Actions passed the PostgreSQL suite, image builds and outage/recovery checks. An international mailbox completed registration through a local SMTPUTF8 catcher. Provider-backed delivery remains with DJ-24. Six concerns have approval, two are ready for review and 33 await implementation. Approval of DJ-06B will make DJ-06C and DJ-06D eligible. [Reviewer steps and rollback](docs/dj-06b/REVIEW_PACKET.md)
+
 ## Approval and publication
 
 - 2026-11-26 · DJ-00 · Human reviewer, in this chat: “i have done the review. lets move on.” Recorded as approval of the submitted baseline for the next concern. Historical master checksum provenance remains as documented.
@@ -74,6 +76,8 @@ Approval of DJ-06A made DJ-06B the only eligible concern. It started on 2 Decemb
 - On 1 December the reviewer directed DJ-06A to start and requested a list of completed and pending tasks in every subsequent handoff. DJ-06A starts at `4ad8ddb25d268a7d1c2a85b264753f56ae621d50` with independently approved prerequisites.
 
 ## Evidence
+
+- DJ-06B · [Review packet and reviewer steps](docs/dj-06b/REVIEW_PACKET.md) · [Browser account decision](docs/adr/0006-browser-account-proofs.md) · [Hosted CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46987214087)
 
 - DJ-06A · [Review packet and reviewer steps](docs/dj-06a/REVIEW_PACKET.md) · [Identity architecture](docs/IDENTITY_ARCHITECTURE.md) · [Hosted CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46848255930)
 - DJ-05 · [Review packet and reviewer steps](docs/dj-05/REVIEW_PACKET.md) · [Event operations and replay](docs/dj-05/OPERATIONS.md) · [Hosted CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46619204683)
