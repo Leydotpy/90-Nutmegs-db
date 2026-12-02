@@ -20,7 +20,7 @@ class IsolationTests(TestCase):
         loader = MigrationLoader(connection)
         self.assertEqual(
             {app for app, _ in loader.disk_migrations},
-            {"identity", "events", "auth", "admin", "sessions", "contenttypes"},
+            {"account", "identity", "events", "auth", "admin", "sessions", "contenttypes"},
         )
         plan = loader.graph.forwards_plan(("admin", "0001_initial"))
         self.assertLess(

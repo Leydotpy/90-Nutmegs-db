@@ -27,6 +27,10 @@ Do not reimplement password hashing, MFA, OAuth or WebAuthn cryptography. Avoid 
 
 Status audit records contain the operator and subject UUIDs, action, UTC timestamp, correlation UUID and a sequence ID. Give the status writer insert and sequence access plus the column reads required by the database guard. Restrict audit reads and retention deletes to their designated roles. ADR 0004 sets 365 days for minimal privileged audit data. DJ-06H owns lifecycle publication and erasure, and DJ-25 owns production retention and restore drills. [Data lifecycle](adr/0004-data-lifecycle.md)
 
+### Browser accounts implemented in DJ-06B
+
+The account host serves allauth HTML and its browser-only JSON API. An address becomes a usable account identity after proof in the initiating session. The same canonical address and live user are checked again on login and recovery. Django and allauth own password authentication, verified primary changes and password reset. PostgreSQL guards ownership across their tables. Shared Valkey tracks submission limits. The provisional proof lifetimes, delivery guarantees and pending-registration expiry are recorded in the account decision. [ADR 0006](adr/0006-browser-account-proofs.md) · [Browser client contract](../contracts/IDENTITY_CLIENT_CONTRACT.md#browser-accounts)
+
 ## Topology
 
 ```mermaid

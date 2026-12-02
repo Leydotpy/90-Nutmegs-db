@@ -47,6 +47,11 @@ exclude = ["/migrations/"]
 check_untyped_defs = true
 warn_unused_ignores = true
 
+# The pinned allauth distribution has annotated APIs but no PEP 561 marker.
+[[tool.mypy.overrides]]
+module = ["allauth.*"]
+ignore_missing_imports = true
+
 [tool.django-stubs]
 django_settings_module = "config.settings.test"
 

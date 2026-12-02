@@ -145,9 +145,8 @@ class ProductionSettingsTests(SimpleTestCase):
     def test_verified_web_wiring_and_library_settings(self):
         code = """
 from django.conf import settings
-# Only this subprocess enables the vendor apps to inspect the adapter contract.
-settings.INSTALLED_APPS = [*settings.INSTALLED_APPS, 'allauth', 'allauth.account', 'allauth.socialaccount', 'allauth.idp', 'allauth.idp.oidc']
-settings.MIDDLEWARE = [*settings.MIDDLEWARE, 'allauth.account.middleware.AccountMiddleware']
+# Only this subprocess enables the issuer apps to inspect the adapter contract.
+settings.INSTALLED_APPS = [*settings.INSTALLED_APPS, 'allauth.socialaccount', 'allauth.idp', 'allauth.idp.oidc']
 import django
 django.setup()
 from allauth.idp.oidc import app_settings

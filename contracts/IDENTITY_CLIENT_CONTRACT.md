@@ -17,6 +17,24 @@ Separate secrets, callbacks, logout URLs, scopes, resource/client binding and se
 4. BFF stores access/refresh tokens server-side under protected session ID; browser gets Secure, HttpOnly, host-only SameSite cookie and CSRF defenses. BFF redirects to validated local return path. Browser does not see client secret, tokens or codes in persistent storage/logs.
 5. Browser calls same-origin BFF; BFF forwards access token to Django API. API verifies token purpose, client, intended resource, expiry, scopes, revocation, user active state and live resource policy. No client-supplied actor ID. Return 401 for absent/invalid credentials, 403 for insufficient authorization, documented step-up error for stale assurance; avoid identity enumeration.
 
+## Browser accounts
+
+DJ-06B exposes HTML at `/accounts/signup/`, `/accounts/login/`, `/accounts/login/code/`, `/accounts/password/reset/` and `/accounts/email/` on the configured account origin. The local issuer is `http://localhost:8010`. On a completed flow, follow the displayed HTML page or the JSON flow state. The versioned JSON prefix is `/_allauth/browser/v1/`. These routes belong to the pinned allauth browser interface, separately from the product API at `/api/v1/`. [django-allauth 65.23.0 headless routes](https://github.com/pennersr/django-allauth/blob/65.23.0/allauth/headless/account/urls.py)
+
+| Relative endpoint | Request | Expected outcome |
+|---|---|---|
+| `auth/signup` | POST with `email`, `password` | 401 with a pending `verify_email` flow. |
+| `auth/email/verify` | POST with `key` from the email | 200 after ownership is proved in the initiating session. |
+| `auth/login` | POST with `email`, `password` | 200 with an authenticated session, or 401 when verification is pending. |
+| `auth/code/request`, `auth/code/confirm` | POST with `email`, then POST with `code` | 401 with a pending login flow, then 200 on success. |
+| `auth/password/request`, `auth/password/reset` | POST with `email`, then POST with `key` and new `password` | The request returns a generic 401 with a pending reset flow. Successful completion returns 401 with no pending reset and the browser signed out. |
+| `auth/reauthenticate`, `account/email` | POST with `password`, then POST with the proposed `email` | 200 for a successful step. Enter the new mailbox code at `auth/email/verify`. |
+| `auth/session` | GET, or DELETE to sign out | Current authentication state in `meta.is_authenticated`. |
+
+Use same-origin cookies. Send the masked token rendered in the HTML form as `X-CSRFToken` on unsafe JSON requests. Production cookies are host-only, Secure and HttpOnly. Obtain a fresh form token after login rotates CSRF. The browser response supplies session state. The BFF’s future API credentials belong to the OIDC client contract.
+
+A 400 includes field or code validation errors. A 401 can indicate a pending step, required reauthentication or a signed-out session. Read the flow state before showing an error. A 403 denies an origin or CSRF check. An expired or consumed challenge can return 409, including `restart_flow` when credentials changed. Start a fresh request. On a 429, wait for the published rate window. A 503 with `temporarily_unavailable` asks the client to retry later. UI copy for registration and recovery must be the same for known and unknown addresses. [Proof lifetimes and rate windows](../docs/adr/0006-browser-account-proofs.md)
+
 ## Renewal, logout and lifecycle
 - Server-side refresh synchronized per RP session to avoid rotation races. If refresh fails or replay detected, invalidate affected session/grants per policy and require interactive login. Enforce absolute session limit independently of sliding refresh expiry. Do not blindly retry non-idempotent API requests after token refresh.
 - Local sign-out: authenticated CSRF-protected request; invalidate local BFF session and relevant grant/token family; not a global sign-out by default. Global sign-out: approved central logout/revocation flow and RP session invalidation or verified bounded denial; never claim instant cross-app revocation without evidence. Redirect only to registered URLs.

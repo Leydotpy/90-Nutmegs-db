@@ -236,9 +236,7 @@ class BootstrapUpgradeTests(TransactionTestCase):
     def test_existing_bootstrap_rows_and_foreign_keys_survive_the_upgrade(self):
         migrate_args = {"verbosity": 0, "interactive": False}
         call_command("migrate", "identity", "0001_initial", **migrate_args)
-        self.addCleanup(
-            call_command, "migrate", "identity", "0002_account_foundation", **migrate_args
-        )
+        self.addCleanup(call_command, "migrate", "identity", **migrate_args)
         frozen = (
             MigrationExecutor(connection).loader.project_state([("identity", "0001_initial")]).apps
         )

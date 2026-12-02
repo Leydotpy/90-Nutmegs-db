@@ -25,6 +25,8 @@ class IdentityTests(TestCase):
         self.assertEqual(
             tables,
             {
+                "account_emailaddress",
+                "account_emailconfirmation",
                 "auth_group",
                 "auth_group_permissions",
                 "auth_permission",
@@ -37,6 +39,7 @@ class IdentityTests(TestCase):
                 "events_quarantinedmessage",
                 "events_streamposition",
                 "identity_accountstatuschange",
+                "identity_pendingsignup",
                 "identity_profile",
                 "identity_user",
                 "identity_user_groups",
@@ -46,6 +49,8 @@ class IdentityTests(TestCase):
         self.assertEqual(LogEntry._meta.get_field("user").remote_field.model, User)
         for table in (
             "django_admin_log",
+            "account_emailaddress",
+            "identity_pendingsignup",
             "identity_profile",
             "identity_user_groups",
             "identity_user_user_permissions",

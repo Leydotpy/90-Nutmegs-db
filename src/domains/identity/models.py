@@ -103,6 +103,13 @@ def validate_time_zone(value: str) -> None:
         raise ValidationError("Choose an IANA time zone.", code="invalid") from None
 
 
+class PendingSignup(models.Model):
+    """Only self-service accounts can expire before their first proof of ownership."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+
 class Profile(models.Model):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, primary_key=True

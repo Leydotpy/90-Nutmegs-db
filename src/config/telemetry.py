@@ -27,7 +27,13 @@ class SafeFormatter(logging.Formatter):
             "level": record.levelname,
             "event": event
             if event
-            in ("http_request", "worker_heartbeat", "dependency_failure", "account_status_denied")
+            in (
+                "http_request",
+                "worker_heartbeat",
+                "dependency_failure",
+                "account_status_denied",
+                "account_mail_delivery_failed",
+            )
             else "runtime_log",
         }
         source = (record.name or "").partition(".")[0]

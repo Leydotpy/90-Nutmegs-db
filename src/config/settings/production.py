@@ -30,7 +30,7 @@ except ValueError, TypeError, UnsupportedAlgorithm:
 if not isinstance(signing_key, RSAPrivateKey) or signing_key.key_size < 2048:
     raise env.invalid("OIDC_SIGNING_KEY", "requires at least 2048-bit RSA")
 del signing_key
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_BACKEND = "domains.identity.mail.AccountSMTPBackend"
 EMAIL_HOST = env.host("EMAIL_HOST", env.value("EMAIL_HOST")).strip("[]")
 EMAIL_PORT = env.integer("EMAIL_PORT", 587, 1, 65535)
 EMAIL_USE_TLS = True

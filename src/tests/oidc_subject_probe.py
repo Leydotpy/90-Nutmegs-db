@@ -8,13 +8,10 @@ from django.db import transaction
 def main() -> None:
     settings.INSTALLED_APPS = [
         *settings.INSTALLED_APPS,
-        "allauth",
-        "allauth.account",
         "allauth.socialaccount",
         "allauth.idp",
         "allauth.idp.oidc",
     ]
-    settings.MIDDLEWARE = [*settings.MIDDLEWARE, "allauth.account.middleware.AccountMiddleware"]
     django.setup()
 
     from allauth.idp.oidc.adapter import get_adapter

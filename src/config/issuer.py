@@ -1,4 +1,4 @@
-from allauth.idp.oidc.adapter import DefaultOIDCAdapter  # type: ignore[import-untyped]
+from allauth.idp.oidc.adapter import DefaultOIDCAdapter
 from django.conf import settings
 
 from domains.identity.models import User
