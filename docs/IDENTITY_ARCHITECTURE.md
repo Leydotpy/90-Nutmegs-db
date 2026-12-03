@@ -1,6 +1,6 @@
 # Identity architecture — native Django and allauth (v1.1)
 
-**Decision:** user approved 26 November 2026. Replaces historical Clerk runtime prescriptions. Django Auth + django-allauth are required. Allauth's own OIDC provider is the selected candidate, subject to mandatory DJ-06D qualification. No separate identity service at launch; logical boundaries permit later extraction. Exact production domains, policies and package versions are approved in DJ-01/03/06D, not assumed already configured.
+**Decision:** user approved 26 November 2026. Replaces historical Clerk runtime prescriptions. Django Auth + django-allauth are required. ADR 0008 approved qualification of Django OAuth Toolkit for the central OIDC role in DJ-06D. No separate identity service at launch; logical boundaries permit later extraction. Exact production domains, policies and package versions are approved in DJ-01/03/06D, not assumed already configured.
 
 ## Ownership and boundaries
 
@@ -42,7 +42,7 @@ flowchart TD
   L[Listener browser] --> LB[Listener Next.js BFF]
   S[Studio browser] --> SB[Studio Next.js BFF]
   A[Admin browser] --> AB[Admin Next.js BFF]
-  LB --> I[Central Django allauth OIDC]
+  LB --> I[Central Django OIDC issuer]
   SB --> I
   AB --> I
   I --> G[Google / Apple]
@@ -66,9 +66,9 @@ The illustrative auth origin is `https://auth.90nutmegs.com`, not a claim of reg
 
 ## Qualification and fallback
 
-The 65.23.0 release (25 November 2026) includes the S256-method and client-owned revocation fixes from 65.22.0 and the post-logout redirect validation from 65.19.1. Use it as reference baseline; check the latest compatible security-patched release and advisories at implementation time and pin in the lockfile. Review actual installed version documentation, not just latest/dev website. Run a real local PostgreSQL issuer test harness in DJ-06D, integrated three-client tests in DJ-06 and actual social/email/BFF tests in DJ-24. If a mandatory OIDC/security feature cannot be safely met, stop BLOCKED with evidence and request an ADR: Django OAuth Toolkit may replace the OIDC issuer while retaining allauth account/social/MFA; do not operate both issuers or silently revert to Clerk. This is a contingency, not a selected additional dependency.
+The first qualification used django-allauth 65.23.0. Its rotating refresh token extended Studio’s absolute deadline by five minutes on the first renewal. The reviewer approved ADR 0008 on 3 December 2026, authorizing an isolated trial of Django OAuth Toolkit 3.4.1. Django Auth owns the user UUID. Allauth continues to handle browser accounts, social identity and authentication records. [Approved decision](adr/0008-central-issuer-qualification.md) · [Original qualification](https://github.com/Leydotpy/90-Nutmegs-db/blob/5d47eb17661dc3b98282f0f5b5cbe896e5797b8e/docs/dj-06d/REVIEW_PACKET.md)
 
-DJ-06D qualified discovery, signing keys, confidential code exchange and opaque access-token checks in an isolated PostgreSQL test profile. A Studio renewal five minutes into a 12-hour grant extended its expiry by five minutes. The absolute grant deadline is mandatory. The public application continues to use Django Auth and allauth account/social while the reviewer considers qualification of a replacement issuer. [Proposed ADR 0008](adr/0008-central-issuer-qualification.md)
+The replacement uses the toolkit’s native code, hashed opaque access and refresh tokens, signing, rotation, and family revocation. A PostgreSQL record binds the toolkit grant and refresh family to the verified user, client, issuer and original allauth sign-in. The authorization deadline is immutable. Local DRF validation reads authoritative token and account state on each protected request. The standalone test profile registers Listener and Studio and reserves Admin for verified staff assurance. Enabling an issuer in the application requires a separate review decision. [Qualification evidence and boundaries](dj-06d/REVIEW_PACKET.md)
 
 ## Operational responsibilities
 

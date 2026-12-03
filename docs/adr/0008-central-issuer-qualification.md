@@ -1,6 +1,6 @@
 # ADR 0008 · Qualify a replacement central issuer
 
-**Proposed for human review · DJ-06D · 3 December 2026.** Authorize an isolated qualification of Django OAuth Toolkit as the sole central OIDC issuer candidate. Django Auth continues to own users, and django-allauth continues to supply account, social and MFA capabilities. Issuer activation requires all DJ-06D gates to pass. [Approved identity policy](0002-identity-and-tenancy.md#one-issuer-three-clients)
+**Approved by the human reviewer · DJ-06D · 3 December 2026.** The reviewer authorized an isolated qualification of Django OAuth Toolkit as the sole central OIDC issuer candidate. Django Auth continues to own users, and django-allauth continues to supply account, social and MFA capabilities. Issuer activation requires all DJ-06D gates to pass. [Approved identity policy](0002-identity-and-tenancy.md#one-issuer-three-clients)
 
 ## Why a decision is needed
 
@@ -10,7 +10,7 @@ The installed settings support finite expiry and rotation. Together they impleme
 
 The candidate checks S256 when PKCE is negotiated. Its installed validator requires a challenge by default for public clients. The three product BFFs are confidential clients. Qualification also requires enforcing a challenge on every authorized client, closing grants at the original deadline and denying access across clients within the approved global-logout bound. [Pinned validator](https://github.com/pennersr/django-allauth/blob/65.23.0/allauth/idp/oidc/internal/oauthlib/request_validator.py) · [Client requirements](../../contracts/IDENTITY_CLIENT_CONTRACT.md)
 
-## Proposed qualification
+## Approved qualification
 
 1. In an isolated Django/PostgreSQL test profile, evaluate a compatible patched Django OAuth Toolkit release. Version 3.4.1 was current on 3 December. Its documentation describes required PKCE, refresh rotation and family reuse protection. Its standard refresh expiry is also idle-based. The first acceptance test must establish an immutable original grant deadline using a supported public model or validator extension. Preserve the deadline through rotations and scope reductions and cap the lifetimes issued near that deadline. Reject a renewal when the original grant cannot be established. [Toolkit settings at 3.4.1](https://github.com/django-oauth/django-oauth-toolkit/blob/3.4.1/docs/settings.rst) · [Release](https://pypi.org/project/django-oauth-toolkit/3.4.1/)
 2. Apply the same client profiles, issuer and resource binding tests to the candidate. Require single-use codes, family revocation on refresh reuse, finite grants per client, live user checks, scoped API credentials, key overlap and retirement, and local and cross-client logout bounds. Reserve Admin access until verified staff assurance is available. Preserve canonical UUID subjects and the existing browser/social account interfaces.
@@ -20,4 +20,6 @@ An alternative is to wait for a maintained allauth release with documented suppo
 
 ## Data and rollback
 
-The harness installs vendor migrations only in Django's disposable test database. Each run creates synthetic users, three static test registrations and in-memory signing keys. The application exposes its existing account and social flows. Its normal migration graph and product API do not expose an OIDC issuer. A future issuer activation needs separately reviewed registrations, secret provisioning, revocation and rollback. No production token conversion or client-secret migration is required for this decision.
+The qualification harness installs the vendor migrations and grant-policy tables in its disposable PostgreSQL database. Each run creates synthetic users, three static test registrations and in-memory signing keys. The application exposes its existing account and social flows. Its normal migration graph and product API do not expose an OIDC issuer. A future issuer activation needs separately reviewed registrations, secret provisioning, revocation and rollback. No production token conversion or client-secret migration is required for this decision.
+
+The DJ-06D review packet records the replacement qualification against this decision, including the original-deadline test and the issuer activation boundary. [Review packet](../dj-06d/REVIEW_PACKET.md)
