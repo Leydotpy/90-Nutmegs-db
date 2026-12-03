@@ -1,6 +1,6 @@
 # Greenfield Django implementation tracker
 
-Sole mutable execution ledger for the Django rewrite. Nine of 41 concerns have been implemented. DJ-00 through DJ-04 and DJ-06A through DJ-06C have human approval. DJ-05 is READY_FOR_REVIEW. DJ-06D is IN_PROGRESS under approved ADR 0008. The 31 later concerns await approved prerequisites.
+Sole mutable execution ledger for the Django rewrite. Ten of 41 concerns have been implemented. DJ-00 through DJ-04 and DJ-06A through DJ-06C have human approval. DJ-05 and DJ-06D are READY_FOR_REVIEW. The 31 remaining concerns await approved prerequisites. Approval of DJ-06D makes DJ-06E eligible.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
@@ -13,7 +13,7 @@ Sole mutable execution ledger for the Django rewrite. Nine of 41 concerns have b
 | DJ-06A | Canonical user and Django Auth foundation | DJ-02, DJ-03 | APPROVED | 2026-12-02 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/751d13086dedf5e8402e57741375062526b43950) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46848255930) · [review packet](docs/dj-06a/REVIEW_PACKET.md) |
 | DJ-06B | Account registration, verification, login and recovery | DJ-06A | APPROVED | 2026-12-02 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/2e7bbd47cea94bcd2d178521a2a24fce55f294c9) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46987214087) · [review packet](docs/dj-06b/REVIEW_PACKET.md) |
 | DJ-06C | Social authentication and secure account linking | DJ-06B | APPROVED | 2026-12-03 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/529af8818f6580309fb2898a0510115ce77effcc) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47041732332) · [review packet](docs/dj-06c/REVIEW_PACKET.md) |
-| DJ-06D | Central OpenID Connect provider and OAuth client management | DJ-06B, DJ-04 | IN_PROGRESS | 2026-12-03 · approved ADR 0008 · replacement qualification from 5d47eb1 |
+| DJ-06D | Central OpenID Connect provider and OAuth client management | DJ-06B, DJ-04 | READY_FOR_REVIEW | 2026-12-03 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/e37d73e38a24151c0a6e1cb85ede5739c9c89578) · [issuer CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47153725742) · [application CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47153725765) · [review packet](docs/dj-06d/REVIEW_PACKET.md) |
 | DJ-06E | MFA, passkeys and session lifecycle | DJ-06B, DJ-06D | NOT_STARTED | — |
 | DJ-06F | Multi-application SSO and Next.js BFF contracts | DJ-06C, DJ-06D, DJ-06E | NOT_STARTED | — |
 | DJ-06G | Staff authentication and privileged access controls | DJ-06E, DJ-06F | NOT_STARTED | — |
@@ -70,9 +70,11 @@ DJ-06C reached READY_FOR_REVIEW on 3 December. All 117 tests passed on the clean
 
 DJ-06D started on 3 December from clean commit `7ee71744318b884032b75a6e1d63ed8430f5ce78`. Its prerequisites DJ-04 and DJ-06B have human approval. After the reviewer approved DJ-06C, DJ-06D was the sole eligible concern.
 
-DJ-06D reached BLOCKED on 3 December. The nine independent issuer protocol checks passed. With rotation enabled, one Studio renewal at minute five extended a 12-hour deadline by 300 seconds on PostgreSQL, both locally and on GitHub. The application URL configuration continues to expose the approved browser and social flows. The reviewer must decide whether to qualify Django OAuth Toolkit as the sole replacement issuer candidate under ADR 0008. The dependency graph has no READY concern. [Qualification and reviewer steps](docs/dj-06d/REVIEW_PACKET.md)
+DJ-06D reached BLOCKED on 3 December. The nine independent issuer protocol checks passed. With rotation enabled, one Studio renewal at minute five extended a 12-hour deadline by 300 seconds on PostgreSQL, both locally and on GitHub. The application URL configuration continues to expose the approved browser and social flows. That result prompted the replacement qualification decision in ADR 0008. At that point the dependency graph had no READY concern. [Original qualification record](https://github.com/Leydotpy/90-Nutmegs-db/blob/5d47eb17661dc3b98282f0f5b5cbe896e5797b8e/docs/dj-06d/REVIEW_PACKET.md)
 
 The reviewer approved ADR 0008 on 3 December. DJ-06D resumed from clean commit `5d47eb17661dc3b98282f0f5b5cbe896e5797b8e` for isolated replacement qualification, beginning with the absolute grant lifetime.
+
+DJ-06D reached READY_FOR_REVIEW on 3 December. Django OAuth Toolkit 3.4.1 held the Studio grant to 12 hours from the original sign-in across rotations and narrowed scopes. Global logout denied access and renewal for Listener and Studio in 0.460 seconds locally and 0.377 seconds on GitHub. All 16 qualification checks and 117 normal application tests passed. The issuer runs only in the qualification profile. The dependency graph has eight APPROVED concerns, two READY_FOR_REVIEW, and 31 NOT_STARTED. DJ-06E awaits DJ-06D approval. [Reviewer steps and rollback](docs/dj-06d/REVIEW_PACKET.md)
 
 ## Approval and publication
 
@@ -90,7 +92,7 @@ The reviewer approved ADR 0008 on 3 December. DJ-06D resumed from clean commit `
 
 ## Evidence
 
-- DJ-06D · [Blocked qualification and reviewer steps](docs/dj-06d/REVIEW_PACKET.md) · [Hosted issuer results](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47087859857) · [Application checks](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47087859713)
+- DJ-06D · [Replacement qualification and reviewer steps](docs/dj-06d/REVIEW_PACKET.md) · [Approved ADR 0008](docs/adr/0008-central-issuer-qualification.md) · [Hosted issuer checks](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47153725742) · [Application checks](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47153725765) · [Original blocked candidate](https://github.com/Leydotpy/90-Nutmegs-db/blob/5d47eb17661dc3b98282f0f5b5cbe896e5797b8e/docs/dj-06d/REVIEW_PACKET.md)
 - DJ-06C · [Review packet and reviewer steps](docs/dj-06c/REVIEW_PACKET.md) · [Upstream identity decision](docs/adr/0007-upstream-social-identity.md) · [Hosted CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47041732332)
 - DJ-06B · [Review packet and reviewer steps](docs/dj-06b/REVIEW_PACKET.md) · [Browser account decision](docs/adr/0006-browser-account-proofs.md) · [Hosted CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46987214087)
 
