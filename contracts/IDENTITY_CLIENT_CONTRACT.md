@@ -56,6 +56,9 @@ The browser headless interface accepts a same-origin form POST at `/_allauth/bro
 4. For DJ-24, confirm exact callback acceptance, cancellation, key rotation and recovery against both real provider sandboxes. Exercise Apple's first consent, a repeat sign-in with missing email and delivery through its private relay. Keep sandbox, staging and production registrations separate.
 
 ## Renewal, logout and lifecycle
+
+DJ-06D exercised the OIDC endpoints only in its test profile. The candidate issued resource-bound opaque access tokens and rotated refresh tokens. Its refresh expiry moved forward on ordinary renewal. Each BFF still requires a grant with an absolute deadline fixed at sign-in. Production BFF registration and bearer-token issuance await a qualified issuer. [Qualification decision](../docs/adr/0008-central-issuer-qualification.md)
+
 - Server-side refresh synchronized per RP session to avoid rotation races. If refresh fails or replay detected, invalidate affected session/grants per policy and require interactive login. Enforce absolute session limit independently of sliding refresh expiry. Do not blindly retry non-idempotent API requests after token refresh.
 - Local sign-out: authenticated CSRF-protected request; invalidate local BFF session and relevant grant/token family; not a global sign-out by default. Global sign-out: approved central logout/revocation flow and RP session invalidation or verified bounded denial; never claim instant cross-app revocation without evidence. Redirect only to registered URLs.
 - Password reset, account suspension, device removal, staff deprovision and suspected compromise invoke documented revoke/recheck behavior. Privileged APIs check live status and assurance immediately. Do not expose session tokens in events.
