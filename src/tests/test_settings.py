@@ -146,7 +146,7 @@ class ProductionSettingsTests(SimpleTestCase):
         code = """
 from django.conf import settings
 # Only this subprocess enables the issuer apps to inspect the adapter contract.
-settings.INSTALLED_APPS = [*settings.INSTALLED_APPS, 'allauth.socialaccount', 'allauth.idp', 'allauth.idp.oidc']
+settings.INSTALLED_APPS = [*settings.INSTALLED_APPS, 'allauth.idp', 'allauth.idp.oidc']
 import django
 django.setup()
 from allauth.idp.oidc import app_settings

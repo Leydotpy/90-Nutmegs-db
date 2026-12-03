@@ -31,6 +31,10 @@ Status audit records contain the operator and subject UUIDs, action, UTC timesta
 
 The account host serves allauth HTML and its browser-only JSON API. An address becomes a usable account identity after proof in the initiating session. The same canonical address and live user are checked again on login and recovery. Django and allauth own password authentication, verified primary changes and password reset. PostgreSQL guards ownership across their tables. Shared Valkey tracks submission limits. The provisional proof lifetimes, delivery guarantees and pending-registration expiry are recorded in the account decision. [ADR 0006](adr/0006-browser-account-proofs.md) · [Browser client contract](../contracts/IDENTITY_CLIENT_CONTRACT.md#browser-accounts)
 
+### Upstream social identity in DJ-06C
+
+The central host accepts Google and Apple authorization-code callbacks. The allauth provider and subject identify a local binding. A verified, unused mailbox can establish a new account. Returning subjects keep the same local account when their contact changes. Connecting an existing local account requires a separate authenticated request and recent password reauthentication. Account storage holds the binding and timestamps. Provider credentials live in deployment configuration, and exchanged tokens are transient. [ADR 0007](adr/0007-upstream-social-identity.md) · [Client flows and registration](../contracts/IDENTITY_CLIENT_CONTRACT.md#social-accounts)
+
 ## Topology
 
 ```mermaid

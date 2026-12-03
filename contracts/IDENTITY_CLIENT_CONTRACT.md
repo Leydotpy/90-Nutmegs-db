@@ -35,6 +35,26 @@ Use same-origin cookies. Send the masked token rendered in the HTML form as `X-C
 
 A 400 includes field or code validation errors. A 401 can indicate a pending step, required reauthentication or a signed-out session. Read the flow state before showing an error. A 403 denies an origin or CSRF check. An expired or consumed challenge can return 409, including `restart_flow` when credentials changed. Start a fresh request. On a 429, wait for the published rate window. A 503 with `temporarily_unavailable` asks the client to retry later. UI copy for registration and recovery must be the same for known and unknown addresses. [Proof lifetimes and rate windows](../docs/adr/0006-browser-account-proofs.md)
 
+## Social accounts
+
+The central account UI offers Google and Apple when the corresponding server registration is configured. From the account origin, POST the CSRF-protected form at `/accounts/google/login/` or `/accounts/apple/login/`. The GET route shows the confirmation form. For an existing local user, open `/accounts/3rdparty/`, explicitly reauthenticate with a password and POST with `?process=connect`. The management page accepts a CSRF-protected POST to remove an owned binding. A social-only user can set a password through the verified mailbox, then reauthenticate to manage connections. [Account and recovery interface](#browser-accounts) · [Policy and error outcomes](../docs/adr/0007-upstream-social-identity.md)
+
+The browser headless interface accepts a same-origin form POST at `/_allauth/browser/v1/auth/provider/redirect` with `provider`, `process` and `callback_url`. Use the central `/accounts/email/` destination for login and `/accounts/3rdparty/` for connection. The absolute central-origin form of either URL also works. Navigate the resulting redirect as a browser flow. `GET /_allauth/browser/v1/account/providers` lists the caller’s configured connections. `DELETE` on that endpoint takes `provider` and `account` (the listed provider subject) and requires CSRF and recent password reauthentication. Provider tokens cannot authenticate the browser or product API. Local verification/recovery guidance covers missing, unverified and colliding emails. A 400 rejects an invalid or cancelled callback, 403 requires a qualified local owner, 409 rejects a conflicting operation, 429 applies the shared rate limit and 503 allows a fresh attempt after an upstream outage.
+
+### Provider registration checklist
+
+1. Choose the exact central HTTPS origin for the environment and set `GREENFIELD_AUTH_ISSUER`. Register `<issuer>/accounts/google/login/callback/` as Google’s authorized redirect URI and `<issuer>/accounts/apple/login/callback/` as the Apple Services ID return URL. Register the central domain with Apple. The Apple finish path is an internal same-site redirect.
+2. Set the Google web client ID and secret using `GREENFIELD_GOOGLE_CLIENT_ID` and `GREENFIELD_GOOGLE_CLIENT_SECRET`. Set `GREENFIELD_APPLE_CLIENT_ID` (one Services ID), `GREENFIELD_APPLE_TEAM_ID`, `GREENFIELD_APPLE_KEY_ID` and `GREENFIELD_APPLE_PRIVATE_KEY` (P-256 PEM). Both secret values support the corresponding `_FILE` setting. Use one secret source per value. An absent registration disables its provider. Partial or malformed configuration fails settings validation. [Server settings](../src/config/social.py)
+3. Use the following ownership boundaries when configuring all three applications. Their RP callback URLs will be registered at the central issuer during DJ-06D/F. Upstream Google and Apple registrations point exclusively to the two central provider callbacks above.
+
+| Product | Upstream registration and access |
+|---|---|
+| Listener | Begin public sign-in through the central account host. Keep the Listener BFF callback and session in the Listener registration. |
+| Studio | Use the same central Google/Apple callbacks. The Studio BFF has its own client and session. Creator membership is checked by Studio domain policy. |
+| Admin | Keep a separate confidential Admin client. Public social login provides no staff grant. Staff access requires the provisioned account and the DJ-06E/G assurance checks. |
+
+4. For DJ-24, confirm exact callback acceptance, cancellation, key rotation and recovery against both real provider sandboxes. Exercise Apple's first consent, a repeat sign-in with missing email and delivery through its private relay. Keep sandbox, staging and production registrations separate.
+
 ## Renewal, logout and lifecycle
 - Server-side refresh synchronized per RP session to avoid rotation races. If refresh fails or replay detected, invalidate affected session/grants per policy and require interactive login. Enforce absolute session limit independently of sliding refresh expiry. Do not blindly retry non-idempotent API requests after token refresh.
 - Local sign-out: authenticated CSRF-protected request; invalidate local BFF session and relevant grant/token family; not a global sign-out by default. Global sign-out: approved central logout/revocation flow and RP session invalidation or verified bounded denial; never claim instant cross-app revocation without evidence. Redirect only to registered URLs.

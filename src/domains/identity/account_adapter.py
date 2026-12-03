@@ -113,6 +113,10 @@ class AccountAdapter(DefaultAccountAdapter):
             not owner
             or verified_owner(user.email) != owner
             or owner.password != user.password
+            or (
+                getattr(request, "social_claims_verified", False)
+                and (owner.is_staff or owner.is_superuser)
+            )
             or not current_proof(request, owner)
         ):
             raise ImmediateHttpResponse(restart_response(request))

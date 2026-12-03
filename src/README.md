@@ -40,6 +40,8 @@ uv run --env-file .env python manage.py runserver 127.0.0.1:8010
 
 Open `http://localhost:8010/accounts/signup/` to test registration on the configured account host. For manual email verification or recovery, run a local SMTP catcher on loopback and set `GREENFIELD_DEV_SMTP_PORT` to its port before starting the local Django server. Read the code in the catcher’s inbox. The default development and test mailbox is in memory. [Browser endpoints and status codes](../contracts/IDENTITY_CLIENT_CONTRACT.md#browser-accounts)
 
+Run `uv run --locked --group jobs --env-file .env python manage.py test tests.test_social_accounts --settings=config.settings.test` for Google and Apple callback and linking tests with locally signed fixtures. The web process displays providers once their server registrations are configured. [Social account setup](../contracts/IDENTITY_CLIENT_CONTRACT.md#provider-registration-checklist)
+
 The checks cover dependency consistency, Ruff, mypy, migration drift, tests, OpenAPI and Protobuf compatibility, advisories and secret detection. To exercise both production image profiles, use the following commands. The smoke test provisions isolated TLS services, generates disposable keys and cleans up afterward.
 
 ~~~sh

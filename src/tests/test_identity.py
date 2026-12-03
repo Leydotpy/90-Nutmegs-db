@@ -44,11 +44,15 @@ class IdentityTests(TestCase):
                 "identity_user",
                 "identity_user_groups",
                 "identity_user_user_permissions",
+                "socialaccount_socialaccount",
+                "socialaccount_socialapp",
+                "socialaccount_socialtoken",
             },
         )
         self.assertEqual(LogEntry._meta.get_field("user").remote_field.model, User)
         for table in (
             "django_admin_log",
+            "socialaccount_socialaccount",
             "account_emailaddress",
             "identity_pendingsignup",
             "identity_profile",

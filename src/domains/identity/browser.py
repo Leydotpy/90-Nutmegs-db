@@ -91,7 +91,17 @@ class AccountBoundary:
         if not same_origin(request.build_absolute_uri("/")):
             return HttpResponseNotFound()
         origin = request.headers.get("Origin")
-        if request.method not in ("GET", "HEAD", "OPTIONS") and origin and not same_origin(origin):
+        apple_post = (
+            request.method == "POST"
+            and request.path_info == "/accounts/apple/login/callback/"
+            and origin == "https://appleid.apple.com"
+        )
+        if (
+            request.method not in ("GET", "HEAD", "OPTIONS")
+            and origin
+            and not same_origin(origin)
+            and not apple_post
+        ):
             return HttpResponseForbidden()
         try:
             with ExitStack() as locks:

@@ -1,5 +1,6 @@
 from uuid import UUID, uuid4
 
+from allauth.socialaccount.models import SocialAccount, SocialApp, SocialToken
 from django import forms
 from django.contrib import admin
 from django.contrib.admin.forms import AdminAuthenticationForm
@@ -96,3 +97,7 @@ class UserAdmin(DjangoUserAdmin):
             for user_id in selected
         )
         self.message_user(request, f"Updated {changed} account(s).")
+
+
+# Registration and identity bindings have dedicated server-side owners.
+admin.site.unregister((SocialApp, SocialToken, SocialAccount))

@@ -1,0 +1,20 @@
+{% extends "allauth/layouts/entrance.html" %}
+{% block content %}
+{% if reason == "reauthenticate" %}
+<h1>Confirm your password</h1>
+<p><a href="{% url 'account_reauthenticate' %}?next={% url 'socialaccount_connections' %}">Confirm your password</a> and start the connection again. If you first signed up with a provider, <a href="{% url 'account_reset_password' %}">set a password through your verified mailbox</a>.</p>
+{% elif reason == "recover" %}
+<h1>Verify your local account</h1>
+<p><a href="{% url 'account_login' %}">Sign in</a> or <a href="{% url 'account_signup' %}">register and verify an email address</a>. Then open <a href="{% url 'socialaccount_connections' %}">connected accounts</a> to add the provider.</p>
+{% elif reason == "last" %}
+<h1>Keep a way to sign in</h1>
+<p>Set a password for your verified email or connect another available provider before removing this connection.</p>
+{% elif reason == "unavailable" %}
+<h1>The provider is temporarily unavailable</h1><p>Try again in a few minutes.</p>
+{% elif reason == "cancelled" %}
+<h1>Provider sign-in was cancelled</h1>
+{% else %}
+<h1>This provider request could not be completed</h1><p>Start a new request from your account.</p>
+{% endif %}
+<p><a href="{% url 'account_login' %}">Return to sign-in</a></p>
+{% endblock %}

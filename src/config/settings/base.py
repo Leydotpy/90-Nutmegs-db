@@ -19,6 +19,9 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "allauth",
     "allauth.account",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.google",
+    "allauth.socialaccount.providers.apple",
     "allauth.headless",
     "corsheaders",
     "rest_framework",
@@ -85,6 +88,21 @@ ACCOUNT_REAUTHENTICATION_METHODS = {"password"}
 ACCOUNT_REAUTHENTICATION_REQUIRED = True
 ACCOUNT_REAUTHENTICATION_TIMEOUT = 300
 HEADLESS_CLIENTS = ("browser",)
+SOCIAL_REGISTRATIONS: dict = {}
+SOCIALACCOUNT_ADAPTER = "domains.identity.social.SocialAdapter"
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = False
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = False
+SOCIALACCOUNT_STORE_TOKENS = False
+SOCIALACCOUNT_LOGIN_ON_GET = False
+SOCIALACCOUNT_REQUESTS_TIMEOUT = 5
+SOCIALACCOUNT_PROVIDERS = {
+    "google": {
+        "provider_class": "domains.identity.providers.Google",
+        "SCOPE": ["openid", "email"],
+        "OAUTH_PKCE_ENABLED": True,
+    },
+    "apple": {"provider_class": "domains.identity.providers.Apple", "SCOPE": ["email"]},
+}
 LOGIN_REDIRECT_URL = "account_email"
 LOGOUT_REDIRECT_URL = "account_login"
 ACCOUNT_FORMS = {
@@ -96,6 +114,9 @@ ACCOUNT_FORMS = {
 }
 ACCOUNT_RATE_LIMITS = {
     "login": "30/m/ip",
+    "social_start": "30/m/ip",
+    "social_callback": "60/m/ip",
+    "social_unlink": "5/m/user",
     "login_failed": "5/5m/key,10/m/ip",
     "reset_password": "5/m/key,20/m/ip",  # pragma: allowlist secret (rate limit)
 }

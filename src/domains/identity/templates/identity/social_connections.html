@@ -1,0 +1,13 @@
+{% extends "allauth/layouts/manage.html" %}
+{% load socialaccount %}
+{% block content %}
+<h1>Connected accounts</h1>
+{% for link in links %}
+<p>{{ link.provider|title }} account ending in {{ link.uid|slice:"-6:" }} · connected {{ link.date_joined|date:"Y-m-d" }}</p>
+<form method="post">{% csrf_token %}<button name="account" value="{{ link.pk }}">Remove {{ link.provider|title }}</button></form>
+{% empty %}<p>You have no connected accounts.</p>{% endfor %}
+{% for provider in providers %}
+{% provider_login_url provider process="connect" as url %}
+<form method="post" action="{{ url }}">{% csrf_token %}<button>Connect {{ provider.name }}</button></form>
+{% endfor %}
+{% endblock %}

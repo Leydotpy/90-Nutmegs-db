@@ -844,7 +844,9 @@ dependencies = [
     { name = "gunicorn" },
     { name = "protobuf" },
     { name = "psycopg", extra = ["binary", "pool"] },
+    { name = "pyjwt" },
     { name = "redis" },
+    { name = "requests" },
 ]
 
 [package.dev-dependencies]
@@ -877,7 +879,9 @@ requires-dist = [
     { name = "gunicorn", specifier = ">=23" },
     { name = "protobuf", specifier = "==7.36.2" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = "==3.3.9" },
+    { name = "pyjwt", specifier = ">=2.10,<3" },
     { name = "redis", specifier = ">=5" },
+    { name = "requests", specifier = ">=2.32,<3" },
 ]
 
 [package.metadata.requires-dev]

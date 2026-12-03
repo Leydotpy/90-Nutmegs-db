@@ -8,7 +8,6 @@ from django.db import transaction
 def main() -> None:
     settings.INSTALLED_APPS = [
         *settings.INSTALLED_APPS,
-        "allauth.socialaccount",
         "allauth.idp",
         "allauth.idp.oidc",
     ]
