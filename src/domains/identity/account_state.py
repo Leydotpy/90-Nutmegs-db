@@ -1,7 +1,8 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
+from allauth.account.authentication import get_authentication_records
 from allauth.account.models import EmailAddress
 from django.db import connection, transaction
 from django.utils import timezone
@@ -10,6 +11,24 @@ from django.utils.crypto import constant_time_compare
 from .models import AccountStatusChange, PendingSignup, Profile, User
 
 RESERVATION_AGE = timedelta(days=7)
+
+
+def primary_sign_in_at(request) -> datetime | None:
+    """Earliest primary proof tied to this authenticated allauth session."""
+    stamps = []
+    for record in get_authentication_records(request, request.user):
+        passkey = (record.get("method"), record.get("type"), record.get("passwordless")) == (
+            "mfa",
+            "webauthn",
+            True,
+        )
+        if (
+            passkey or record.get("method") in {"password", "code", "socialaccount"}
+        ) and not record.get("reauthenticated"):
+            stamp = record.get("at")
+            if isinstance(stamp, (int, float)):
+                stamps.append(stamp)
+    return datetime.fromtimestamp(min(stamps), UTC) if stamps else None
 
 
 @contextmanager

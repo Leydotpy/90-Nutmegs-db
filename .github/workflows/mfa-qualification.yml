@@ -1,0 +1,55 @@
+name: DJ-06E MFA and session qualification
+
+on:
+  push:
+    branches: [rewrite/django-greenfield]
+    paths: ["src/tests/mfa_sessions/**", "src/tests/oidc_toolkit/**", "src/tests/oidc_rp.py", "src/scripts/check-mfa.sh", "src/domains/identity/**", "src/config/**", "src/pyproject.toml", "src/uv.lock", ".github/workflows/mfa-qualification.yml"]
+  pull_request:
+    paths: ["src/tests/mfa_sessions/**", "src/tests/oidc_toolkit/**", "src/tests/oidc_rp.py", "src/scripts/check-mfa.sh", "src/domains/identity/**", "src/config/**", "src/pyproject.toml", "src/uv.lock", ".github/workflows/mfa-qualification.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src
+    services:
+      postgres:
+        image: postgres:17.12-bookworm
+        env:
+          POSTGRES_DB: mfa_qualification
+          POSTGRES_USER: greenfield
+          POSTGRES_PASSWORD: local-ci-only  # pragma: allowlist secret (disposable service)
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U greenfield -d mfa_qualification"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+      cache:
+        image: valkey/valkey:8.1.12
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      GREENFIELD_DB_NAME: mfa_qualification
+      GREENFIELD_DB_HOST: 127.0.0.1
+      GREENFIELD_DB_PORT: "5432"
+      GREENFIELD_DB_USER: greenfield
+      GREENFIELD_DB_PASSWORD: local-ci-only  # pragma: allowlist secret (disposable service)
+      GREENFIELD_CACHE_URL: redis://127.0.0.1:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: src/.python-version
+      - name: Install the pinned package manager
+        run: python -m pip install uv==0.12.23
+      - name: Verify MFA, Chromium WebAuthn, session limits and grant revocation
+        run: ./scripts/check-mfa.sh controls
+      - name: Require one-way recovery-code storage
+        run: ./scripts/check-mfa.sh storage

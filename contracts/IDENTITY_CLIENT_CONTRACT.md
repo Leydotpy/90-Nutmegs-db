@@ -69,6 +69,10 @@ Listener and Studio use distinct client IDs, exact callback and logout URLs, all
 
 The review candidate specifies lifecycle event fields, machine audiences, current account state and replay handling. [DJ-04 service contract](v1/README.md)
 
+### Central device and factor qualification
+
+In the DJ-06E browser profile, unsafe account operations use the central host-only session cookie, same-origin CSRF proof and recent reauthentication. Factor management and recovery-code display require explicit proof within five minutes. The server returns HTTP 401 with `reauthentication_required` for missing or stale proof and HTTP 409 with `last_recovery_path` when a removal would strand the owner. Device inventory exposes opaque-to-the-client record IDs. Device removal affects that device's originating grants. Logout-all ends the owner's central sessions and invalidates associated grants. A BFF clears its own session on local logout and must discard it when its grant is denied. The issuer and protected resource check revocation on use. Separate BFF propagation and staff assurance remain DJ-06F/G responsibilities. Product factor endpoints await the one-way recovery storage gate. [Acceptance evidence and scope](../docs/dj-06e/REVIEW_PACKET.md)
+
 ## Minimal principal and event semantics
 Internal principal: immutable local user ID, authenticated client, validated resource/scope, session/grant reference (non-secret identifier), current account status and verified authentication assurance/time when relevant. Never log token or raw upstream claims. OIDC ID token subject must map stably to local user, but do not assume format equality with UUID without verification. Userinfo exposes minimum consented profile fields. Application events carry domain user ID and event/aggregate version, not identity token, password or verification code. Machine authentication uses separate scoped credentials.
 

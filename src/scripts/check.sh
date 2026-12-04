@@ -34,7 +34,7 @@ uv run --locked --group jobs pip-audit --vulnerability-service pypi --require-ha
 uv run --locked --group jobs detect-secrets scan --all-files --no-verify \
     --exclude-files '__pycache__|\.pyc$|_pb2\.pyi?$' api config domains integrations nutmegs scripts tests event_transport/publish.py event_transport/pyproject.toml ../contracts \
     .env.example Dockerfile compose.yaml manage.py pyproject.toml README.md RUNTIME.md \
-    ../.github/workflows/django-greenfield.yml ../.github/workflows/issuer-qualification.yml > "$evidence/secrets.json"
+    ../.github/workflows/django-greenfield.yml ../.github/workflows/issuer-qualification.yml ../.github/workflows/mfa-qualification.yml > "$evidence/secrets.json"
 uv run --locked --group jobs python - "$evidence/secrets.json" <<'PYTHON'
 import json, sys
 from pathlib import Path

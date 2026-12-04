@@ -1,10 +1,9 @@
 """Only this opt-in profile mounts the candidate issuer and three proof resources."""
 
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from urllib.parse import parse_qs, urlsplit
 
-from allauth.account.authentication import get_authentication_records
 from django.conf import settings
 from django.db import transaction
 from django.http import HttpResponseBadRequest, HttpResponseForbidden, JsonResponse
@@ -19,6 +18,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from domains.identity.account_state import primary_sign_in_at
 from domains.identity.models import User
 
 from .models import GlobalLogout, GrantWindow
@@ -96,17 +96,11 @@ class Authorization(views.AuthorizationView):
         return response
 
     def create_authorization_response(self, request, scopes, credentials, allow):
-        records = get_authentication_records(request, request.user)
-        stamps = [
-            r["at"]
-            for r in records
-            if r.get("method") in {"password", "code", "socialaccount"}
-            and isinstance(r.get("at"), (int, float))
-        ]
-        credentials["sign_in_time"] = datetime.fromtimestamp(min(stamps), UTC) if stamps else None
+        start = primary_sign_in_at(request)
+        credentials["sign_in_time"] = start
         now = timezone.now()
-        if stamps:
-            last = request.session.get("oidc_last_authorization", min(stamps))
+        if start:
+            last = request.session.get("oidc_last_authorization", start.timestamp())
             if now.timestamp() - last >= timedelta(days=7).total_seconds():
                 credentials["sign_in_time"] = None
         result = super().create_authorization_response(request, scopes, credentials, allow)
