@@ -1,6 +1,6 @@
 # Greenfield Django implementation tracker
 
-Sole mutable execution ledger for the Django rewrite. Ten of 41 concerns have been implemented. DJ-00 through DJ-04 and DJ-06A through DJ-06D have human approval. DJ-05 is READY_FOR_REVIEW. DJ-06E is BLOCKED on one-way recovery-code storage. The 30 later concerns await approved prerequisites.
+Sole mutable execution ledger for the Django rewrite. Ten of 41 concerns have been implemented. DJ-00 through DJ-04 and DJ-06A through DJ-06D have human approval. DJ-05 is READY_FOR_REVIEW. DJ-06E is IN_PROGRESS under approved ADR 0009. The 30 later concerns await approved prerequisites.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
@@ -14,7 +14,7 @@ Sole mutable execution ledger for the Django rewrite. Ten of 41 concerns have be
 | DJ-06B | Account registration, verification, login and recovery | DJ-06A | APPROVED | 2026-12-02 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/2e7bbd47cea94bcd2d178521a2a24fce55f294c9) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46987214087) · [review packet](docs/dj-06b/REVIEW_PACKET.md) |
 | DJ-06C | Social authentication and secure account linking | DJ-06B | APPROVED | 2026-12-03 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/529af8818f6580309fb2898a0510115ce77effcc) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47041732332) · [review packet](docs/dj-06c/REVIEW_PACKET.md) |
 | DJ-06D | Central OpenID Connect provider and OAuth client management | DJ-06B, DJ-04 | APPROVED | 2026-12-03 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/e37d73e38a24151c0a6e1cb85ede5739c9c89578) · [issuer CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47153725742) · [application CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47153725765) · [review packet](docs/dj-06d/REVIEW_PACKET.md) |
-| DJ-06E | MFA, passkeys and session lifecycle | DJ-06B, DJ-06D | BLOCKED | 2026-12-04 · one-way recovery-code storage · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/23b9a7159e6184068e16018f12d1bbf2f2b087ae) · [MFA CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47371696187) · [review packet](docs/dj-06e/REVIEW_PACKET.md) · [proposed ADR 0009](docs/adr/0009-one-way-recovery-codes.md) |
+| DJ-06E | MFA, passkeys and session lifecycle | DJ-06B, DJ-06D | IN_PROGRESS | 2026-12-04 · resumed under approved ADR 0009 from 040847c · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/23b9a7159e6184068e16018f12d1bbf2f2b087ae) · [MFA CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47371696187) · [review packet](docs/dj-06e/REVIEW_PACKET.md) · [approved ADR 0009](docs/adr/0009-one-way-recovery-codes.md) |
 | DJ-06F | Multi-application SSO and Next.js BFF contracts | DJ-06C, DJ-06D, DJ-06E | NOT_STARTED | — |
 | DJ-06G | Staff authentication and privileged access controls | DJ-06E, DJ-06F | NOT_STARTED | — |
 | DJ-06H | Account lifecycle, legacy Clerk migration and security audit | DJ-06A, DJ-06C, DJ-06E, DJ-06G, DJ-05 | NOT_STARTED | — |
@@ -82,6 +82,8 @@ DJ-06E reached BLOCKED on 4 December. Eleven isolated account, Chromium passkey 
 
 ADR 0009 proposes qualifying one-way recovery-code storage within DJ-06E. Nine concerns have approval, DJ-05 awaits review, DJ-06E is blocked and 30 await prerequisites. No concern is READY. [Evidence and steps to resume](docs/dj-06e/REVIEW_PACKET.md)
 
+On 4 December the reviewer approved ADR 0009. DJ-06E resumed from clean commit `040847c5894daf58bdd7c1d38350cc6236092484` to qualify one-way recovery-code storage. DJ-06B and DJ-06D are approved. PyPI still lists 65.23.1 as the latest django-allauth release. [Approved decision](docs/adr/0009-one-way-recovery-codes.md)
+
 ## Approval and publication
 
 - 2026-11-26 · DJ-00 · Human reviewer, in this chat: “i have done the review. lets move on.” Recorded as approval of the submitted baseline for the next concern. Historical master checksum provenance remains as documented.
@@ -93,13 +95,14 @@ ADR 0009 proposes qualifying one-way recovery-code storage within DJ-06E. Nine c
 - 2026-12-02 · DJ-06B · The reviewer approved the published browser accounts handoff and instructed the programme to proceed. “yes, i approva. lets continue with the next task”.
 - 2026-12-03 · DJ-06C · The reviewer approved the published social authentication and account linking work and directed the next concern. “yes, i approve of the latest task. lets start work on the next task”.
 - 2026-12-03 · DJ-06D · The reviewer approved the published central issuer qualification and directed the next task. “yes, the just concluded task is hereby approved. lets proceed to the next task”.
+- 2026-12-04 · ADR 0009 · The reviewer wrote “yes,i hereby approve the ADR 0009. lets move on with the task.” Approval covers qualifying the recovery provider within DJ-06E.
 - 2026-12-03 · ADR 0008 · The reviewer wrote “okay i approve the ADR 0008. lets move on with the task.” This authorizes isolated Django OAuth Toolkit qualification within DJ-06D.
 - The reviewer requested a GitHub commit for each completed concern before reporting. Publish the validated scope on the rewrite branch and stop after reporting until the reviewer orders the next concern. Publication and human approval are recorded separately.
 - On 1 December the reviewer directed DJ-06A to start and requested a list of completed and pending tasks in every subsequent handoff. DJ-06A starts at `4ad8ddb25d268a7d1c2a85b264753f56ae621d50` with independently approved prerequisites.
 
 ## Evidence
 
-- DJ-06E · [MFA and session qualification](docs/dj-06e/REVIEW_PACKET.md) · [Proposed recovery-code decision](docs/adr/0009-one-way-recovery-codes.md)
+- DJ-06E · [MFA and session qualification](docs/dj-06e/REVIEW_PACKET.md) · [Approved recovery-code decision](docs/adr/0009-one-way-recovery-codes.md)
 
 - DJ-06D · [Replacement qualification and reviewer steps](docs/dj-06d/REVIEW_PACKET.md) · [Approved ADR 0008](docs/adr/0008-central-issuer-qualification.md) · [Hosted issuer checks](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47153725742) · [Application checks](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47153725765) · [Original blocked candidate](https://github.com/Leydotpy/90-Nutmegs-db/blob/5d47eb17661dc3b98282f0f5b5cbe896e5797b8e/docs/dj-06d/REVIEW_PACKET.md)
 - DJ-06C · [Review packet and reviewer steps](docs/dj-06c/REVIEW_PACKET.md) · [Upstream identity decision](docs/adr/0007-upstream-social-identity.md) · [Hosted CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47041732332)

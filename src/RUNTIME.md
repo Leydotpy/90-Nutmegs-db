@@ -30,7 +30,9 @@ Set `DJANGO_SETTINGS_MODULE=config.settings.production`, or `config.settings.sta
 | `GREENFIELD_CSRF_ORIGINS`, `GREENFIELD_CORS_ORIGINS` | Independent exact HTTPS origin lists, default empty. CORS is scoped to `/api/` and excludes browser credentials. Cookies are host-only, Secure, HttpOnly and SameSite=Lax. |
 | `GREENFIELD_HSTS_SUBDOMAINS`, `GREENFIELD_HSTS_PRELOAD` | Optional 0/1 flags, default 0. HSTS for the serving host is one year. Enable extension to other hostnames only once their TLS and ownership are verified. Preload also requires subdomain coverage. |
 
-The published allauth 65.23.1 package includes the account, social, headless, MFA and OIDC dependencies selected for the rewrite. The account rate-limit configuration includes failed logins per key and IP and recovery requests per key and IP. Account and issuer routes remain assigned to DJ-06. An SMTP outage affects mail delivery. A rate-cache outage must deny authentication work that requires abuse protection.
+The published allauth 65.23.1 package includes the account, social, headless, MFA and OIDC dependencies selected for the rewrite. The DJ-06E qualification script builds and verifies a separately versioned allauth wheel in a disposable virtual environment. Its one-way recovery provider is confined to the MFA test profile. [Version, build and rollback](../docs/dj-06e/REVIEW_PACKET.md)
+
+The account rate-limit configuration includes failed logins per key and IP and recovery requests per key and IP. Account and issuer routes remain assigned to DJ-06. An SMTP outage affects mail delivery. A rate-cache outage must deny authentication work that requires abuse protection.
 
 ## Capacity and diagnostics
 

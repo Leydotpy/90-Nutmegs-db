@@ -51,5 +51,5 @@ jobs:
         run: python -m pip install uv==0.12.23
       - name: Verify MFA, Chromium WebAuthn, session limits and grant revocation
         run: ./scripts/check-mfa.sh controls
-      - name: Require one-way recovery-code storage
+      - name: Verify one-way recovery, rotation, concurrent redemption and rollback
         run: ./scripts/check-mfa.sh storage

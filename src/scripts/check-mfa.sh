@@ -1,28 +1,37 @@
 #!/bin/sh
-# Run against disposable PostgreSQL and Valkey. Factor keys exist only in the test process.
+# The approved provider patch is installed only into this disposable environment.
 set -eu
 cd "$(dirname "$0")/.."
+case "${1:-all}" in
+    all|controls|storage) ;;
+    *) echo "Usage: check-mfa.sh [all|controls|storage]" >&2; exit 2 ;;
+esac
 export DJANGO_SETTINGS_MODULE=tests.mfa_sessions.settings
-check() { uv run --locked --group jobs --group issuer --group webauthn-test "$@"; }
+evidence=$(mktemp -d)
+trap 'rm -rf "$evidence"' EXIT
+export UV_PROJECT_ENVIRONMENT="$evidence/venv"
+uv sync --locked --group jobs --group issuer --group webauthn-test
+python="$UV_PROJECT_ENVIRONMENT/bin/python"
+"$python" tests/mfa_sessions/provider/build.py "$evidence"
+uv pip install --python "$python" --no-deps --reinstall "$evidence"/*.whl
 controls() {
-    check python -m pip check
-    check python manage.py check --database default
-    check python manage.py makemigrations --check --dry-run
-    check python manage.py test tests.mfa_sessions.checks.FactorChecks \
+    "$python" -m pip check
+    "$python" -m mypy tests/mfa_sessions/provider/build.py tests/mfa_sessions/provider/recovery.py
+    "$python" manage.py check --database default
+    "$python" manage.py makemigrations --check --dry-run
+    "$python" manage.py test tests.mfa_sessions.checks.FactorChecks \
         tests.mfa_sessions.checks.SessionChecks tests.mfa_sessions.browser_checks --noinput
-    evidence=$(mktemp -d)
-    trap 'rm -rf "$evidence"' EXIT
     uv export --locked --no-dev --group jobs --group issuer --group webauthn-test \
         --no-emit-project --no-annotate --quiet --output-file "$evidence/requirements.txt"
-    check pip-audit --vulnerability-service pypi --require-hashes --disable-pip --strict \
+    "$python" -m pip_audit --vulnerability-service pypi --require-hashes --disable-pip --strict \
         --requirement "$evidence/requirements.txt" --cache-dir "$evidence/audit-cache"
 }
 storage() {
-    check python manage.py test tests.mfa_sessions.checks.RecoveryStorageGate --noinput
+    "$python" manage.py test tests.mfa_sessions.checks.RecoveryStorageGate \
+        tests.mfa_sessions.recovery_checks --noinput
 }
 case "${1:-all}" in
     controls) controls ;;
     storage) storage ;;
     all) controls; storage ;;
-    *) echo "Usage: check-mfa.sh [all|controls|storage]" >&2; exit 2 ;;
 esac

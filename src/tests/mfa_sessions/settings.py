@@ -1,11 +1,19 @@
 """Disposable DJ-06E profile. Product settings never import it."""
 
+from importlib.metadata import version
+
 from cryptography.fernet import Fernet
+from django.core.exceptions import ImproperlyConfigured
 
 from tests.oidc_toolkit.settings import *  # noqa: F403
 from tests.oidc_toolkit.settings import INSTALLED_APPS as ISSUER_APPS
 from tests.oidc_toolkit.settings import MIDDLEWARE as ISSUER_MIDDLEWARE
 from tests.oidc_toolkit.settings import OAUTH2_PROVIDER as ISSUER_OPTIONS
+
+if version("django-allauth") != "65.23.1+nutmegs.1":
+    raise ImproperlyConfigured(
+        "DJ-06E needs the pinned qualification wheel. Run scripts/check-mfa.sh."
+    )
 
 INSTALLED_APPS = [*ISSUER_APPS, "allauth.usersessions", "allauth.mfa", "tests.mfa_sessions"]
 ROOT_URLCONF = "tests.mfa_sessions.urls"
@@ -22,6 +30,7 @@ ACCOUNT_REAUTHENTICATION_METHODS = {"password", "mfa"}
 MFA_ADAPTER = "tests.mfa_sessions.sessions.FactorAdapter"
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes", "webauthn"]
 MFA_RECOVERY_CODES_SHOW_ONCE = True
+MFA_RECOVERY_CODE_DIGITS = 21
 MFA_WEBAUTHN_USER_VERIFICATION = "required"
 MFA_PASSKEY_LOGIN_ENABLED = True
 MFA_TRUST_ENABLED = False
