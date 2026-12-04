@@ -25,6 +25,22 @@ Authorization binds a grant to the authenticated user and allauth device on the 
 
 The official 65.23.0 and 65.23.1 source archives have SHA-256 digests `5e8ca636ef95bd8dc50d715f1f803b79f8121381eb96d243926e0a407c39283c` and `58388ee5b48b35f55c1cee975ca29056f0566fad91713ed07a2ed9a1016694cd`. Their MFA source files are identical. The new pin includes upstream security fixes. The regression checks use supported account and browser operations. [65.23.0 release](https://pypi.org/project/django-allauth/65.23.0/) · [65.23.1 release](https://pypi.org/project/django-allauth/65.23.1/) · [Release notes](https://docs.allauth.org/en/latest/release-notes/recent.html)
 
+## Recorded runs
+
+The following results are for commit `23b9a7159e6184068e16018f12d1bbf2f2b087ae` on `rewrite/django-greenfield`. Local checks used a detached checkout, dedicated PostgreSQL 17.12 databases, Valkey 8.1.12 and Chromium 154.0.8037.57. GitHub used fresh service containers. [Implementation commit](https://github.com/Leydotpy/90-Nutmegs-db/commit/23b9a7159e6184068e16018f12d1bbf2f2b087ae)
+
+| Command or gate | Clean checkout and GitHub result |
+|---|---|
+| `src/scripts/check-mfa.sh controls` | Exit 0 on both. All 11 tests passed. In the logout-all and concurrent renewal test, every browser, resource and renewal assertion completed in 0.576 seconds locally and 0.592 seconds on GitHub. The limit is 60 seconds. Migration drift, dependency consistency and the hash-locked qualification dependency audit passed. |
+| `src/scripts/check-mfa.sh storage` | Exit 1 on both, with one failure. After first display the native authenticator row still contained the seed field. This was the sole failing step in the MFA workflow. |
+| `src/scripts/check-issuer.sh` | Exit 0 on both. Four original grant lifetime tests and 12 issuer protocol tests passed, along with the issuer dependency audit. |
+| `src/scripts/check.sh` | Exit 0 on both. All 117 application tests passed at 82% coverage. Formatting, lint, mypy, clean migration and drift checks, v1 contract compatibility, OpenAPI comparison, both dependency audits and the secret scan passed. |
+| `python3 docs/dj-00/verify.py`, `python3 docs/dj-01/verify.py`, `git diff HEAD^ HEAD --check` | Each exited 0 in the clean checkout. |
+| `docker compose --env-file src/.env.example -f src/compose.yaml --profile jobs config --quiet` | Exit 0. GitHub also built the web, worker and event images and checked health before migration, during database loss and after recovery. |
+| Runtime boundary | The normal account login resolved. The normal URL resolver, installed apps and migration loader excluded the qualification factors, device bindings and issuer. |
+
+[MFA controls and storage failure](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47371696187) · [Issuer regression](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47371695855) · [Application and runtime](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47371695702)
+
 ## Reviewer verification
 
 Start in `src/` of a fresh checkout. Use uv 0.12.23, Chromium or Google Chrome, and disposable PostgreSQL and Valkey services. With Docker Compose available, the following commands run the suite. The test database role needs permission to create temporary databases. [Local setup](../../src/README.md#develop-and-verify)

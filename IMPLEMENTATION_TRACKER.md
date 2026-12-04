@@ -14,7 +14,7 @@ Sole mutable execution ledger for the Django rewrite. Ten of 41 concerns have be
 | DJ-06B | Account registration, verification, login and recovery | DJ-06A | APPROVED | 2026-12-02 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/2e7bbd47cea94bcd2d178521a2a24fce55f294c9) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/46987214087) · [review packet](docs/dj-06b/REVIEW_PACKET.md) |
 | DJ-06C | Social authentication and secure account linking | DJ-06B | APPROVED | 2026-12-03 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/529af8818f6580309fb2898a0510115ce77effcc) · [CI passed](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47041732332) · [review packet](docs/dj-06c/REVIEW_PACKET.md) |
 | DJ-06D | Central OpenID Connect provider and OAuth client management | DJ-06B, DJ-04 | APPROVED | 2026-12-03 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/e37d73e38a24151c0a6e1cb85ede5739c9c89578) · [issuer CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47153725742) · [application CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47153725765) · [review packet](docs/dj-06d/REVIEW_PACKET.md) |
-| DJ-06E | MFA, passkeys and session lifecycle | DJ-06B, DJ-06D | BLOCKED | 2026-12-04 · one-way recovery-code storage · [review packet](docs/dj-06e/REVIEW_PACKET.md) · [proposed ADR 0009](docs/adr/0009-one-way-recovery-codes.md) |
+| DJ-06E | MFA, passkeys and session lifecycle | DJ-06B, DJ-06D | BLOCKED | 2026-12-04 · one-way recovery-code storage · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/23b9a7159e6184068e16018f12d1bbf2f2b087ae) · [MFA CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47371696187) · [review packet](docs/dj-06e/REVIEW_PACKET.md) · [proposed ADR 0009](docs/adr/0009-one-way-recovery-codes.md) |
 | DJ-06F | Multi-application SSO and Next.js BFF contracts | DJ-06C, DJ-06D, DJ-06E | NOT_STARTED | — |
 | DJ-06G | Staff authentication and privileged access controls | DJ-06E, DJ-06F | NOT_STARTED | — |
 | DJ-06H | Account lifecycle, legacy Clerk migration and security audit | DJ-06A, DJ-06C, DJ-06E, DJ-06G, DJ-05 | NOT_STARTED | — |
@@ -78,7 +78,9 @@ DJ-06D reached READY_FOR_REVIEW on 3 December. Django OAuth Toolkit 3.4.1 held t
 
 On 3 December the reviewer approved DJ-06D. With DJ-06B already approved, DJ-06E was the only newly eligible concern and started from clean commit `db1b67eceadd76ef5b417bc00ec809cacac66e45`.
 
-DJ-06E reached BLOCKED on 4 December. Eleven isolated account, Chromium passkey and session checks passed. The required PostgreSQL storage gate failed on django-allauth 65.23.1 after first display. ADR 0009 proposes qualifying one-way recovery-code storage within DJ-06E. Nine concerns have approval, DJ-05 awaits review, DJ-06E is blocked and 30 await prerequisites. No concern is READY. [Evidence and steps to resume](docs/dj-06e/REVIEW_PACKET.md)
+DJ-06E reached BLOCKED on 4 December. Eleven isolated account, Chromium passkey and session checks passed. The required PostgreSQL storage gate failed on django-allauth 65.23.1 after first display, both locally and on GitHub. Both environments passed 117 application tests, 16 issuer tests and 11 MFA/session checks. The concurrent logout and renewal checks completed in 0.576 seconds locally and 0.592 seconds on GitHub. [MFA result](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47371696187) · [Issuer regression](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47371695855) · [Application and runtime](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47371695702)
+
+ADR 0009 proposes qualifying one-way recovery-code storage within DJ-06E. Nine concerns have approval, DJ-05 awaits review, DJ-06E is blocked and 30 await prerequisites. No concern is READY. [Evidence and steps to resume](docs/dj-06e/REVIEW_PACKET.md)
 
 ## Approval and publication
 
