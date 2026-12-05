@@ -1,6 +1,6 @@
 # DJ-06F review packet
 
-**Multi-application SSO and Next.js BFF contracts** · 5 December 2026
+**READY_FOR_REVIEW** · Multi-application SSO and Next.js BFF contracts · 5 December 2026
 
 The reviewer approved DJ-06E, completing the DJ-06C/D/E prerequisites. This concern started on `rewrite/django-greenfield` at `fb81d9bdb4d39645ebd7c0729592b649f7b97b86`. The historical SF-05 account journeys supply the mapped product requirements. ADRs 0002, 0008 and 0009 govern the identity, issuer and recovery boundaries. [Concern](../../agents/DJ-06F_multi_application_sso_and_nextjs_bff_contracts.md) · [Tracker](../../IMPLEMENTATION_TRACKER.md)
 
@@ -28,6 +28,22 @@ The browser uses real TLS with a disposable certificate pinned to this run. Both
 Only the qualification profile installs `bff.0001_initial`. It holds grant-to-factor links and digests of seven-day Listener references. User identity comes from the resource-bound access token. The anonymous cookie, raw guest reference, CSRF proof and bearer credentials cannot be substituted for an account ID. The process-private vault discards expired sessions and credentials. The issuer's existing device, account and grant checks apply to every protected use.
 
 Stop qualification traffic and dispose of the private BFF stores before reverting. On a retained qualification database, reverse the BFF migration, then use the predecessor profile with its Admin registration disabled. The rollback test drops and reapplies the two tables, retains the account and independent Listener grant, and verifies the old Admin credential cannot regain assurance. A disposable database can be discarded directly. Product schemas, external packs and production registrations have their separate activation gates. [Migration](../../src/tests/bff/migrations/0001_initial.py)
+
+## Verification results
+
+The clean checkout and GitHub tested `dd13be556f26b3837e0f55f1541400e34e1eb568`. Local runs used Python 3.14.8, Chromium 154.0.8037.57, PostgreSQL 17.12 and Valkey 8.1.12. Each suite used a dedicated database and cache namespace. All 169 tests passed. [Immutable implementation](https://github.com/Leydotpy/90-Nutmegs-db/tree/dd13be556f26b3837e0f55f1541400e34e1eb568/src/tests/bff) · [Change from the approved base](https://github.com/Leydotpy/90-Nutmegs-db/compare/fb81d9bdb4d39645ebd7c0729592b649f7b97b86...dd13be556f26b3837e0f55f1541400e34e1eb568)
+
+| Command or check | Result |
+|---|---|
+| `src/scripts/check-mfa.sh bff` | Exit 0. All 15 cases passed, including both Chromium flows and PostgreSQL rollback. Six profile modules passed mypy. Package consistency, Django checks and migration drift passed. The clean run measured 0.889 seconds from the central logout POST to denial of protected use, within the 60-second ceiling. |
+| `src/scripts/check-mfa.sh all` | Exit 0. All 11 MFA/device/browser cases and ten recovery/storage cases passed. The qualification dependency audit passed. |
+| `src/scripts/check-issuer.sh` | Exit 0. Four lifetime and 12 protocol cases passed, including the original disabled Admin profile. The issuer dependency audit passed. |
+| `src/scripts/check.sh` | Exit 0. All 117 application tests passed at 82% coverage. Formatting, lint, mypy, migration, contract and OpenAPI checks, both dependency audits and the scoped secret scan passed. GitHub also built all three runtime images and passed the database outage and recovery check. |
+| Repository checks | Both `python docs/dj-00/verify.py` and `python docs/dj-01/verify.py` exited 0. Compose configuration, the changed-document links, all eight JSON examples and `git diff fb81d9b HEAD --check` passed. The default Django profile resolved account login with upstream allauth 65.23.1 and excluded the BFF/issuer routes and qualification models. |
+
+[SSO, MFA and recovery CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47538353968) · [Issuer CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47538353888) · [Application and runtime CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47538353884)
+
+DJ-05 and DJ-06F await human review. The remaining 29 concerns await prerequisites. Approval of DJ-06F makes DJ-06G eligible.
 
 ## Reviewer verification
 
