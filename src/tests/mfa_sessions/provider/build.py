@@ -14,7 +14,7 @@ from zipfile import ZipFile, ZipInfo
 HERE = Path(__file__).resolve().parent
 SRC = HERE.parents[2]
 UPSTREAM = "65.23.1"
-LOCAL = "nutmegs.1"
+LOCAL = "nutmegs.2"
 
 
 def digest(path: Path) -> str:

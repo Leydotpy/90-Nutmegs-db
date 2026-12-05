@@ -7,7 +7,7 @@ from unittest.mock import patch
 from allauth.mfa.models import Authenticator
 from allauth.mfa.totp.internal.auth import format_hotp_value, hotp_value
 from django.conf import settings
-from django.contrib.auth.hashers import check_password, identify_hasher
+from django.contrib.auth.hashers import check_password, identify_hasher, make_password
 from django.contrib.sessions.models import Session
 from django.core import mail
 from django.db import connection
@@ -92,6 +92,27 @@ class RecoveryLifecycleChecks(AccountFixture):
         self.assert_persisted_verifiers(codes)
         self.assertEqual(self.browser.get(HTML + "download/", secure=True).status_code, 403)
         self.assertNotIn("unused_codes", self.call(BACKUPS, method="get").json()["data"])
+
+    def test_costly_hashes_run_outside_database_transactions(self):
+        self.enroll_totp()
+
+        def encode(code):
+            self.assertFalse(connection.in_atomic_block)
+            return make_password(code)
+
+        def verify(code, encoded):
+            self.assertFalse(connection.in_atomic_block)
+            return check_password(code, encoded)
+
+        module = "allauth.mfa.recovery_codes.internal.auth"
+        with patch(module + ".make_password", side_effect=encode) as hashes:
+            self.assertEqual(self.call(BACKUPS, method="get").status_code, 200)
+            issued = self.call(BACKUPS).json()["data"]["unused_codes"]
+            self.assertEqual(hashes.call_count, 20)
+        client = self.blocked_login()
+        with patch(module + ".check_password", side_effect=verify) as checks:
+            self.assertEqual(self.call(VERIFY, {"code": issued[0]}, client=client).status_code, 200)
+            self.assertEqual(checks.call_count, 1)
 
     def test_failed_rotation_preserves_the_current_set_and_can_be_retried(self):
         self.enroll_totp()

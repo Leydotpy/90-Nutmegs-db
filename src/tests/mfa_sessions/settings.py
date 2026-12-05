@@ -10,7 +10,7 @@ from tests.oidc_toolkit.settings import INSTALLED_APPS as ISSUER_APPS
 from tests.oidc_toolkit.settings import MIDDLEWARE as ISSUER_MIDDLEWARE
 from tests.oidc_toolkit.settings import OAUTH2_PROVIDER as ISSUER_OPTIONS
 
-if version("django-allauth") != "65.23.1+nutmegs.1":
+if version("django-allauth") != "65.23.1+nutmegs.2":
     raise ImproperlyConfigured(
         "DJ-06E needs the pinned qualification wheel. Run scripts/check-mfa.sh."
     )

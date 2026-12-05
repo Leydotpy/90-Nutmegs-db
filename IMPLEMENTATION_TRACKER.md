@@ -84,6 +84,8 @@ ADR 0009 proposes qualifying one-way recovery-code storage within DJ-06E. Nine c
 
 On 4 December the reviewer approved ADR 0009. DJ-06E resumed from clean commit `040847c5894daf58bdd7c1d38350cc6236092484` to qualify one-way recovery-code storage. DJ-06B and DJ-06D are approved. PyPI still lists 65.23.1 as the latest django-allauth release. [Approved decision](docs/adr/0009-one-way-recovery-codes.md)
 
+On the clean checkout of `0776b66`, concurrent redemption and rotation exceeded the two-second PostgreSQL lock timeout once. The second qualification build computes hashes before taking a row lock and compares the current generation or slot value inside the transaction. Its regression test also observes the real hasher on first display, rotation and redemption. [Candidate and evidence](docs/dj-06e/REVIEW_PACKET.md)
+
 ## Approval and publication
 
 - 2026-11-26 · DJ-00 · Human reviewer, in this chat: “i have done the review. lets move on.” Recorded as approval of the submitted baseline for the next concern. Historical master checksum provenance remains as documented.

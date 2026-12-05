@@ -1,6 +1,29 @@
 --- a/allauth/mfa/recovery_codes/internal/flows.py
 +++ b/allauth/mfa/recovery_codes/internal/flows.py
-@@ -31,16 +31,10 @@
+@@ -2,6 +2,7 @@
+
+ from django.contrib import messages
+ from django.contrib.auth.base_user import AbstractBaseUser
++from django.core.exceptions import PermissionDenied
+ from django.db import transaction
+ from django.http import HttpRequest
+
+@@ -23,24 +24,26 @@
+     )
+
+
++def generate_and_show_recovery_codes(request: HttpRequest) -> tuple[Authenticator, list[str]]:
++    raise_if_reauthentication_required(request, app="allauth.mfa")
++    codes, prepared = RecoveryCodes.prepare_set()
++    return generate_recovery_codes(request, prepared=prepared), codes
++
++
+ @transaction.atomic
+-def generate_recovery_codes(request: HttpRequest) -> Authenticator:
++def generate_recovery_codes(request: HttpRequest, *, prepared: dict | None = None) -> Authenticator:
+     raise_if_reauthentication_required(
+         request,
+         app="allauth.mfa",
      )
      user = authenticated_user(request)
 
@@ -14,12 +37,14 @@
 -    Authenticator.objects.filter(
 -        user_id=user.pk, type=Authenticator.Type.RECOVERY_CODES
 -    ).delete()
++    if not can_generate_recovery_codes(user):
++        raise PermissionDenied
      rc_auth = RecoveryCodes.activate(user)
-+    rc_auth.reset()
++    rc_auth.reset(prepared)
      authenticator = rc_auth.instance
      adapter = get_account_adapter(request)
 
-@@ -58,25 +52,21 @@
+@@ -58,25 +61,21 @@
      return authenticator
 
 
@@ -103,15 +128,7 @@
  class AddWebAuthnResponse(APIResponse):
 --- a/allauth/headless/mfa/views.py
 +++ b/allauth/headless/mfa/views.py
-@@ -4,6 +4,7 @@
- from typing import Any
-
- from django.core.exceptions import ValidationError
-+from django.db import transaction
- from django.http import HttpRequest, HttpResponse, HttpResponseBase
- from django.utils.decorators import method_decorator
-
-@@ -130,17 +131,18 @@
+@@ -130,17 +130,16 @@
      input_class = GenerateRecoveryCodesInput
 
      def get(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
@@ -130,11 +147,9 @@
 +            request, recovery_codes.instance, issued_codes=codes
 +        )
 +
-+    @transaction.atomic
 +    def post(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
-+        recovery = recovery_codes_flows.generate_recovery_codes(request).wrap()
-+        codes = recovery.reveal_once()
-+        return response.RecoveryCodesResponse(request, recovery.instance, issued_codes=codes)
++        authenticator, codes = recovery_codes_flows.generate_and_show_recovery_codes(request)
++        return response.RecoveryCodesResponse(request, authenticator, issued_codes=codes)
 
      def get_input_kwargs(self) -> dict:
          return {"user": self.request.user}

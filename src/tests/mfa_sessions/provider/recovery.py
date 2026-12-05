@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from string import digits
+from uuid import uuid4
 
 from allauth.mfa import app_settings
 from allauth.mfa.models import Authenticator
@@ -16,7 +17,7 @@ FORMAT = "django-verifiers-v1"
 
 
 def pending_set() -> dict:
-    return {"format": FORMAT, "verifiers": None}
+    return {"format": FORMAT, "verifiers": None, "generation": uuid4().hex}
 
 
 class RecoveryCodes:
@@ -32,10 +33,10 @@ class RecoveryCodes:
         )
         return cls(instance)
 
-    def reset(self) -> None:
+    def reset(self, prepared: dict | None = None) -> None:
         # The generating flow holds the owner lock. Updating the same authenticator
         # also serializes rotation with a first display or redemption of the old set.
-        self.instance.data = pending_set()
+        self.instance.data = pending_set() if prepared is None else prepared
         self.instance.last_used_at = None
         self.instance.save(update_fields=["data", "last_used_at"])
 
@@ -72,11 +73,8 @@ class RecoveryCodes:
     def unused_count(self) -> int:
         return sum(encoded is not None for encoded in self._verifiers)
 
-    @transaction.atomic
-    def reveal_once(self) -> list[str]:
-        row = self._locked_instance()
-        if row is None or row.data != pending_set():
-            return []
+    @staticmethod
+    def prepare_set() -> tuple[list[str], dict]:
         count = app_settings.RECOVERY_CODE_COUNT
         width = len(str(count - 1))
         secret_digits = app_settings.RECOVERY_CODE_DIGITS - width
@@ -88,27 +86,48 @@ class RecoveryCodes:
         codes = [
             f"{slot:0{width}d}{get_random_string(secret_digits, digits)}" for slot in range(count)
         ]
-        row.data = {"format": FORMAT, "verifiers": [make_password(code) for code in codes]}
-        row.save(update_fields=["data"])
+        return codes, {"format": FORMAT, "verifiers": [make_password(code) for code in codes]}
+
+    def reveal_once(self) -> list[str]:
+        pending = self.instance.data
+        if not (
+            isinstance(pending, dict)
+            and pending.get("format") == FORMAT
+            and "verifiers" in pending
+            and pending["verifiers"] is None
+            and pending.keys() <= {"format", "verifiers", "generation"}
+        ):
+            return []
+        codes, prepared = self.prepare_set()
+        # A concurrent viewer or rotation may have won while the hashes were computed.
+        with transaction.atomic():
+            row = self._locked_instance()
+            if row is None or row.data != pending:
+                return []
+            row.data = prepared
+            row.save(update_fields=["data"])
         return codes
 
-    @transaction.atomic
     def validate_code(self, code: str) -> bool:
         if len(code) < 21 or not code.isascii() or not code.isdecimal():
             return False
-        row = self._locked_instance()
-        if row is None:
+        snapshot = self._verifiers
+        if not snapshot:
             return False
-        verifiers = self._verifiers
-        if not verifiers:
-            return False
-        width = len(str(len(verifiers) - 1))
+        width = len(str(len(snapshot) - 1))
         slot = int(code[:width])
-        if slot >= len(verifiers):
+        if slot >= len(snapshot):
             return False
-        encoded = verifiers[slot]
+        encoded = snapshot[slot]
         if not isinstance(encoded, str) or not check_password(code, encoded):
             return False
-        verifiers[slot] = None
-        row.save(update_fields=["data"])
+        # Compare the verified salted value again under lock. Another redemption
+        # clears this slot and rotation replaces its salt, even for the same slot.
+        with transaction.atomic():
+            row = self._locked_instance()
+            current = self._verifiers
+            if row is None or slot >= len(current) or current[slot] != encoded:
+                return False
+            current[slot] = None
+            row.save(update_fields=["data"])
         return True
