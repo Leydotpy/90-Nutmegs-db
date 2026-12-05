@@ -55,8 +55,10 @@ class Fixture(TransactionTestCase):
         self.assertEqual(response.status_code, 200)
         return browser
 
+    rp_factory = staticmethod(RelyingParty)
+
     def register(self, product):
-        rp = RelyingParty(product)
+        rp = self.rp_factory(product)
         model = get_application_model()
         model.objects.create(
             name=product,

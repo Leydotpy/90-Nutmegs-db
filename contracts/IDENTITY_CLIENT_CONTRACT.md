@@ -55,11 +55,15 @@ The browser headless interface accepts a same-origin form POST at `/_allauth/bro
 
 4. For DJ-24, confirm exact callback acceptance, cancellation, key rotation and recovery against both real provider sandboxes. Exercise Apple's first consent, a repeat sign-in with missing email and delivery through its private relay. Keep sandbox, staging and production registrations separate.
 
+## Three application BFFs
+
+The DJ-06F contract maps the Listener, Studio and Admin Route Handlers, browser redirects, account screens, guest handoff and failure responses. A qualified, provisioned staff user can establish an identity-only Admin session after fresh issuer MFA. The Admin resource continues to deny access pending DJ-06G. [Frontend integration notes and routes](bff/v1/README.md) · [Request and response examples](bff/v1/examples.json)
+
 ## Renewal, logout and lifecycle
 
 The DJ-06D qualification profile uses Django OAuth Toolkit 3.4.1. Discovery publishes a canonical HTTPS issuer, exact endpoints, S256 and confidential client authentication with HTTP Basic. A successful code or refresh exchange includes the private response extensions `authorization_expires_at` (UTC Unix seconds at the fixed sign-in deadline) and `refresh_expires_in` (maximum remaining idle or absolute lifetime, in seconds). The BFF keeps both server-side. The issuer enforces both limits even if the BFF loses its timestamps. Scope reduction carries forward on renewal. Access and ID tokens last at most five minutes and end by the original grant deadline. [Installed profile and reviewer checks](../docs/dj-06d/REVIEW_PACKET.md)
 
-Listener and Studio use distinct client IDs, exact callback and logout URLs, allowed scopes and API resources. The fixture API verifies opaque access tokens against the local provider, the live account, owning client and exact resource. The issuer’s UserInfo endpoint returns the UUID subject for a valid openid-scoped credential. Admin registration remains reserved pending verified staff MFA. The normal product API and account routes keep their existing contracts. [Issuer policy](../src/tests/oidc_toolkit/policy.py)
+Listener and Studio use distinct client IDs, exact callback and logout URLs, allowed scopes and API resources. The fixture API verifies opaque access tokens against the local provider, the live account, owning client and exact resource. The issuer’s UserInfo endpoint returns the UUID subject for a valid openid-scoped credential. In the DJ-06D profile, Admin registration remains reserved pending verified staff MFA. The normal product API and account routes keep their existing contracts. [Issuer policy](../src/tests/oidc_toolkit/policy.py)
 
 - Server-side refresh synchronized per RP session to avoid rotation races. If refresh fails or replay detected, invalidate affected session/grants per policy and require interactive login. Enforce absolute session limit independently of sliding refresh expiry. Do not blindly retry non-idempotent API requests after token refresh.
 - Local sign-out: authenticated CSRF-protected request; invalidate local BFF session and relevant grant/token family; not a global sign-out by default. Global sign-out: approved central logout/revocation flow and RP session invalidation or verified bounded denial; never claim instant cross-app revocation without evidence. Redirect only to registered URLs.

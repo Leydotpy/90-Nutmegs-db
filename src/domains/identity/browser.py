@@ -118,7 +118,15 @@ class AccountBoundary:
             for message in request.account_mail:
                 deliver_account_mail(message)
         response["Cache-Control"] = "no-store, private"
-        response["Referrer-Policy"] = "no-referrer"
+        # Chromium sends a null Origin for native form navigation under no-referrer.
+        # A same-origin login form keeps its real Origin and withholds external referrers.
+        login_form = (
+            request.method == "GET"
+            and request.path_info == "/accounts/login/"
+            and response.status_code == 200
+            and response.get("Content-Type", "").startswith("text/html")
+        )
+        response["Referrer-Policy"] = "same-origin" if login_form else "no-referrer"
         return response
 
     def process_exception(self, request, exception):

@@ -15,9 +15,7 @@ issuer_routes = [
     path("logout/", DeviceLogout.as_view(), name="rp-initiated-logout"),
     *[route for route in routes if route.name not in {"authorize", "rp-initiated-logout"}],
 ]
-urlpatterns = [
-    path("", include((issuer_routes, "oauth2_provider"))),
-    path("proof/<slug:product>/", Resource.as_view()),
+account_routes = [
     path("_allauth/browser/v1/auth/sessions/end-all", end_all),
     path(
         "_allauth/browser/v1/account/authenticators/totp",
@@ -38,4 +36,10 @@ urlpatterns = [
     path("accounts/2fa/", include("allauth.mfa.urls")),
     path("accounts/sessions/", include("allauth.usersessions.urls")),
     path("", include("config.urls")),
+]
+
+urlpatterns = [
+    path("", include((issuer_routes, "oauth2_provider"))),
+    path("proof/<slug:product>/", Resource.as_view()),
+    *account_routes,
 ]

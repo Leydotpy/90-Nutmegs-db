@@ -1,0 +1,36 @@
+{
+  "anonymous": {
+    "method": "GET", "path": "/auth/session", "status": 200,
+    "response": {"authenticated": false, "csrf": "{csrf}"}
+  },
+  "start": {
+    "method": "POST", "path": "/auth/sign-in",
+    "form": {"return_to": "/library", "_csrf": "{csrf}"},
+    "status": 303, "destination": "issuer_authorization_endpoint"
+  },
+  "callback": {
+    "method": "GET", "path": "/auth/callback",
+    "query": {"code": "{one_time_code}", "iss": "{issuer}", "state": "{state}"},
+    "status": 303, "location": "/library"
+  },
+  "authenticated": {
+    "method": "GET", "path": "/auth/session", "status": 200,
+    "response": {"authenticated": true, "csrf": "{csrf}", "sub": "{subject}"}
+  },
+  "proof": {
+    "method": "GET", "path": "/api/proof", "status": 200,
+    "response": {"sub": "{subject}"}
+  },
+  "admin_resource": {
+    "method": "GET", "path": "/api/proof", "status": 403, "response": {"error": "access_denied"}
+  },
+  "local_logout": {
+    "method": "POST", "path": "/auth/logout", "header": {"X-CSRF-Token": "{csrf}"},
+    "status": 200, "response": {"signed_out": true}
+  },
+  "guest_binding": {
+    "method": "POST", "path": "/proof/web/", "authorization": "listener_resource_access_token",
+    "request": {"guest_reference": "{server_issued_reference}"},
+    "status": 200, "response": {"binding": "accepted"}
+  }
+}

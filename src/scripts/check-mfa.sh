@@ -3,8 +3,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 case "${1:-all}" in
-    all|controls|storage) ;;
-    *) echo "Usage: check-mfa.sh [all|controls|storage]" >&2; exit 2 ;;
+    all|controls|storage|bff) ;;
+    *) echo "Usage: check-mfa.sh [all|controls|storage|bff]" >&2; exit 2 ;;
 esac
 export DJANGO_SETTINGS_MODULE=tests.mfa_sessions.settings
 evidence=$(mktemp -d)
@@ -31,6 +31,15 @@ storage() {
         tests.mfa_sessions.recovery_checks --noinput
 }
 case "${1:-all}" in
+    bff)
+        export DJANGO_SETTINGS_MODULE=tests.bff.settings
+        "$python" -m pip check
+        "$python" -m mypy --config-file tests/bff/mypy.ini tests/bff/application.py \
+            tests/bff/client.py tests/bff/guest.py tests/bff/issuer.py tests/bff/routes.py tests/bff/server.py
+        "$python" manage.py check --database default
+        "$python" manage.py makemigrations --check --dry-run
+        "$python" manage.py test tests.bff.checks tests.bff.browser_checks --noinput
+        ;;
     controls) controls ;;
     storage) storage ;;
     all) controls; storage ;;

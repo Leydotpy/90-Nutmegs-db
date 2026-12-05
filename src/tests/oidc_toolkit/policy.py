@@ -77,6 +77,9 @@ class GrantValidator(OAuth2Validator):
             policy and "openid" in scopes and set(scopes) <= policy["scopes"]
         ) and super().validate_scopes(client_id, scopes, client, request, *args, **kwargs)
 
+    def authorization_deadline(self, request, stamp, policy):
+        return stamp + policy["absolute"]
+
     @transaction.atomic
     def save_authorization_code(self, client_id, code, request, *args, **kwargs):
         owner = User.objects.select_for_update(no_key=True).get(pk=request.user.pk)
@@ -85,7 +88,7 @@ class GrantValidator(OAuth2Validator):
         policy = profile(client_id)
         if not policy or not eligible(owner) or not stamp or stamp > now:
             raise AccessDeniedError(request=request)
-        deadline = (stamp + policy["absolute"]).replace(microsecond=0)
+        deadline = self.authorization_deadline(request, stamp, policy).replace(microsecond=0)
         if (
             deadline <= now
             or GlobalLogout.objects.filter(user=owner, occurred_at__gte=stamp).exists()
