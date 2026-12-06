@@ -1,8 +1,8 @@
 # DJ-06G review packet
 
-**Staff authentication and privileged access controls** · 6 December 2026
+**READY_FOR_REVIEW** · Staff authentication and privileged access controls · 6 December 2026
 
-The reviewer approved DJ-06F on 5 December. With DJ-06E already approved, DJ-06G was the only eligible concern. Work began at `cebd346479cb3697cdae30493ca0564f80fa1ffb` on `rewrite/django-greenfield`. The requirements come from the mapped SF-05 account and operator journeys. ADRs 0002, 0008 and 0009 govern identity, the issuer and recovery. [Concern](../../agents/DJ-06G_staff_authentication_and_privileged_access.md) · [Traceability](../TRACEABILITY.md) · [Tracker](../../IMPLEMENTATION_TRACKER.md)
+The reviewer approved DJ-06F on 5 December. With DJ-06E already approved, DJ-06G was the only eligible concern. Work began at `cebd346479cb3697cdae30493ca0564f80fa1ffb` on `rewrite/django-greenfield`. The scope follows SF-05 Part I §§24 and 44 and Part II §§42–43. ADRs 0002, 0008 and 0009 govern identity, the issuer and recovery. [Concern](../../agents/DJ-06G_staff_authentication_and_privileged_access.md) · [Historical section map](../SOURCE_SECTION_MAP.md) · [Tracker](../../IMPLEMENTATION_TRACKER.md)
 
 ## Delivery and ownership
 
@@ -26,6 +26,21 @@ The identity domain owns the appointment, its exact reviewed role and authentica
 | Protect the Django console | An auditor needs their originating central device and its live read-scoped Admin grant. A different session, custodian and deprovisioned auditor cannot enter. The site rejects writes with valid CSRF, including user/group creation and audit edits. The normal development URL map omits the writable admin. |
 | Contain a staff lockout | After the ordinary managers lose their grants, two previously appointed recovery custodians activate a separate responder. The responder reads evidence and revokes a compromised appointment. The exact 15-minute deadline denies access before cleanup, and repeated cleanup records one expiry. Bootstrap cannot be repeated. |
 | Preserve privacy and availability | Audit pages contain allowlisted fields, use a 25-row cursor and are uncached. PostgreSQL rejects early audit deletion and alteration. The per-user write throttle returns 429 and preserves another user's budget. A simulated database outage returns 503. Service recovery restores access to a still-authorized user. |
+
+## Verification results
+
+The clean checkout was `4b5f64b730466be8e992cbe16711bbf39a3f5712`. Each suite used a disposable PostgreSQL database. The normal application ran upstream allauth 65.23.1. The MFA, BFF and staff suites rebuilt the approved provider patch. [Implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/4b5f64b730466be8e992cbe16711bbf39a3f5712) · [Diff from the approved base](https://github.com/Leydotpy/90-Nutmegs-db/compare/cebd346479cb3697cdae30493ca0564f80fa1ffb...4b5f64b730466be8e992cbe16711bbf39a3f5712)
+
+| Check | Result |
+|---|---|
+| `./scripts/check-mfa.sh staff` | Exit 0. All 17 tests passed. The staff policy, console, issuer adapter and API had 93% statement coverage. The first protected request was denied 0.232 seconds after starting deprovisioning. A 25-row audit page took 28 SQL queries. The five scoped modules passed mypy. |
+| `./scripts/check-mfa.sh bff` | Exit 0. All 15 three-client, browser and rollback tests passed. Global logout denied the next protected use in 0.335 seconds. |
+| `./scripts/check-mfa.sh all` | Exit 0. All 11 MFA, browser and device tests and all ten recovery and storage tests passed. The dependency audit passed. |
+| `./scripts/check-issuer.sh` | Exit 0. All four lifetime and 12 protocol tests passed. Package consistency, Django system checks, migration drift and the issuer dependency audit passed. |
+| `./scripts/check.sh` | Exit 0. All 117 application tests passed at 76% normal-profile coverage. Formatting, lint, mypy, clean PostgreSQL migration, OpenAPI comparison, contract checks, both dependency audits and the scoped secret scan passed. |
+| Repository and application boundary | Both `python docs/dj-00/verify.py` and `python docs/dj-01/verify.py`, Compose configuration validation and `git diff cebd346 HEAD --check` exited 0. Changed-document link targets resolved. The normal URL map resolved account login and excluded the staff API, console and issuer authorization endpoint. |
+
+All 186 tests passed with zero skips on the clean checkout. GitHub passed the staff, SSO and recovery suites, the issuer regression and the application and runtime workflow for this commit. The hosted application job built the runtime images and checked health before migration, during database loss and after recovery. [Staff, MFA and SSO](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47612247636) · [Issuer](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47612247632) · [Application and runtime](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47612247653)
 
 ## Reviewer verification
 
