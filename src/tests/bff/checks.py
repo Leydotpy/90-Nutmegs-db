@@ -387,7 +387,8 @@ class ContractChecks(Harness):
             self.assertTrue(names.isdisjoint({"bff_adminproof", "bff_guestreference"}))
             self.assertTrue(User.objects.filter(pk=self.user.pk).exists())
         finally:
-            MigrationExecutor(connection).migrate([("bff", "0001_initial")])
+            executor = MigrationExecutor(connection)
+            executor.migrate(executor.loader.graph.leaf_nodes("bff"))
         self.assertEqual(GuestReference.objects.count(), 0)
         self.assertEqual(self.admin.bearer("/userinfo/", credential).status, 401)
         self.assertEqual(self.get(self.web, "/api/proof").status_code, 200)

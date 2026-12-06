@@ -14,5 +14,4 @@ ISSUER_CLIENTS = {
     "90nutmegs-admin": {**MFA_CLIENTS["90nutmegs-admin"], "enabled": True, "scopes": {"openid"}},
 }
 OAUTH2_PROVIDER = {**MFA_OPTIONS, "OAUTH2_VALIDATOR_CLASS": "tests.bff.issuer.Validator"}
-ENABLE_LOCAL_ADMIN = False
 BFF_HOSTS = {}

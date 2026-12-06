@@ -38,18 +38,24 @@ def strong_proof(request):
 
 
 class Authorization(DeviceAuthorization):
+    def staff_eligible(self, request):
+        return request.user.is_staff
+
+    def staff_proof(self, request):
+        return strong_proof(request)
+
     def dispatch(self, request, *args, **kwargs):
         fields = request.POST if request.method == "POST" else request.GET
         if fields.get("client_id") == ADMIN and request.user.is_authenticated:
-            if not request.user.is_staff:
+            if not self.staff_eligible(request):
                 return JsonResponse({"error": "access_denied"}, status=403)
-            if not strong_proof(request):
+            if not self.staff_proof(request):
                 return JsonResponse({"error": "mfa_reauthentication_required"}, status=403)
         return super().dispatch(request, *args, **kwargs)
 
     def create_authorization_response(self, request, scopes, credentials, allow):
         if credentials.get("client_id") == ADMIN:
-            credentials["staff_proof"] = strong_proof(request)
+            credentials["staff_proof"] = self.staff_proof(request)
         return super().create_authorization_response(request, scopes, credentials, allow)
 
 
@@ -77,6 +83,9 @@ class Validator(DeviceValidator):
             raise AccessDeniedError(request=request)
         super().save_authorization_code(client_id, code, request, *args, **kwargs)
         window = GrantWindow.objects.get(code__code=code["code"], client=request.client)
+        self.bind_staff_proof(window, factor, stamp)
+
+    def bind_staff_proof(self, window, factor, stamp):
         AdminProof.objects.create(window=window, factor=factor)
 
     def validate_code(self, client_id, code, client, request, *args, **kwargs):

@@ -14,7 +14,7 @@ curl --fail --retry 15 --retry-all-errors --retry-delay 1 http://127.0.0.1:8010/
 curl --fail http://127.0.0.1:8010/health/ready/
 ~~~
 
-Liveness returns `{"status":"live"}`. Readiness returns `{"status":"ready"}` when the migrated identity table and shared cache are available. If either fails, readiness returns HTTP 503 with `{"status":"unavailable"}`. The schema is served at `/api/v1/schema/`. To try the development admin, run `docker compose exec web python manage.py createsuperuser` and open `http://127.0.0.1:8010/admin/`.
+Liveness returns `{"status":"live"}`. Readiness returns `{"status":"ready"}` when the migrated identity table and shared cache are available. If either fails, readiness returns HTTP 503 with `{"status":"unavailable"}`. The schema is served at `/api/v1/schema/`. The staff audit console requires the qualified issuer, an explicit staff appointment and fresh MFA. [Staff verification](../docs/dj-06g/REVIEW_PACKET.md)
 
 To exercise scheduled work, start the jobs profile and watch the worker receive the scheduler's health message. The broker uses a separate Valkey instance.
 

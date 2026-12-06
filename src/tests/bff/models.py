@@ -4,6 +4,10 @@ from django.db import models
 
 class AdminProof(models.Model):
     window = models.OneToOneField("oidc_toolkit.GrantWindow", on_delete=models.CASCADE)
+    appointment = models.ForeignKey(
+        "identity.StaffAppointment", null=True, on_delete=models.CASCADE
+    )
+    proved_at = models.DateTimeField(null=True)
     factor = models.ForeignKey("mfa.Authenticator", on_delete=models.CASCADE)
 
 

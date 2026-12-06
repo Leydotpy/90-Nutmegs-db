@@ -17,7 +17,6 @@ from django.core.management import call_command
 from django.db import IntegrityError, connection, connections, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase
-from django.urls import reverse
 
 from domains.identity.models import AccountStatusChange, Profile, StatusAction, User
 from domains.identity.selectors import account_for_subject, active_account
@@ -97,18 +96,16 @@ class AccountFoundationTests(TestCase):
         self.assertIsNone(active_account(user.pk))
         self.assertEqual(AccountStatusChange.objects.count(), 1)
 
-    def test_password_and_existing_admin_session_deny_a_disabled_user(self):
+    def test_password_and_existing_session_deny_a_disabled_user(self):
         password = secrets.token_urlsafe(24)
         staff = account(password=password, is_staff=True)
         admin = User.objects.create_superuser("operator@example.org")
         self.assertTrue(self.client.login(username=staff.email, password=password))
-        self.assertEqual(self.client.get(reverse("admin:index")).status_code, 200)
+        self.assertEqual(self.client.get("/admin/").status_code, 404)
         set_account_status(actor=admin, user_id=staff.pk, action=StatusAction.SUSPEND)
         self.assertIsNone(authenticate(username=staff.email, password=password))
         self.assertIsNone(ModelBackend().get_user(staff.pk))
-        response = self.client.get(reverse("admin:index"))
-        self.assertEqual(response.status_code, 302)
-        self.assertTrue(response.url.startswith(reverse("admin:login")))
+        self.assertEqual(self.client.get("/admin/").status_code, 404)
         staff.refresh_from_db()
         self.assertTrue(staff.is_staff)
         self.assertFalse(staff.is_active)
@@ -139,30 +136,22 @@ class AccountFoundationTests(TestCase):
         with self.assertRaises(PermissionDenied):
             set_account_status(actor=operator, user_id=user.pk, action=StatusAction.SUSPEND)
 
-    def test_admin_delegates_only_the_status_action_and_rolls_back_a_denied_selection(self):
+    def test_local_admin_cannot_mutate_status_or_promote_its_operator(self):
         operator = status_operator()
         operator.user_permissions.add(Permission.objects.get(codename="view_user"))
         self.client.force_login(operator)
         regular = account()
-        other_staff = account(is_staff=True)
-        url = reverse("admin:identity_user_changelist")
-
-        def submit(ids):
-            return self.client.post(
-                url, {"action": "suspend_accounts", "_selected_action": ids, "index": 0}
-            )
-
-        self.assertEqual(submit([regular.pk, other_staff.pk]).status_code, 403)
+        response = self.client.post(
+            "/admin/identity/user/",
+            {"action": "suspend_accounts", "_selected_action": [regular.pk]},
+        )
+        self.assertEqual(response.status_code, 404)
         self.assertTrue(User.objects.get(pk=regular.pk).is_active)
         self.assertFalse(AccountStatusChange.objects.exists())
-        self.assertEqual(submit([regular.pk]).status_code, 302)
-        self.assertEqual(AccountStatusChange.objects.get().actor_id, operator.pk)
-        self.assertIsNone(active_account(regular.pk))
         response = self.client.post(
-            reverse("admin:identity_user_change", args=[operator.pk]),
-            {"is_superuser": "on", "is_active": "on", "email": operator.email},
+            f"/admin/identity/user/{operator.pk}/change/", {"is_superuser": "on"}
         )
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 404)
         self.assertFalse(User.objects.get(pk=operator.pk).is_superuser)
 
     def test_subject_lookup_is_exact_and_uses_live_account_state(self):

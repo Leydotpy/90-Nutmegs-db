@@ -6,6 +6,5 @@ from .base import *  # noqa: F403
 
 SECRET_KEY = token_urlsafe(64)
 ALLOWED_HOSTS = ["testserver", "localhost", "127.0.0.1"]
-ENABLE_LOCAL_ADMIN = True
 
 CACHES = cache_config(secure=False)

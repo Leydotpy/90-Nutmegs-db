@@ -11,7 +11,6 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import IntegrityError, connection, connections, transaction
 from django.test import TestCase, TransactionTestCase
-from django.urls import reverse
 
 from domains.identity.models import User
 
@@ -21,7 +20,7 @@ class IdentityTests(TestCase):
         tables = set(connection.introspection.table_names())
         self.assertEqual(connection.vendor, "postgresql")
         self.assertEqual(get_user_model(), User)
-        self.assertTrue(admin.site.is_registered(User))
+        self.assertFalse(admin.site.is_registered(User))
         self.assertEqual(
             tables,
             {
@@ -40,6 +39,10 @@ class IdentityTests(TestCase):
                 "events_streamposition",
                 "identity_accountstatuschange",
                 "identity_pendingsignup",
+                "identity_staffaccessrequest",
+                "identity_staffappointment",
+                "identity_staffaudit",
+                "identity_staffbootstrap",
                 "identity_profile",
                 "identity_user",
                 "identity_user_groups",
@@ -85,40 +88,17 @@ class IdentityTests(TestCase):
         user = await sync_to_async(User.objects.create_user)("café@example.org")
         self.assertEqual(await User.objects.aget_by_natural_key(" CAFE\u0301@EXAMPLE.ORG "), user)
 
-    def test_admin_forms_and_management_command(self):
+    def test_bootstrap_superuser_cannot_open_a_password_only_admin_site(self):
         password = secrets.token_urlsafe(24)
         operator = User.objects.create_superuser("ａdmin@example.org", password)
-        login = self.client.post(
-            reverse("admin:login"),
-            {
-                "username": "ＡDMIN@example.org",
-                "password": password,
-                "next": reverse("admin:index"),
-            },
+        self.assertTrue(self.client.login(username="ＡDMIN@example.org", password=password))
+        self.assertEqual(self.client.get("/admin/").status_code, 404)
+        self.assertEqual(
+            self.client.post("/admin/identity/user/add/", {"email": "new@example.org"}).status_code,
+            404,
         )
-        self.assertRedirects(login, reverse("admin:index"))
-        response = self.client.post(
-            reverse("admin:identity_user_add"),
-            {
-                "email": "LOCAL+Edit@Example.org",
-                "usable_password": "true",  # pragma: allowlist secret (form checkbox)
-                "password1": password,
-                "password2": password,
-            },
-        )
-        self.assertEqual(response.status_code, 302)
-        user = User.objects.get(email="local+edit@example.org")
-        self.assertTrue(user.check_password(password))
-        response = self.client.post(
-            reverse("admin:identity_user_change", args=[user.pk]),
-            {
-                "email": "ReName@Example.org",
-                "is_active": "on",
-            },
-        )
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(User.objects.get(pk=user.pk).email, "rename@example.org")
-        self.assertEqual(LogEntry.objects.filter(user=operator).count(), 2)
+        self.assertFalse(User.objects.filter(email="new@example.org").exists())
+        self.assertEqual(LogEntry.objects.filter(user=operator).count(), 0)
         call_command(
             "createsuperuser", email="Editor@Example.org", interactive=False, stdout=StringIO()
         )

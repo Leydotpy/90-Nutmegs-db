@@ -3,8 +3,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 case "${1:-all}" in
-    all|controls|storage|bff) ;;
-    *) echo "Usage: check-mfa.sh [all|controls|storage|bff]" >&2; exit 2 ;;
+    all|controls|storage|bff|staff) ;;
+    *) echo "Usage: check-mfa.sh [all|controls|storage|bff|staff]" >&2; exit 2 ;;
 esac
 export DJANGO_SETTINGS_MODULE=tests.mfa_sessions.settings
 evidence=$(mktemp -d)
@@ -31,6 +31,18 @@ storage() {
         tests.mfa_sessions.recovery_checks --noinput
 }
 case "${1:-all}" in
+    staff)
+        export DJANGO_SETTINGS_MODULE=tests.staff_access.settings
+        "$python" -m pip check
+        "$python" -m mypy --config-file tests/bff/mypy.ini tests/staff_access/issuer.py \
+            tests/staff_access/views.py tests/staff_access/urls.py domains/identity/staff.py domains/identity/admin.py
+        "$python" manage.py check --database default
+        "$python" manage.py makemigrations --check --dry-run
+        staff_modules=domains.identity.staff,domains.identity.admin,tests.staff_access.issuer,tests.staff_access.views
+        "$python" -m coverage run --data-file "$evidence/.coverage" --source "$staff_modules" \
+            manage.py test tests.staff_access.checks tests.staff_access.browser_checks --noinput
+        "$python" -m coverage report --data-file "$evidence/.coverage"
+        ;;
     bff)
         export DJANGO_SETTINGS_MODULE=tests.bff.settings
         "$python" -m pip check

@@ -32,6 +32,7 @@ class SafeFormatter(logging.Formatter):
                 "worker_heartbeat",
                 "dependency_failure",
                 "account_status_denied",
+                "staff_access_denied",
                 "account_mail_delivery_failed",
             )
             else "runtime_log",

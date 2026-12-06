@@ -139,3 +139,131 @@ class AccountStatusChange(models.Model):
                 condition=models.Q(action__in=StatusAction.values), name="identity_status_action"
             ),
         ]
+
+
+class StaffRole(models.TextChoices):
+    SECURITY = "security", "Access custodian"
+    AUDIT = "audit", "Audit reader"
+    BILLING = "billing", "Billing operator"
+    EXPORT = "export", "Export operator"
+    MODERATION = "moderation", "Moderation reviewer"
+    OPERATIONS = "operations", "Destructive operations reviewer"
+    RECOVERY = "recovery", "Emergency custodian"
+    RESPONDER = "responder", "Temporary incident responder"
+
+
+class StaffBootstrap(models.Model):
+    """A non-identifying, one-time installation latch independent of audit retention."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [models.CheckConstraint(condition=models.Q(pk=1), name="identity_staff_once")]
+
+
+class StaffAppointment(models.Model):
+    """The reviewed role and factor for one tenure. Django grants can narrow its powers."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    role = models.CharField(max_length=16, choices=StaffRole)
+    factor_id = models.PositiveBigIntegerField()
+    ticket = models.UUIDField()
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField(null=True)
+
+    class Meta:
+        default_permissions = ()
+        permissions = [
+            ("enter_staff", "Enter the staff service"),
+            ("read_staff_audit", "Read platform staff access audit"),
+            ("grant_staff", "Propose and approve staff appointments"),
+            ("revoke_staff", "End a staff appointment"),
+            ("emergency_staff", "Authorize temporary incident response"),
+            ("staff_billing", "Pass the platform billing permission check"),
+            ("staff_export", "Pass the platform export permission check"),
+            ("staff_moderation", "Pass the platform moderation permission check"),
+            ("staff_destructive", "Pass the platform destructive-action permission check"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(ends_at__isnull=True)
+                | models.Q(ends_at__gt=models.F("starts_at")),
+                name="identity_staff_tenure",
+            ),
+        ]
+
+
+class StaffAccessRequest(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    requester_id = models.UUIDField()
+    requester_appointment = models.UUIDField()
+    idempotency_key = models.UUIDField()
+    approver_id = models.UUIDField(null=True)
+    subject_id = models.UUIDField()
+    subject_revision = models.PositiveBigIntegerField()
+    role = models.CharField(max_length=16, choices=StaffRole)
+    factor_id = models.PositiveBigIntegerField()
+    proof_id = models.BigIntegerField()
+    ticket = models.UUIDField()
+    expires_at = models.DateTimeField()
+    approved_at = models.DateTimeField(null=True)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=~models.Q(requester_id=models.F("subject_id")),
+                name="identity_staff_distinct_requester",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(approved_at__isnull=True, approver_id__isnull=True)
+                    | (
+                        models.Q(approved_at__isnull=False, approver_id__isnull=False)
+                        & ~models.Q(approver_id=models.F("requester_id"))
+                        & ~models.Q(approver_id=models.F("subject_id"))
+                    )
+                ),
+                name="identity_staff_two_approvers",
+            ),
+            models.UniqueConstraint(
+                fields=["requester_id", "idempotency_key"],
+                condition=models.Q(role="responder"),
+                name="identity_staff_emergency_key",
+            ),
+            models.UniqueConstraint(
+                fields=["requester_id", "idempotency_key"],
+                condition=~models.Q(role="responder"),
+                name="identity_staff_proposal_key",
+            ),
+        ]
+
+
+class StaffAudit(models.Model):
+    """Minimal evidence survives revocation, user deletion and factor replacement."""
+
+    actor_id = models.UUIDField(null=True)
+    idempotency_key = models.UUIDField(null=True)
+    subject_id = models.UUIDField()
+    action = models.CharField(max_length=24)
+    correlation_id = models.UUIDField(default=uuid.uuid4)
+    role = models.CharField(max_length=16, choices=StaffRole, blank=True)
+    request_id = models.UUIDField(null=True)
+    ticket = models.UUIDField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=["actor_id", "idempotency_key"],
+                condition=models.Q(action="deprovisioned"),
+                name="identity_staff_revocation_key",
+            )
+        ]
+        indexes = [models.Index(fields=["subject_id", "-id"], name="identity_staff_audit_subject")]
+
+    def __str__(self):
+        return f"{self.action} {self.subject_id}"
