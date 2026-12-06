@@ -47,6 +47,8 @@ class User(AbstractUser):
     last_name = None  # type: ignore[assignment]
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     email = models.CharField(max_length=254, unique=True, db_collation="C")
+    lifecycle_version = models.PositiveBigIntegerField(default=0)
+    session_generation = models.UUIDField(null=True, editable=False)
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS: ClassVar[list[str]] = []
     objects: ClassVar[UserManager] = UserManager()  # type: ignore[assignment]
@@ -86,6 +88,15 @@ class User(AbstractUser):
         instance = super().from_db(db, field_names, values)
         instance._saved_id = instance.pk
         return instance
+
+    def _versioned_hash(self, digest: str) -> str:
+        return f"{digest}:{self.session_generation}" if self.session_generation else digest
+
+    def get_session_auth_hash(self) -> str:
+        return self._versioned_hash(super().get_session_auth_hash())
+
+    def get_session_auth_fallback_hash(self):
+        return (self._versioned_hash(value) for value in super().get_session_auth_fallback_hash())
 
     def save(self, *args, **kwargs) -> None:
         if getattr(self, "_saved_id", self.pk) != self.pk:
@@ -267,3 +278,108 @@ class StaffAudit(models.Model):
 
     def __str__(self):
         return f"{self.action} {self.subject_id}"
+
+
+class LifecycleState(models.TextChoices):
+    ACTIVE = "ACTIVE"
+    SUSPENDED = "SUSPENDED"
+    DELETION_PENDING = "DELETION_PENDING"
+    DELETED = "DELETED"
+
+
+class LifecycleChange(models.Model):
+    event_id = models.UUIDField(primary_key=True, default=uuid.uuid4)
+    subject_id = models.UUIDField()
+    actor_id = models.UUIDField(null=True)
+    state = models.CharField(max_length=16, choices=LifecycleState)
+    version = models.PositiveBigIntegerField()
+    correlation_id = models.UUIDField()
+    occurred_at = models.DateTimeField()
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=("subject_id", "version"), name="identity_one_lifecycle_version"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(state__in=LifecycleState.values, version__gt=0),
+                name="identity_known_lifecycle",
+            ),
+        ]
+
+
+class ErasureRequest(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4)
+    user = models.OneToOneField(User, on_delete=models.PROTECT)
+    requested_at = models.DateTimeField()
+    due_at = models.DateTimeField(db_index=True)
+    identity_erased_at = models.DateTimeField(null=True)
+    completed_at = models.DateTimeField(null=True)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(completed_at__isnull=True)
+                | models.Q(identity_erased_at__isnull=False),
+                name="identity_erased_before_completion",
+            ),
+        ]
+
+
+class ErasureRecipient(models.Model):
+    request = models.ForeignKey(ErasureRequest, on_delete=models.PROTECT, related_name="recipients")
+    owner = models.CharField(max_length=48)
+    evidence_id = models.UUIDField(null=True)
+    acknowledged_at = models.DateTimeField(null=True)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(fields=("request", "owner"), name="identity_erasure_recipient"),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(evidence_id__isnull=True, acknowledged_at__isnull=True)
+                    | models.Q(evidence_id__isnull=False, acknowledged_at__isnull=False)
+                ),
+                name="identity_erasure_receipt_evidence",
+            ),
+        ]
+
+
+class IdentityHold(models.Model):
+    class Scope(models.TextChoices):
+        CONTACT = "contact"
+        PROFILE = "profile"
+
+    ticket = models.UUIDField(primary_key=True)
+    subject_id = models.UUIDField(db_index=True)
+    scope = models.CharField(max_length=8, choices=Scope)
+    placed_at = models.DateTimeField()
+    review_at = models.DateTimeField()
+    released_at = models.DateTimeField(null=True)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(
+                    scope__in=("contact", "profile"), review_at__gt=models.F("placed_at")
+                ),
+                name="identity_scoped_hold",
+            ),
+        ]
+
+
+class SessionOwner(models.Model):
+    """An index into Django's own session store, including anonymous recovery flows."""
+
+    session = models.ForeignKey("sessions.Session", on_delete=models.CASCADE)
+    subject_id = models.UUIDField(db_index=True)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(fields=("session", "subject_id"), name="identity_session_owner")
+        ]

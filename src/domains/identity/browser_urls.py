@@ -13,6 +13,7 @@ from django.http import HttpResponseNotFound
 from django.urls import path
 
 from . import account_forms as forms
+from .erasure_view import delete_account
 from .social import require_link_owner, unlink
 
 
@@ -50,6 +51,7 @@ def redirect_only(request):
 
 
 urlpatterns = [
+    path("account/deletion", delete_account),
     path("account/providers", BrowserConnections.as_api_view(client=Client.BROWSER)),
     path("auth/provider/token", redirect_only),
     path("auth/provider/signup", redirect_only),

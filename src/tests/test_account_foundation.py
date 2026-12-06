@@ -242,7 +242,7 @@ class BootstrapUpgradeTests(TransactionTestCase):
         log = LogEntry.objects.create(
             user_id=retained.pk, action_flag=1, object_repr="synthetic", change_message="[]"
         )
-        call_command("migrate", "identity", "0002_account_foundation", **migrate_args)
+        call_command("migrate", "identity", **migrate_args)
         current = User.objects.get_by_natural_key("BOOTSTRAP@EXAMPLE.ORG")
         self.assertEqual(current.pk, retained.pk)
         self.assertTrue(current.check_password(password) and current.is_staff)

@@ -116,6 +116,7 @@ ACCOUNT_RATE_LIMITS = {
     "login": "30/m/ip",
     "social_start": "30/m/ip",
     "social_callback": "60/m/ip",
+    "account_deletion": "5/m/user",
     "social_unlink": "5/m/user",
     "login_failed": "5/5m/key,10/m/ip",
     "reset_password": "5/m/key,20/m/ip",  # pragma: allowlist secret (rate limit)
@@ -125,6 +126,7 @@ IDP_OIDC_ADAPTER = "config.issuer.IssuerAdapter"
 AUTH_ISSUER = "http://localhost:8010"
 ENFORCE_DB_ROLE = False
 AUTH_USER_MODEL = "identity.User"
+SESSION_ENGINE = "domains.identity.session_backend"
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": f"django.contrib.auth.password_validation.{name}"}
     for name in (
@@ -150,3 +152,6 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
 }
+
+# Snapshot actual recipients at request time. Operators configure scoped database roles before receipt ingestion.
+IDENTITY_ERASURE_RECIPIENTS = ("listener-bff", "studio-bff", "admin-bff")

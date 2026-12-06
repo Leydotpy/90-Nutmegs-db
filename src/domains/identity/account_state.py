@@ -101,3 +101,23 @@ def expire_reservation(user_id) -> bool:
         return False
     user.delete()
     return True
+
+
+def recently_proved(request, *, require_enrolled=False):
+    from django.apps import apps
+
+    now = timezone.now().timestamp()
+    for record in get_authentication_records(request, request.user):
+        if not record.get("reauthenticated") or not 0 <= now - record["at"] < 300:
+            continue
+        if record.get("method") == "password":
+            return True
+        if record.get("method") == "mfa" and record.get("type") in {"totp", "webauthn"}:
+            if not require_enrolled or (
+                apps.is_installed("allauth.mfa")
+                and apps.get_model("mfa", "Authenticator")
+                .objects.filter(user=request.user, pk=record.get("id"), type=record["type"])
+                .exists()
+            ):
+                return True
+    return False

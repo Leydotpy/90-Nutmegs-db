@@ -66,3 +66,5 @@ OAUTH2_PROVIDER = {
 # Explicit references for Django's swappable migration dependency resolver.
 OAUTH2_PROVIDER_APPLICATION_MODEL = "oauth2_provider.Application"
 OAUTH2_PROVIDER_GRANT_MODEL = "oauth2_provider.Grant"
+
+IDENTITY_REVOKE_ISSUER_GRANTS = "tests.oidc_toolkit.lifecycle.revoke_grants"

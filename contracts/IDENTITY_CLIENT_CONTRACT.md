@@ -81,6 +81,10 @@ In the DJ-06E browser profile, unsafe account operations use the central host-on
 
 The DJ-06G qualification profile registers the Admin client for the exact staff resource. Request `staff.read`, `staff.manage` or `staff.action` for the operation. A staff grant requires a current appointment, its live Django permission and a reviewed authenticator proved within five minutes. The issuer binds this evidence to the device and grant family. Applications use the server-side resource response for current authority. The contract defines independent approval, emergency access, deprovisioning, read-only Django admin and the boundary with Studio teams. [Platform staff access v1](staff/v1/README.md)
 
+### Owner deletion and lifecycle events
+
+The central browser accepts `POST /_allauth/browser/v1/account/deletion` with JSON `{}`, same-origin CSRF, its own session cookie and an explicit password, TOTP or user-verified passkey reauthentication within five minutes. HTTP 202 returns `request_id`, `state` and `due_at` and signs the owner out. The request ID is the DELETION_PENDING event ID. Clients stop serving protected data on credential denial. Each required data owner sends its own verified erasure receipt. Only a DELETED transition certifies completion. [Exact responses, recovery and event handling](../docs/dj-06h/LIFECYCLE.md)
+
 ## Minimal principal and event semantics
 Internal principal: immutable local user ID, authenticated client, validated resource/scope, session/grant reference (non-secret identifier), current account status and verified authentication assurance/time when relevant. Never log token or raw upstream claims. OIDC ID token subject must map stably to local user, but do not assume format equality with UUID without verification. Userinfo exposes minimum consented profile fields. Application events carry domain user ID and event/aggregate version, not identity token, password or verification code. Machine authentication uses separate scoped credentials.
 

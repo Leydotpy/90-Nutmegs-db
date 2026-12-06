@@ -375,3 +375,11 @@ def expire_incidents() -> int:
                 _audit("emergency_expired", None, uid, old.ticket, role=StaffRole.RESPONDER)
                 count += 1
     return count
+
+
+def retire_for_lifecycle(owner: User, ticket: UUID) -> None:
+    """Caller holds the user lock. Revive access only through a new reviewed appointment."""
+    current = StaffAppointment.objects.filter(user=owner).first()
+    if current:
+        _retire(owner)
+        _audit("deprovisioned", None, owner.pk, ticket, role=current.role)

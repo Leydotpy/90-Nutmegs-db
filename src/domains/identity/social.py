@@ -130,6 +130,9 @@ class SocialAdapter(DefaultSocialAccountAdapter):
         if not (primary.primary and primary.verified):
             primary.primary = primary.verified = True
             primary.save(update_fields=["primary", "verified"])
+        from .lifecycle import first_verified
+
+        first_verified(user)
         return user
 
     def validate_disconnect(self, account, accounts):

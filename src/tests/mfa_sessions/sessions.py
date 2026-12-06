@@ -1,7 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlsplit
 
-from allauth.account.authentication import get_authentication_records
 from allauth.mfa.adapter import DefaultMFAAdapter
 from allauth.usersessions.adapter import DefaultUserSessionsAdapter
 from allauth.usersessions.models import UserSession
@@ -14,7 +13,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
 
-from domains.identity.account_state import primary_sign_in_at
+from domains.identity.account_state import primary_sign_in_at, recently_proved
 from domains.identity.models import User
 from tests.oidc_toolkit.urls import Logout
 
@@ -47,19 +46,6 @@ class DeviceAdapter(DefaultUserSessionsAdapter):
         # Grant issuance, refresh, device revocation and global sign-out share this lock.
         list(User.objects.select_for_update(no_key=True).filter(pk__in=owners).order_by("pk"))
         super().end_sessions(devices)
-
-
-def recently_proved(request):
-    now = timezone.now().timestamp()
-    return any(
-        r.get("reauthenticated")
-        and (
-            r.get("method") == "password"
-            or (r.get("method") == "mfa" and r.get("type") in {"totp", "webauthn"})
-        )
-        and 0 <= now - r["at"] < 300
-        for r in get_authentication_records(request, request.user)
-    )
 
 
 def proof_required():

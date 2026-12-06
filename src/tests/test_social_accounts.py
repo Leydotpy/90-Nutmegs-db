@@ -513,10 +513,12 @@ class SocialAccountTests(TransactionTestCase):
             self.assertEqual(parallel(lambda: finish(0), lambda: finish(1)), [302, 302])
         self.assertEqual(SocialAccount.objects.filter(user=user, uid="one-binding").count(), 1)
         self.assertEqual(len(mail.outbox), 1)
-        self.assertFalse(EventRecord.objects.exists())
+        event = EventRecord.objects.get(producer="django.identity", aggregate_id=user.pk)
+        self.assertEqual(event.event_type, "identity.lifecycle.changed")
         visible = repr([vars(r) for r in records.records]) + mail.outbox[0].body
         for value in [*self.upstream.tokens, *codes, *[p["nonce"] for p in params]]:
             self.assertNotIn(value, visible)
+            self.assertNotIn(value.encode(), event.frame_bytes())
 
     @override_settings(ACCOUNT_RATE_LIMITS={"social_start": "1/m/ip"})
     def test_rate_limit_and_provider_parameters_are_owned_by_the_server(self):

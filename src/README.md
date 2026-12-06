@@ -51,3 +51,5 @@ docker build --build-arg PROFILE=worker -t nutmegs-greenfield-jobs:check .
 ~~~
 
 [Durable events and broker testing](../docs/dj-05/OPERATIONS.md) · [Service contracts and verification](../contracts/v1/README.md) · [Runtime settings and operator checks](RUNTIME.md) · [OpenAPI baseline](openapi.yaml)
+
+From this directory, run `./scripts/check-mfa.sh lifecycle` to qualify account revocation across Listener, Studio and Admin. The normal application suite includes erasure holds, signed-session backfill, scoped owner receipts and the rollback-only Clerk rehearsal. [Reviewer steps](../docs/dj-06h/REVIEW_PACKET.md)

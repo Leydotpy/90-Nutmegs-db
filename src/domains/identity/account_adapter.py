@@ -13,6 +13,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from .account_state import RESERVATION_AGE, lock_addresses, remember_proof, verified_owner
 from .browser import current_proof, deliver_account_mail, restart_response, same_origin
 from .emails import canonical_email
+from .lifecycle import first_verified
 from .models import PendingSignup, User
 
 
@@ -101,6 +102,7 @@ class AccountAdapter(DefaultAccountAdapter):
         email_address.user = user
         if not super().confirm_email(request, email_address):
             raise ImmediateHttpResponse(restart_response(request))
+        first_verified(user)
         PendingSignup.objects.filter(user=user).delete()
         if request.user.is_authenticated:
             request.session.cycle_key()
@@ -113,6 +115,7 @@ class AccountAdapter(DefaultAccountAdapter):
             not owner
             or verified_owner(user.email) != owner
             or owner.password != user.password
+            or owner.session_generation != user.session_generation
             or (
                 getattr(request, "social_claims_verified", False)
                 and (owner.is_staff or owner.is_superuser)
@@ -120,7 +123,8 @@ class AccountAdapter(DefaultAccountAdapter):
             or not current_proof(request, owner)
         ):
             raise ImmediateHttpResponse(restart_response(request))
-        super().login(request, user)
+        first_verified(owner)
+        super().login(request, owner)
 
     @transaction.atomic
     def set_password(self, user, password):
@@ -130,6 +134,7 @@ class AccountAdapter(DefaultAccountAdapter):
             not current.is_active
             or current.email != user.email
             or current.password != user.password
+            or current.session_generation != user.session_generation
             or not current_proof(request, current)
         ):
             raise ImmediateHttpResponse(restart_response(request))

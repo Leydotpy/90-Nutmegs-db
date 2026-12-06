@@ -435,7 +435,7 @@ class StaffControls(StaffFixture):
                 self.web.bearer(urlsplit(self.web.resource).path, listener["access_token"]).status,
                 200,
             )
-            with self.assertRaisesMessage(RuntimeError, "Retain the staff schema"):
+            with self.assertRaisesRegex(RuntimeError, "Retain the (staff|lifecycle) schema"):
                 MigrationExecutor(connection).migrate([("identity", "0004_social_identity")])
         finally:
             MigrationExecutor(connection).migrate([("bff", "0002_staff_access")])

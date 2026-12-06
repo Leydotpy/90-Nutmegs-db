@@ -5,7 +5,8 @@ from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 
-from .models import AccountStatusChange, Profile, StatusAction, User
+from .lifecycle import change_operator_status
+from .models import Profile, StatusAction, User
 
 log = logging.getLogger(__name__)
 
@@ -43,17 +44,9 @@ def set_account_status(
         raise PermissionDenied
     if target is None:
         raise User.DoesNotExist
-    active = action == StatusAction.ACTIVATE
-    if target.is_active == active:
-        return False
-    AccountStatusChange.objects.create(
-        actor_id=operator.pk,
-        subject_id=user_id,
-        action=action,
-        correlation_id=correlation_id or uuid4(),
+    return change_operator_status(
+        target, action == StatusAction.ACTIVATE, operator.pk, correlation_id or uuid4()
     )
-    User.objects.filter(pk=user_id).update(is_active=active)
-    return True
 
 
 @transaction.atomic

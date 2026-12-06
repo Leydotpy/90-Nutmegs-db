@@ -515,14 +515,24 @@ class BrowserAccountTests(TransactionTestCase):
         args = {"verbosity": 0, "interactive": False}
         call_command("migrate", "identity", "0002_account_foundation", **args)
         self.addCleanup(call_command, "migrate", "identity", **args)
-        bootstrap = User.objects.create_user(mailbox(), password)
+        from django.contrib.auth.hashers import make_password
+        from django.db.migrations.executor import MigrationExecutor
+
+        historical = (
+            MigrationExecutor(connection)
+            .loader.project_state([("identity", "0002_account_foundation")])
+            .apps
+        )
+        bootstrap = historical.get_model("identity", "User").objects.create(
+            email=mailbox(), password=make_password(password)
+        )
         self.assertNotIn("identity_pendingsignup", connection.introspection.table_names())
         call_command("migrate", "identity", **args)
         user.refresh_from_db()
         self.assertEqual((user.pk, user.email, user.password), (subject, address, digest))
         self.assertTrue(EmailAddress.objects.get(user=user).verified)
         self.assertFalse(PendingSignup.objects.exists())
-        self.assertFalse(EmailAddress.objects.filter(user=bootstrap).exists())
+        self.assertFalse(EmailAddress.objects.filter(user_id=bootstrap.pk).exists())
 
     def test_html_password_reset_completes_with_a_fresh_password_login(self):
         user, old = verified()
@@ -578,7 +588,10 @@ class BrowserAccountTests(TransactionTestCase):
             self.assertTrue(
                 all(value not in repr(vars(record)) for value in (key, password, address))
             )
-        self.assertFalse(EventRecord.objects.exists())
+        event = EventRecord.objects.get(producer="django.identity")
+        self.assertEqual(event.event_type, "identity.lifecycle.changed")
+        for value in (key, password, address):
+            self.assertNotIn(value.encode(), event.frame_bytes())
 
     def test_reset_validation_and_attempt_budget_match_until_ownership_is_proved(self):
         user, _ = verified()

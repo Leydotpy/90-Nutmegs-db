@@ -3,8 +3,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 case "${1:-all}" in
-    all|controls|storage|bff|staff) ;;
-    *) echo "Usage: check-mfa.sh [all|controls|storage|bff|staff]" >&2; exit 2 ;;
+    all|controls|storage|bff|staff|lifecycle) ;;
+    *) echo "Usage: check-mfa.sh [all|controls|storage|bff|staff|lifecycle]" >&2; exit 2 ;;
 esac
 export DJANGO_SETTINGS_MODULE=tests.mfa_sessions.settings
 evidence=$(mktemp -d)
@@ -31,6 +31,14 @@ storage() {
         tests.mfa_sessions.recovery_checks --noinput
 }
 case "${1:-all}" in
+    lifecycle)
+        export DJANGO_SETTINGS_MODULE=tests.staff_access.settings
+        "$python" -m pip check
+        "$python" -m mypy --config-file tests/bff/mypy.ini domains/identity/lifecycle.py domains/identity/erasure_view.py tests/oidc_toolkit/lifecycle.py
+        "$python" manage.py check --database default
+        "$python" manage.py makemigrations --check --dry-run
+        "$python" manage.py test tests.lifecycle.checks --noinput
+        ;;
     staff)
         export DJANGO_SETTINGS_MODULE=tests.staff_access.settings
         "$python" -m pip check
