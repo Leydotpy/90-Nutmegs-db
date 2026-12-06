@@ -1,6 +1,6 @@
 # Greenfield Django implementation tracker
 
-Thirteen of 41 concerns have human approval. DJ-06H is IN_PROGRESS. The remaining 27 concerns await prerequisites.
+Fourteen of 41 concerns have been implemented. DJ-00 through DJ-05 and DJ-06A through DJ-06G have human approval. DJ-06H is READY_FOR_REVIEW. The remaining 27 concerns await prerequisites.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
@@ -17,7 +17,7 @@ Thirteen of 41 concerns have human approval. DJ-06H is IN_PROGRESS. The remainin
 | DJ-06E | MFA, passkeys and session lifecycle | DJ-06B, DJ-06D | APPROVED | 2026-12-05 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/1abb531983efaec3c65e890ee9197d58b9a2c2a2) · [MFA and recovery CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47482355375) · [review packet](docs/dj-06e/REVIEW_PACKET.md) · [approved ADR 0009](docs/adr/0009-one-way-recovery-codes.md) |
 | DJ-06F | Multi-application SSO and Next.js BFF contracts | DJ-06C, DJ-06D, DJ-06E | APPROVED | 2026-12-05 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/dd13be556f26b3837e0f55f1541400e34e1eb568) · [three-client CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47538353968) · [review packet](docs/dj-06f/REVIEW_PACKET.md) |
 | DJ-06G | Staff authentication and privileged access controls | DJ-06E, DJ-06F | APPROVED | 2026-12-06 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/4b5f64b730466be8e992cbe16711bbf39a3f5712) · [staff qualification CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47612247636) · [review packet](docs/dj-06g/REVIEW_PACKET.md) |
-| DJ-06H | Account lifecycle, legacy Clerk migration and security audit | DJ-06A, DJ-06C, DJ-06E, DJ-06G, DJ-05 | IN_PROGRESS | 2026-12-06 · clean base 3f17001 |
+| DJ-06H | Account lifecycle, legacy Clerk migration and security audit | DJ-06A, DJ-06C, DJ-06E, DJ-06G, DJ-05 | READY_FOR_REVIEW | 2026-12-06 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/3f27cf49cbc53c2b89b0a46c500bc73b54a9e4d9) · [lifecycle CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47685621255) · [review packet](docs/dj-06h/REVIEW_PACKET.md) |
 | DJ-06 | Identity and authentication acceptance gate | DJ-06A, DJ-06B, DJ-06C, DJ-06D, DJ-06E, DJ-06F, DJ-06G, DJ-06H | NOT_STARTED | — |
 | DJ-07 | Podcast, season and episode domain | DJ-06 | NOT_STARTED | — |
 | DJ-08 | Football taxonomy and sports metadata | DJ-07 | NOT_STARTED | — |
@@ -98,6 +98,8 @@ DJ-06G reached READY_FOR_REVIEW on 6 December. All 17 staff qualification tests 
 
 On 6 December the reviewer approved all completed concerns, including DJ-05 and DJ-06G. DJ-06H was the only newly eligible concern and started at clean commit `3f1700123d19994a6bd8a346deed445ce7d41e89`. All five prerequisites have human approval.
 
+DJ-06H reached READY_FOR_REVIEW on 6 December. All 199 tests and all three hosted workflows passed. Suspension denied protected access at all three reference clients in 0.931 seconds on the clean checkout. A deletion under a contact hold closed only after the hold was released and each owner supplied its receipt. The fixture-only Clerk rehearsal mapped one of six identities, quarantined five and found one orphan membership. Human approval of DJ-06H makes DJ-06, the identity acceptance gate, the sole eligible concern. [Reviewer steps, results and rollback](docs/dj-06h/REVIEW_PACKET.md)
+
 ## Approval and publication
 
 - 2026-11-26 · DJ-00 · Human reviewer, in this chat: “i have done the review. lets move on.” Recorded as approval of the submitted baseline for the next concern. Historical master checksum provenance remains as documented.
@@ -118,6 +120,8 @@ On 6 December the reviewer approved all completed concerns, including DJ-05 and 
 - On 1 December the reviewer directed DJ-06A to start and requested a list of completed and pending tasks in every subsequent handoff. DJ-06A starts at `4ad8ddb25d268a7d1c2a85b264753f56ae621d50` with independently approved prerequisites.
 
 ## Evidence
+
+- DJ-06H · [Review packet and reproduction steps](docs/dj-06h/REVIEW_PACKET.md) · [Lifecycle, erasure and rollback](docs/dj-06h/LIFECYCLE.md) · [Legacy reconciliation](docs/dj-06h/LEGACY_RECONCILIATION.md) · [Hosted lifecycle checks](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47685621255)
 
 - DJ-06G · [Review packet and reviewer steps](docs/dj-06g/REVIEW_PACKET.md) · [Staff contract and emergency procedure](contracts/staff/v1/README.md) · [Hosted staff, SSO and recovery](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47612247636) · [Hosted issuer checks](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47612247632) · [Hosted application and runtime](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47612247653)
 
