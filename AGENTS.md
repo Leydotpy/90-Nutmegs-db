@@ -5,6 +5,8 @@ This is a new implementation, not a refactor of the legacy Django application. P
 
 Precedence: current human instructions; this file and approved architecture/ADRs; active DJ concern; original master product/security/data requirements (except superseded implementation and refactor mechanics); existing legacy code as evidence only. Where the new and old specs conflict materially, record and block for review. Never weaken access, privacy, data integrity or production security to resolve a conflict.
 
+For pending DJ concerns, read the reviewed ecosystem amendment alongside the original brief. Use its ownership rules, the approved DJ-04/05 contracts and the local identity ADRs. Treat EC-ADR-10 through EC-ADR-19 as proposals pending ratification. A missing Rust service affects the gate that requires real service evidence. The tracker supplies the prerequisites for independent Django work. [Greenfield ecosystem amendment](docs/ecosystem-amendments/2026-12-06/README.md)
+
 ## Start protocol
 1. Read this file, `ORCHESTRATOR.md`, `IMPLEMENTATION_TRACKER.md`, `docs/ARCHITECTURE.md`, active `agents/DJ-*.md`, and only the historical sections mapped for that concern in `docs/TRACEABILITY.md` unless DJ-00 requires broader inspection.
 2. Verify current branch, worktree, pinned references, user changes and prerequisites. Never run on main or an approved historical checkpoint. The suggested branch is `rewrite/django-greenfield`; require human direction if it already contains work or if divergence cannot be resolved safely.

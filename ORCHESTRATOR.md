@@ -12,6 +12,10 @@ Allowed states: READY, NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, APPR
 ## Parallelism
 Default sequential. Explicitly authorised parallel work requires separate branches/worktrees, non-overlapping owners, stable approved contracts and one integration reviewer. Never run parallel migrations against shared DB. Resolve dependency conflicts before merging. Each concern keeps its own approval. DJ-22 is a gate, not permission to implement all subconcerns at once.
 
+## Ecosystem amendments
+
+At concern intake, read the amendment in the pending DJ brief and verify its dependencies against the current tracker. GF-A references attach to existing work. G0–G8 name evidence supplied by the relevant owners. Use an approved local port for contract-scoped work and reserve real service evidence for the applicable integration or release gate. Record a missing guarantee, the affected capability and its owner. A proposed contract extension requires separate owner and human review with compatibility and rollback evidence. Keep prior approvals and original evidence at their recorded commits. [Concern mapping and gate rules](docs/ecosystem-amendments/2026-12-06/README.md)
+
 ## Blockers
 Record missing dependency/provider/version, impact, evidence and next action. Continue an independent eligible concern only when authorised. Fakes can satisfy development tests, not live integration gates. DJ-24 requires real services; DJ-26 requires release approval and all mandatory gates. Do not create placeholder implementations that silently succeed.
 

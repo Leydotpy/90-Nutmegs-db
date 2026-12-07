@@ -7,6 +7,10 @@
 ## Objective and implementation scope
 Define canonical countries/regions, competitions, seasons, clubs/teams, players, fixtures/matches and content links; distinguish sports season from podcast season. Stable external provider IDs, provenance and aliases; idempotent imports and conflict resolution; manage editorial relationships and corrections. Model timezone-aware kickoff and status changes without building a sports-data provider from scratch. Expose football browsing and filtering; defer graph enrichment to DJ-22C.
 
+## Ecosystem scope
+
+Retain the provider, stable source event ID, source time and correction history for football facts that a broadcast may later display. Exercise duplicate or corrected observations against the same fixture. Product metadata can be verified independently of programme clocks and media services. [Ecosystem amendment](../docs/ecosystem-amendments/2026-12-06/README.md) · [GF-A2](../docs/ecosystem-amendments/2026-12-06/source/packs/greenfield/tasks/GF-A2.md)
+
 ## Non-goals and boundaries
 Work only on this concern. Do not continue the historical implementation, copy legacy migrations/apps, implement other DJ concerns early, or silently alter approved contracts. Do not build external processing services in this repository. For dependencies not yet implemented, record an explicit port or blocker only as authorised by this concern; no production fake. No live production changes. DJ-00/01 are evidence and design, not domain implementation. Any material change to accepted scope needs a reviewable ADR.
 

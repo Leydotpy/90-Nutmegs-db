@@ -7,6 +7,10 @@
 ## Objective and implementation scope
 Create canonical progress keyed by listener/episode and active playback sessions with device IDs, sequence/version and positions; bound duration and clamp/reject impossible inputs. Implement guest/auth progress and merge rules; continue listening and completion; playback speed, chapters/sleep timer preferences only when backend ownership necessary. Define multi-device conflict policy and seek vs stale update semantics, playback access on session creation/refresh and device revocation. Distinguish authoritative state from analytics.
 
+## Ecosystem scope
+
+Track listener and device progress in the product domain. Where a programme descriptor supplies a time mapping, bind progress to its revision or epoch and exercise seek, reconnect and discontinuity. Preserve on-demand progress independently. EC-ADR-11 and EC-ADR-18 still need review before claiming cross-service timing guarantees. [Ecosystem amendment](../docs/ecosystem-amendments/2026-12-06/README.md) · [GF-A4](../docs/ecosystem-amendments/2026-12-06/source/packs/greenfield/tasks/GF-A4.md)
+
 ## Non-goals and boundaries
 Work only on this concern. Do not continue the historical implementation, copy legacy migrations/apps, implement other DJ concerns early, or silently alter approved contracts. Do not build external processing services in this repository. For dependencies not yet implemented, record an explicit port or blocker only as authorised by this concern; no production fake. No live production changes. DJ-00/01 are evidence and design, not domain implementation. Any material change to accepted scope needs a reviewable ADR.
 

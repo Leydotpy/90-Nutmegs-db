@@ -7,6 +7,10 @@
 ## Objective and implementation scope
 Implement download intent and manifest authorisation, expiry/revocation, device registration and limits, rule-based smart downloads, low bandwidth variant preferences and cross-device continuity. Keep client-only sleep timer/UI behavior out of server unless cross-device state needed. No bespoke DRM or guaranteed revocation of bytes already downloaded; document actual protection limitations. External packaging/encoding via DJ-10 ports.
 
+## Ecosystem scope
+
+Use authorized, expiring programme descriptors and explicitly advertised delivery capabilities. Test unavailable live or DVR variants alongside offline rights, device expiry and an on-demand fallback where policy allows it. Claims about LL-HLS or DVR need evidence from the actual delivery adapter and player. [Ecosystem amendment](../docs/ecosystem-amendments/2026-12-06/README.md) · [GF-A4](../docs/ecosystem-amendments/2026-12-06/source/packs/greenfield/tasks/GF-A4.md)
+
 ## Non-goals and boundaries
 Work only on this concern. Do not continue the historical implementation, copy legacy migrations/apps, implement other DJ concerns early, or silently alter approved contracts. Do not build external processing services in this repository. For dependencies not yet implemented, record an explicit port or blocker only as authorised by this concern; no production fake. No live production changes. DJ-00/01 are evidence and design, not domain implementation. Any material change to accepted scope needs a reviewable ADR.
 

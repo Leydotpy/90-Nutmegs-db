@@ -10,6 +10,10 @@ Run full release acceptance including frontend consumer contracts, PostgreSQL an
 
 Require all identity release gates, explicit migration/recovery communication and staff reprovisioning, tested rollback and verified token/session invalidation before approved cutover. No Clerk runtime fallback or dual issuer; any temporary isolated migration verifier must be retired on approved schedule.
 
+## Ecosystem scope
+
+For G8, reconcile DJ-23 migration evidence, DJ-24 real integration and DJ-25 security, capacity and restore evidence against each required capability, including the applicable G6/G7 profile. Keep unqualified capabilities disabled. Rehearse flag rollback and reconciliation without dual execution. Human cutover and irreversible legacy retirement remain separate decisions. [Ecosystem amendment](../docs/ecosystem-amendments/2026-12-06/README.md) · [GF-A6](../docs/ecosystem-amendments/2026-12-06/source/packs/greenfield/tasks/GF-A6.md)
+
 ## Non-goals and boundaries
 Work only on this concern. Do not continue the historical implementation, copy legacy migrations/apps, implement other DJ concerns early, or silently alter approved contracts. Do not build external processing services in this repository. For dependencies not yet implemented, record an explicit port or blocker only as authorised by this concern; no production fake. No live production changes. DJ-00/01 are evidence and design, not domain implementation. Any material change to accepted scope needs a reviewable ADR.
 

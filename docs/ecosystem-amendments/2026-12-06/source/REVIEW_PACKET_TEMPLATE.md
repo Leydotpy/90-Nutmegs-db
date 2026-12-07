@@ -1,0 +1,12 @@
+# Review packet
+- Project / task ID / local tracker link / exact base and candidate commit / branch / state:
+- Human-authorised scope and mapped source IDs:
+- Decisions (adopted / pending / conflict), external owners and dependency evidence:
+- Changed files and why; untouched user work and preserved approvals:
+- Acceptance criteria -> evidence (commands, exit codes, logs, environment, fixture versus real provider):
+- Contract compatibility, generated clients, migration/rollback, tenant/auth/security/data/privacy:
+- Failure injection, performance measurements and limitations:
+- Outstanding blockers (only affected scope) and next safe action:
+- Rollback and deployment flags; no production claim on fakes:
+- Completed and pending tasks from authoritative tracker; next eligible task:
+- READY_FOR_REVIEW or BLOCKED; human approval required.

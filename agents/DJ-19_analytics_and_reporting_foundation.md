@@ -7,6 +7,10 @@
 ## Objective and implementation scope
 Define versioned analytics event taxonomy and consent/retention, append-only ingestion with dedupe and event-time rules; distinguish canonical playback state from metrics. Add creator-scoped aggregates and dashboard read models with bounded queries; heavy aggregation external if warranted. Enforce deletion/anonymisation, bot/duplicate controls, privacy thresholds and no sensitive data in events. Expose operational metrics separately from product analytics.
 
+## Ecosystem scope
+
+Keep consented playback, sponsor and commercial reporting in the product analytics domain. Verify deduplication, tenant scope and late-event correction. Operational frame timing and encoder metrics belong to the media owners. A cue command alone is insufficient evidence that a viewer saw an advert. [Ecosystem amendment](../docs/ecosystem-amendments/2026-12-06/README.md) · [GF-A4](../docs/ecosystem-amendments/2026-12-06/source/packs/greenfield/tasks/GF-A4.md)
+
 ## Non-goals and boundaries
 Work only on this concern. Do not continue the historical implementation, copy legacy migrations/apps, implement other DJ concerns early, or silently alter approved contracts. Do not build external processing services in this repository. For dependencies not yet implemented, record an explicit port or blocker only as authorised by this concern; no production fake. No live production changes. DJ-00/01 are evidence and design, not domain implementation. Any material change to accepted scope needs a reviewable ADR.
 

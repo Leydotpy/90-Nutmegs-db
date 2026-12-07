@@ -7,6 +7,10 @@
 ## Objective and implementation scope
 Design canonical Podcast/Season/Episode and editorial taxonomy; use explicit ownership, slug/public identifiers, publication/visibility lifecycle and scheduling. Enforce season belongs to podcast and prevent invalid or cross-owner transitions. Support draft, scheduled, published, archived and explicit premium/public release rules; entitlement access delegated to DJ-12. Establish versioned serializers, selectors, service commands and query plans. Record legacy field/ID mappings, not legacy migration dependencies.
 
+## Ecosystem scope
+
+Content owns the Episode draft, publication decision and rights checks. A future verified recording may supply a draft through DJ-21. Keep Podcast, Season and Episode creation and scheduling usable independently of live production. [Ecosystem amendment](../docs/ecosystem-amendments/2026-12-06/README.md) · [GF-A4](../docs/ecosystem-amendments/2026-12-06/source/packs/greenfield/tasks/GF-A4.md)
+
 ## Non-goals and boundaries
 Work only on this concern. Do not continue the historical implementation, copy legacy migrations/apps, implement other DJ concerns early, or silently alter approved contracts. Do not build external processing services in this repository. For dependencies not yet implemented, record an explicit port or blocker only as authorised by this concern; no production fake. No live production changes. DJ-00/01 are evidence and design, not domain implementation. Any material change to accepted scope needs a reviewable ADR.
 

@@ -7,6 +7,10 @@
 ## Objective and implementation scope
 Implement creator retention/drop-off/replay/conversion read models, privacy-safe listener recaps and achievements, export permissions, cohort thresholds and versioned metric definitions. Avoid tracking data beyond consent; request external batch computations where appropriate. Produce deterministic reports from fixture data and document late-event correction.
 
+## Ecosystem scope
+
+Use the product reporting owner's consented, deduplicated sponsor and commercial evidence for applicable creator reports. Keep authorization, cohort thresholds and late corrections reproducible across tenants. Separate an observed viewer impression from a scheduled cue. [Ecosystem amendment](../docs/ecosystem-amendments/2026-12-06/README.md) · [GF-A4](../docs/ecosystem-amendments/2026-12-06/source/packs/greenfield/tasks/GF-A4.md)
+
 ## Non-goals and boundaries
 Work only on this concern. Do not continue the historical implementation, copy legacy migrations/apps, implement other DJ concerns early, or silently alter approved contracts. Do not build external processing services in this repository. For dependencies not yet implemented, record an explicit port or blocker only as authorised by this concern; no production fake. No live production changes. DJ-00/01 are evidence and design, not domain implementation. Any material change to accepted scope needs a reviewable ADR.
 

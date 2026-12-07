@@ -7,6 +7,10 @@
 ## Objective and implementation scope
 Review all advanced subconcerns and their traceability, verify unified access policy, data ownership, API compatibility, safety and frontend integration. Identify any unimplemented master requirement, classify with owner and explicit acceptance plan; do not claim production readiness for mocked services. Check that foundational production constraints were respected before enabling features.
 
+## Ecosystem scope
+
+Check the original six subconcerns and DJ-20 against their existing criteria. Identify which advanced media capabilities still need G7 evidence on the selected release profile and name the external owners. The existing dependency list governs this gate. [Ecosystem amendment](../docs/ecosystem-amendments/2026-12-06/README.md)
+
 ## Non-goals and boundaries
 Work only on this concern. Do not continue the historical implementation, copy legacy migrations/apps, implement other DJ concerns early, or silently alter approved contracts. Do not build external processing services in this repository. For dependencies not yet implemented, record an explicit port or blocker only as authorised by this concern; no production fake. No live production changes. DJ-00/01 are evidence and design, not domain implementation. Any material change to accepted scope needs a reviewable ADR.
 

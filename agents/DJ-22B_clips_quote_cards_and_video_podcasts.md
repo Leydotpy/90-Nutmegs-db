@@ -7,6 +7,10 @@
 ## Objective and implementation scope
 Build clip definitions with source asset/version and validated start/end, quote card metadata linked to transcript provenance, share policy and takedown. Model audio/video variants, track alignment and fallback; request external rendering/transcoding using job contract. Enforce source access at creation and consumption, rights and duration/quota; regenerate only when approved source changes.
 
+## Ecosystem scope
+
+Bind each external clip or quote-card job to licensed source material, immutable inputs, an approved profile and an authorized output. Reject stale results after takedown. A failed optional derivative preserves the verified master. Watch-along participation alone conveys no sporting-footage rights. [Ecosystem amendment](../docs/ecosystem-amendments/2026-12-06/README.md) · [GF-A3](../docs/ecosystem-amendments/2026-12-06/source/packs/greenfield/tasks/GF-A3.md)
+
 ## Non-goals and boundaries
 Work only on this concern. Do not continue the historical implementation, copy legacy migrations/apps, implement other DJ concerns early, or silently alter approved contracts. Do not build external processing services in this repository. For dependencies not yet implemented, record an explicit port or blocker only as authorised by this concern; no production fake. No live production changes. DJ-00/01 are evidence and design, not domain implementation. Any material change to accepted scope needs a reviewable ADR.
 

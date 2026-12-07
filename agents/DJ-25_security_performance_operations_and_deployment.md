@@ -10,6 +10,10 @@ Build deployable containers, IaC plan, CI/CD promotion/rollback, secret rotation
 
 Qualify identity security/operations: dependency advisories, credential attacks and distributed rate limits, signing-key rotation/emergency revocation, session/logout propagation, staff assurance, auth availability/restore, secure email and incident runbooks. Test allauth deployed settings rather than trusting defaults.
 
+## Ecosystem scope
+
+For each required release profile, measure latency distributions, A/V drift, queue and resource limits, encoder restarts and actual viewer reloads under stated conditions. Exercise stale-generation fencing, renderer or source loss, broker redelivery, storage outage and restore. Record limitations and measured targets with their owners. Keep the original identity, privacy, cost and recovery drills. [Ecosystem amendment](../docs/ecosystem-amendments/2026-12-06/README.md) · [GF-A6](../docs/ecosystem-amendments/2026-12-06/source/packs/greenfield/tasks/GF-A6.md)
+
 ## Non-goals and boundaries
 Work only on this concern. Do not continue the historical implementation, copy legacy migrations/apps, implement other DJ concerns early, or silently alter approved contracts. Do not build external processing services in this repository. For dependencies not yet implemented, record an explicit port or blocker only as authorised by this concern; no production fake. No live production changes. DJ-00/01 are evidence and design, not domain implementation. Any material change to accepted scope needs a reviewable ADR.
 

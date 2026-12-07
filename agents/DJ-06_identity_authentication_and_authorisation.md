@@ -7,6 +7,10 @@
 ## Objective and implementation scope
 This is a gate, not an instruction to implement all subconcerns. Verify DJ-06A–H collectively satisfy `docs/IDENTITY_ARCHITECTURE.md` and `contracts/IDENTITY_CLIENT_CONTRACT.md`: canonical Django identity, allauth accounts/social/MFA/sessions, qualified single OIDC issuer, separate BFF clients, local permissions, staff assurance, lifecycle and legacy mapping. Trace all old SF-05 requirements, distinguishing superseded Clerk implementation from retained behavior. Verify bootstrap migration graph, approved ADRs, version lock, credential-free repo, auth boundaries, API resource/audience and client binding, tested logout/revocation and role enforcement. Run full local integrated three-client PostgreSQL suite; external social/email provider sandbox evidence is separately required in DJ-24, and production cutover in DJ-26. No real production readiness claim here.
 
+## Ecosystem scope
+
+After an explicit instruction to resume, use the approved Django Auth and allauth flows and the isolated Django OAuth Toolkit 3.4.1 issuer. Run the existing three-client, staff, MFA, revocation, rollback and legacy-fixture checks. ADRs 0008 and 0009 control issuer qualification and recovery. Media grants, a standalone identity service and Rust infrastructure are outside this gate. [Ecosystem amendment](../docs/ecosystem-amendments/2026-12-06/README.md) · [GF-A1](../docs/ecosystem-amendments/2026-12-06/source/packs/greenfield/tasks/GF-A1.md)
+
 ## Non-goals and boundaries
 Use maintained framework/library implementations, not custom credential hashing, OAuth protocol or WebAuthn. No other concerns early; no legacy runtime imports, production credentials, deployment or changes to other repositories. If a required library behavior is absent, document a blocker and ADR rather than bypass security. Distinguish local harness/fakes from actual provider tests.
 

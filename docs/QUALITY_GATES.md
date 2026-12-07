@@ -10,6 +10,10 @@ Every concern: relevant unit + domain + API/contract tests; security and data in
 
 Release cannot pass with mandatory external capabilities mocked, unresolved critical security/data risks, missing rollback/restore evidence, unapproved compatibility breaks or unapproved cutover. Document any optional feature deferral with reviewer, impact, replacement behavior and reactivation criteria.
 
+## Ecosystem qualification
+
+Label each result with its boundary and environment. A local typed-port test can establish product behavior when an external service is unavailable. For DJ-24, obtain real provider and worker evidence against pinned builds, including the two-contributor broadcast slice, protected playback, recording and derivative recovery. DJ-25 measures the approved release profile under load and failure and rehearses restore. DJ-26 requires capability-specific evidence, approved migration, rollout and rollback. A proposed G0–G8 coordination checkpoint applies only to the capability that consumes that evidence. Candidate latency and capacity figures require measurement and human acceptance. [Qualification matrix and measurement plan](ecosystem-amendments/2026-12-06/source/GATES.md) · [Applying the gates](ecosystem-amendments/2026-12-06/README.md#applying-the-gates)
+
 ## Native identity mandatory gates
 - DJ-02: AUTH_USER_MODEL configured before any auth migration; clean PostgreSQL migration and swappable references. DJ-03: pinned patched auth dependencies, fail-closed keys/issuer/cookies/hosts, rate limits and email configuration.
 - DJ-06D/06: real installed local OIDC issuer tested for discovery, exact callbacks, mandatory S256, token/client/resource binding, code/refresh replay, bounded expiry, logout/revocation, key rotation, live account/permission checks; ID/social/headless tokens not API credentials. No competing issuer. Three-client SSO and staff MFA/step-up enforced; negative tests against cross-client privilege escalation, account linking takeover and enumeration. Record explicit revocation bounds and verified claims; do not assert unsupported OIDC features.

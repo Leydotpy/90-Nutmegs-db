@@ -6,6 +6,9 @@ On rewrite/django-greenfield (verify branch, preserve all existing work), read t
 ```
 
 ## Subsequent concern
+
+Use the original brief and its scoped ecosystem guidance after the human names the concern to start. For DJ-06, the resume prompt preserves the existing identity acceptance gate and the qualified issuer profile. [Effective amendment](docs/ecosystem-amendments/2026-12-06/README.md) · [DJ-06 resume prompt](docs/ecosystem-amendments/2026-12-06/source/packs/greenfield/START_PROMPT.md)
+
 ```text
 Implement only DJ-XX from this greenfield pack. Verify all listed dependencies are human APPROVED. Read its full brief, governing instructions and mapped original master sections. Preserve approved decisions and user changes. Implement fresh code against agreed contracts, add tests and document migrations, limitations and rollback. Run applicable quality gates. Update tracker and submit review packet; stop at READY_FOR_REVIEW. Do not self-approve or begin another concern.
 ```

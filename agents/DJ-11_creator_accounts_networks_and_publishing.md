@@ -10,6 +10,10 @@ Build creator profiles, organisations/networks, teams and invitations, role/perm
 
 Use DJ-06 identity and creator membership/step-up contracts; domain owns team permissions and cannot grant staff privileges or mint login tokens.
 
+## Ecosystem scope
+
+Creator membership and editorial authority govern who may select and publish an Episode draft. A future producer role or a successful recording supplies neither show stewardship nor publication approval. Exercise tenant and rights denial through the existing editorial workflow. [Ecosystem amendment](../docs/ecosystem-amendments/2026-12-06/README.md) · [GF-A4](../docs/ecosystem-amendments/2026-12-06/source/packs/greenfield/tasks/GF-A4.md)
+
 ## Non-goals and boundaries
 Work only on this concern. Do not continue the historical implementation, copy legacy migrations/apps, implement other DJ concerns early, or silently alter approved contracts. Do not build external processing services in this repository. For dependencies not yet implemented, record an explicit port or blocker only as authorised by this concern; no production fake. No live production changes. DJ-00/01 are evidence and design, not domain implementation. Any material change to accepted scope needs a reviewable ADR.
 

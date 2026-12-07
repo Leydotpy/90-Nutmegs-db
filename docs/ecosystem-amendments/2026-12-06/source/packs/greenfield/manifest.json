@@ -1,0 +1,56 @@
+{
+  "project": "greenfield",
+  "target": "Leydotpy/90-Nutmegs-db @ rewrite/django-greenfield",
+  "mode": "Additive overlay; existing DJ IDs and tracker control",
+  "tasks": [
+    {
+      "id": "GF-A0",
+      "title": "Read-only checkpoint and docs amendment",
+      "trace": "DJ-00\u201305, DJ-06A\u2013H",
+      "prerequisites": "User authorises docs review; G0 local inventory",
+      "state": "PROPOSED"
+    },
+    {
+      "id": "GF-A1",
+      "title": "Identity acceptance: preserve current gate",
+      "trace": "DJ-06 and ADR 0008/0009",
+      "prerequisites": "Existing DJ-06 prerequisites and explicit resume",
+      "state": "PROPOSED"
+    },
+    {
+      "id": "GF-A2",
+      "title": "Additive external contracts and asset ownership",
+      "trace": "DJ-04, DJ-08/09",
+      "prerequisites": "DJ-06/07 approved as required; owner-reviewed contract impact",
+      "state": "PROPOSED"
+    },
+    {
+      "id": "GF-A3",
+      "title": "Processing and media-result application",
+      "trace": "DJ-10, DJ-16, DJ-22B",
+      "prerequisites": "Original prerequisites; local port/fake tests",
+      "state": "PROPOSED"
+    },
+    {
+      "id": "GF-A4",
+      "title": "Product domains and playback policy",
+      "trace": "DJ-07/11\u201320, DJ-22A/C/D/E",
+      "prerequisites": "Original per-concern prerequisites",
+      "state": "PROPOSED"
+    },
+    {
+      "id": "GF-A5",
+      "title": "LivePublication and Media Control integration",
+      "trace": "DJ-21, DJ-22F; T02/T07/T18/T25",
+      "prerequisites": "Original DJ-21 prerequisites; existing approved v1 and reviewed extensions",
+      "state": "PROPOSED"
+    },
+    {
+      "id": "GF-A6",
+      "title": "Real integration and release protection",
+      "trace": "DJ-24/25/26, DJ-23",
+      "prerequisites": "Original dependencies; G1\u2013G8 appropriate gates",
+      "state": "PROPOSED"
+    }
+  ]
+}

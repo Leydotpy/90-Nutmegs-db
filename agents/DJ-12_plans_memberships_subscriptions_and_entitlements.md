@@ -10,6 +10,10 @@ Model plan, price, currency/minor units, subscription state, effective dates, pr
 
 Use live local user and resource policy; distinguish OAuth scopes from paid entitlement; never grant membership from identity token alone.
 
+## Ecosystem scope
+
+Keep protected programme playback, participation and any companion sponsor offer subject to the product's action-specific policy. Evaluate audience, tenant, resource and eligibility before an adapter issues a grant. Cover revoked access and denied participation or sponsor eligibility independently of media availability. [Ecosystem amendment](../docs/ecosystem-amendments/2026-12-06/README.md) · [GF-A4](../docs/ecosystem-amendments/2026-12-06/source/packs/greenfield/tasks/GF-A4.md)
+
 ## Non-goals and boundaries
 Work only on this concern. Do not continue the historical implementation, copy legacy migrations/apps, implement other DJ concerns early, or silently alter approved contracts. Do not build external processing services in this repository. For dependencies not yet implemented, record an explicit port or blocker only as authorised by this concern; no production fake. No live production changes. DJ-00/01 are evidence and design, not domain implementation. Any material change to accepted scope needs a reviewable ADR.
 

@@ -7,6 +7,10 @@
 ## Objective and implementation scope
 Build preference and consent rules, notification inbox/delivery state, dedupe and quiet hours, match/show/player follows, highlight rules and personalised home composition. Use provider adapters for push/email, bounded retries and opt-out; distinguish transactional vs marketing communications; external ranking optional via port.
 
+## Ecosystem scope
+
+Bind highlights and notifications to consent, visibility and the selected audience. Exercise stale or withdrawn cues and avoid exposing spoilers through a delayed stream. Playback-aligned events and an optional real-time match centre remain EC-ADR-18 proposals. [Ecosystem amendment](../docs/ecosystem-amendments/2026-12-06/README.md) · [GF-A4](../docs/ecosystem-amendments/2026-12-06/source/packs/greenfield/tasks/GF-A4.md)
+
 ## Non-goals and boundaries
 Work only on this concern. Do not continue the historical implementation, copy legacy migrations/apps, implement other DJ concerns early, or silently alter approved contracts. Do not build external processing services in this repository. For dependencies not yet implemented, record an explicit port or blocker only as authorised by this concern; no production fake. No live production changes. DJ-00/01 are evidence and design, not domain implementation. Any material change to accepted scope needs a reviewable ADR.
 

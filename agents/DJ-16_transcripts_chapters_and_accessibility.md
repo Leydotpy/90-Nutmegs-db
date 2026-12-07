@@ -7,6 +7,10 @@
 ## Objective and implementation scope
 Own transcript versions, segments, timestamps, language, speaker metadata, chapter ordering, provenance and editorial approval; handle external transcription/AI job references and result validation. Define translation and accessibility state, captions exports, summary versions and human approval before publication. Enforce timestamp bounds against media duration and canonical asset revision; protect premium transcript retrieval. No inference/model SDK in Django. Provide explicit stale-result invalidation and retention/deletion propagation.
 
+## Ecosystem scope
+
+Accept captions, transcript versions and chapter references against the verified source revision, language and time bounds through DJ-10. Test a late ASR result after source deletion and an optional caption failure while the master remains valid. Specialist workers own inference. Editorial approval and access checks govern release. [Ecosystem amendment](../docs/ecosystem-amendments/2026-12-06/README.md) · [GF-A3](../docs/ecosystem-amendments/2026-12-06/source/packs/greenfield/tasks/GF-A3.md)
+
 ## Non-goals and boundaries
 Work only on this concern. Do not continue the historical implementation, copy legacy migrations/apps, implement other DJ concerns early, or silently alter approved contracts. Do not build external processing services in this repository. For dependencies not yet implemented, record an explicit port or blocker only as authorised by this concern; no production fake. No live production changes. DJ-00/01 are evidence and design, not domain implementation. Any material change to accepted scope needs a reviewable ADR.
 

@@ -9,4 +9,6 @@
 - Security/privacy/access controls and operational implications:
 - External integration: fake vs real, version, limitations:
 - Remaining blockers, risks, deferred requirements and next eligible tasks:
+- For an ecosystem boundary, identify the GF-A reference, applicable decision status, evidence owner and qualification gate. Record the pinned builds, local fixtures, real service results and unverified capabilities separately.
+- List completed and pending DJ concerns from the implementation tracker.
 - Human approval reference (reviewer only):

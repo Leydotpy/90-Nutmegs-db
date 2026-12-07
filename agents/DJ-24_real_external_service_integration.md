@@ -5,10 +5,14 @@
 **Initial state:** NOT_STARTED (tracker governs current state).
 
 ## Objective and implementation scope
-Replace fakes with verified versioned adapters to media, transcription, AI, recommendation, live and broker services. Require external owners to supply compatible schemas, deployment identity, auth, quotas and health. Execute sandbox contract and end-to-end tests for submit/cancel/retry/result/reconciliation, storage and live handoff. Validate version negotiation and partial outages, prevent double execution during rollout. Record each service readiness independently; block if required external repos/providers unavailable.
+Qualify the versioned adapters against real media, transcription, AI, recommendation, live and broker services. Require external owners to supply compatible schemas, deployment identity, auth, quotas and health. Execute sandbox contract and end-to-end tests for submit/cancel/retry/result/reconciliation, storage and live handoff. Validate version negotiation and partial outages, prevent double execution during rollout. Record each service readiness independently; block if required external repos/providers unavailable.
 
 
 Qualify actual enabled social providers (Google/Apple initially unless explicitly deferred), transactional email and all three real Next.js BFF integrations in sandbox/staging, including provider outages, recovery, token revocation and cross-app SSO. External frontend repos not modified without approval. Block mandatory unsupported integrations; test local issuer separately from provider credentials.
+
+## Ecosystem scope
+
+Pin the actual builds and test Rust/Python Broka frames, tenant and audience binding, acknowledgement after commit, redelivery, protected HLS and verified R2 recording with an independent derivative. For G6 use two real contributors, preview/on-air separation, a score, lower third, solo/duo change and sponsor cue, with continuous playback and exactly one selected Episode draft. Exercise the real three BFFs, social/email providers and other mandatory service adapters. Record advanced capabilities against their applicable G7 profile. [Ecosystem amendment](../docs/ecosystem-amendments/2026-12-06/README.md) · [GF-A6](../docs/ecosystem-amendments/2026-12-06/source/packs/greenfield/tasks/GF-A6.md)
 
 ## Non-goals and boundaries
 Work only on this concern. Do not continue the historical implementation, copy legacy migrations/apps, implement other DJ concerns early, or silently alter approved contracts. Do not build external processing services in this repository. For dependencies not yet implemented, record an explicit port or blocker only as authorised by this concern; no production fake. No live production changes. DJ-00/01 are evidence and design, not domain implementation. Any material change to accepted scope needs a reviewable ADR.
