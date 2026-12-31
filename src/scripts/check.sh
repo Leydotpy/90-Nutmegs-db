@@ -12,6 +12,10 @@ uv run --locked --group jobs python -m pip check
 uv run --locked --group jobs ruff format --check .
 uv run --locked --group jobs ruff check .
 uv run --locked --group jobs python scripts/contracts.py
+# Check the same immutable comparison base validated by contracts.py in CI.
+if [ -n "${CONTRACT_BASE_REV:-}" ]; then
+    git -C .. diff --check "$CONTRACT_BASE_REV" HEAD
+fi
 uv run --locked --group jobs mypy
 uv run --locked --group jobs python manage.py check --database default
 uv run --locked --group jobs python manage.py makemigrations --check --dry-run

@@ -251,7 +251,7 @@ class ContractChecks(Harness):
         self.assertNotIn("_auth_user_id", self.browser.session)
         elapsed = monotonic() - start
         self.assertLess(elapsed, 60)
-        print(f"Three-client global logout denied next protected use in {elapsed:.3f}s")
+        print(f"Listener denied next protected use after Studio global logout in {elapsed:.3f}s")
 
     def test_guest_reference_verified_binding_repeat_and_conflict(self):
         self.get(self.web, "/auth/session")

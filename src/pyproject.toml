@@ -3,7 +3,7 @@ name = "nutmegs-greenfield"
 version = "0.1.0"
 requires-python = ">=3.14.8,<3.15"
 dependencies = [
-    "Django==5.2.19",
+    "Django==5.2.20",
     "django-allauth[headless,idp-oidc,mfa,socialaccount]==65.23.1",
     "django-cors-headers==4.9.0",
     "cryptography>=45",
@@ -21,7 +21,7 @@ dependencies = [
 [dependency-groups]
 webauthn-test = ["playwright==1.65.3", "wheel==0.48.0"]
 issuer = ["django-oauth-toolkit==3.4.1"]
-jobs = ["celery[redis]==5.7.0", "Django==5.2.19", "redis>=5", "protobuf==7.36.2"]
+jobs = ["celery[redis]==5.7.0", "Django==5.2.20", "redis>=5", "protobuf==7.36.2"]
 dev = [
     "coverage>=7.10",
     "grpcio-tools==1.85.4",

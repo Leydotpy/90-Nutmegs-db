@@ -17,6 +17,36 @@ from tests.test_public_accounts import parallel
 
 
 class LifecycleIssuerChecks(StaffFixture):
+    def test_global_logout_ends_listener_studio_and_privileged_admin_access(self):
+        _, staff = self.managers()
+        self.browser, self.user = staff.browser, staff.user
+        grants = []
+        for rp in (self.web, self.studio, self.admin):
+            self.enter(rp)
+            proof = self.get(rp, "/api/proof")
+            self.assertEqual(proof.status_code, 200)
+            self.assertEqual(proof.json(), {"sub": str(staff.uid)})
+            session = self.stored(rp)
+            grants.append((rp, session.access, session.refresh))
+
+        csrf = self.stored(self.studio).csrf
+        prompt = self.post(self.studio, "/auth/logout/global", csrf)
+        self.assertEqual(prompt.status_code, 303)
+        confirm = self.browser.get(prompt["Location"], secure=True)
+        self.assertEqual(confirm.status_code, 200)
+        start = monotonic()
+        end = self.submit(self.endpoint("end_session_endpoint"), confirm, {"allow": "Logout"})
+        self.assertEqual(end.status_code, 302)
+        self.assertEqual(self.get(self.studio, end["Location"]).json(), {"signed_out": True})
+        self.assertNotIn("_auth_user_id", self.browser.session)
+        for rp, access, refresh in grants:
+            self.assertEqual(self.get(rp, "/api/proof").status_code, 401)
+            self.assertEqual(self.resource(rp, access).status_code, 401)
+            self.assertEqual(self.refresh(rp, refresh).status, 400)
+        elapsed = monotonic() - start
+        self.assertLess(elapsed, 60)
+        print(f"Global logout through access and renewal denial on three BFFs: {elapsed:.3f}s")
+
     def test_suspension_revokes_three_bffs_devices_code_and_refresh_through_reactivation(self):
         _, person = self.managers()
         self.browser, self.user = person.browser, person.user
