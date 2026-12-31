@@ -13,7 +13,7 @@ from django.db import transaction
 from domains.content.commands import Editor as CatalogueEditor
 from domains.content.services import Target, lock_link_target
 
-from .facts import Conflict, Editor, instant, spelling
+from .facts import Conflict, Editor, checked_spelling, instant
 from .imports import NEXT, TYPES, remember, save_change
 from .models import (
     ContentFootballLink,
@@ -132,10 +132,37 @@ def correct(
 
 @_authorized()
 @transaction.atomic
+def resume_source(editor: Editor, edit: Edit, field: str) -> Entity:
+    """End a specific override by accepting the latest retained source fact."""
+    actor = editor()
+    item = _lock(edit)
+    if field not in {"name", "kickoff", "status", "minute", "retracted"} or field not in item.overrides:
+        raise Conflict("no_such_override")
+    source = item.observations.get(revision=item.source_revision)
+    before = getattr(item, field)
+    value = source.facts[field]
+    if field == "kickoff":
+        value = instant(datetime.fromisoformat(value))
+    if field == "status" and value not in NEXT[Status(before)]:
+        raise Conflict("invalid_fixture_transition")
+    setattr(item, field, value)
+    item.overrides.remove(field)
+    remember(item, item.name)
+    return _record(
+        item,
+        actor,
+        edit,
+        "resume",
+        {field: [_value(before), _value(value)], "revision": source.revision},
+    )
+
+
+@_authorized()
+@transaction.atomic
 def add_alias(editor: Editor, edit: Edit, name: str) -> Entity:
     actor = editor()
     item = _lock(edit)
-    if item.aliases.filter(normalized=spelling(name)).exists():
+    if item.aliases.filter(normalized=checked_spelling(name)).exists():
         return item
     remember(item, name)
     return _record(item, actor, edit, "alias", {"spelling": name})

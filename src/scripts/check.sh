@@ -22,6 +22,7 @@ uv run --locked --group jobs python manage.py check --database default
 uv run --locked --group jobs python manage.py makemigrations --check --dry-run
 uv run --locked --group jobs python manage.py migrate --noinput
 uv run --locked --group jobs python manage.py migrate --check
+git -C .. diff --check 594efdc0ca9179450e2d865b655d0222e9b71281 HEAD
 uv run --locked --group jobs python manage.py test tests.test_football --noinput
 [ "$checks_failed" = 0 ] || exit 1
 uv run --locked --group jobs coverage run manage.py test

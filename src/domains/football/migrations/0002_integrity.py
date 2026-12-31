@@ -90,7 +90,11 @@ class Migration(migrations.Migration):
 
             CREATE FUNCTION football_guard_stint() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
+                IF TG_OP = 'DELETE' THEN
+                    RAISE EXCEPTION 'Preserve squad history' USING ERRCODE = '23514';
+                END IF;
                 IF TG_OP = 'UPDATE' AND (
+                    NEW.id <> OLD.id OR
                     (NEW.person_id, NEW.team_id, NEW.role, NEW.starts_at)
                     IS DISTINCT FROM (OLD.person_id, OLD.team_id, OLD.role, OLD.starts_at)
                     OR OLD.ends_at IS NOT NULL
@@ -110,7 +114,7 @@ class Migration(migrations.Migration):
                 END IF;
                 RETURN NEW;
             END $$;
-            CREATE TRIGGER football_stints_guard BEFORE INSERT OR UPDATE ON football_squadmembership
+            CREATE TRIGGER football_stints_guard BEFORE INSERT OR UPDATE OR DELETE ON football_squadmembership
                 FOR EACH ROW EXECUTE FUNCTION football_guard_stint();
 
             CREATE FUNCTION football_immutable() RETURNS trigger LANGUAGE plpgsql AS $$

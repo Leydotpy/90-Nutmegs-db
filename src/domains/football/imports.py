@@ -8,7 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import connection, transaction
 
 from . import facts
-from .facts import Conflict, Provider, Record, Unavailable, instant, snapshot, spelling
+from .facts import Conflict, Provider, Record, Unavailable, checked_spelling, instant, snapshot
 from .models import (
     Alias,
     Competition,
@@ -48,10 +48,8 @@ NEXT = {
 
 
 def remember(entity: Entity, name: str) -> None:
-    if not spelling(name) or len(name) > 180:
-        raise ValidationError("Invalid alias.")
     Alias.objects.get_or_create(
-        entity=entity, normalized=spelling(name), defaults={"spelling": name}
+        entity=entity, normalized=checked_spelling(name), defaults={"spelling": name}
     )
 
 
@@ -108,13 +106,15 @@ def _update(item: Entity, record: Record, stamp: datetime, values: dict) -> bool
 def accept(provider: str, record: Record) -> Entity:
     """Provider is the verified adapter namespace. Source IDs are opaque, including '0'."""
     if (
-        not re.fullmatch("[a-z][a-z0-9-]{0,47}", provider)
+        not isinstance(provider, str)
+        or not re.fullmatch("[a-z][a-z0-9-]{0,47}", provider)
         or not isinstance(record.source_id, str)
         or not record.source_id.strip()
         or record.source_id != record.source_id.strip()
+        or "\x00" in record.source_id
         or len(record.source_id) > 128
         or type(record.revision) is not int
-        or record.revision < 0
+        or not 0 <= record.revision <= 2**63 - 1
     ):
         raise ValidationError("Invalid source key or revision.")
     stamp = instant(record.source_time)

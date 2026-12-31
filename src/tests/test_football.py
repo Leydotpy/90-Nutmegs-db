@@ -15,7 +15,7 @@ from domains.content.commands import EpisodeDraft, Mandate, ShowDraft
 from domains.content.models import Ownership, Show, Visibility
 from domains.content.services import Target, archive, create_platform, release
 from domains.football import facts as f
-from domains.football.editorial import Edit, add_alias, correct, link, transfer
+from domains.football.editorial import Edit, add_alias, correct, link, resume_source, transfer
 from domains.football.imports import accept, pull, resolve
 from domains.football.models import (
     ContentFootballLink,
@@ -121,6 +121,23 @@ class ImportTests(FootballFixture, TestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Entity.objects.filter(pk=event.pk).update(source_id="different", version=2)
 
+    def test_invalid_envelopes_and_naive_source_instants_are_rejected(self):
+        valid = record("0", self.club, 2)
+        for item in [
+            replace(valid, source_id=" "),
+            replace(valid, source_id="x\x00"),
+            replace(valid, revision=True),
+            replace(valid, revision=2**63),
+            replace(valid, source_time=NOW.replace(tzinfo=None)),
+        ]:
+            with self.assertRaises(ValidationError):
+                accept("league", item)
+        with self.assertRaises(ValidationError):
+            accept("other/provider", valid)
+        with self.assertRaises(transaction.TransactionManagementError):
+            pull("league", object())
+        self.assertEqual(self.home.observations.count(), 1)
+
     def test_timezone_and_fixture_progression(self):
         for bad in (
             replace(self.game, kickoff=NOW.replace(tzinfo=None)),
@@ -145,6 +162,20 @@ class DeliveryTests(TransactionTestCase):
         self.assertEqual(len(set(parallel(deliver, deliver))), 1)
         self.assertEqual(Observation.objects.count(), 1)
         self.assertEqual(ProjectionRepair.objects.count(), 1)
+
+    def test_concurrent_corrections_cannot_replace_the_same_revision(self):
+        entity = ingest("1", f.RegionData("West"))
+
+        def change():
+            try:
+                correct(uuid4, ref(entity), name="North")
+            except f.Conflict as exc:
+                return str(exc)
+            return "committed"
+
+        self.assertCountEqual(parallel(change, change), ["committed", "stale_version"])
+        self.assertEqual(entity.corrections.count(), 1)
+        self.assertEqual(ProjectionRepair.objects.count(), 2)
 
     def test_timeout_keeps_last_good_result_and_retry_recovers(self):
         before = ingest("1", f.RegionData("West"))
@@ -194,6 +225,19 @@ class EditorialTests(FootballFixture, TestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             revised.corrections.all().delete()
 
+    def test_resume_only_one_protected_field_from_latest_accepted_observation(self):
+        correct(self.editor, ref(self.fixture), name="Editorial", kickoff=NOW + timedelta(days=2))
+        latest = ingest("1", replace(self.game, name="Provider"), 2)
+        with self.assertRaises(ValidationError):
+            ingest("1", replace(self.game, name="x" * 181), 3)
+        restored = resume_source(self.editor, ref(latest), "kickoff")
+        self.assertEqual((restored.name, restored.kickoff), ("Editorial", NOW))
+        self.assertEqual(restored.corrections.get(action="resume").changes["revision"], 2)
+        with self.assertRaisesRegex(f.Conflict, "no_such_override"):
+            resume_source(self.editor, ref(restored), "provider")
+        now = ingest("1", replace(self.game, kickoff=NOW + timedelta(hours=1)), 3)
+        self.assertEqual((now.name, now.kickoff), ("Editorial", NOW + timedelta(hours=1)))
+
     def test_named_alias_is_idempotent_and_canonical_name_is_protected(self):
         team = add_alias(self.editor, ref(self.home), "TFC")
         same = add_alias(self.editor, ref(team), "  ｔfc ")
@@ -227,6 +271,8 @@ class EditorialTests(FootballFixture, TestCase):
         person = move(person, self.away, 1)
         self.assertEqual(move(person, self.away, 1).version, person.version)
         self.assertEqual(person.stints.filter(ends_at=None).count(), 3)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            person.stints.all().delete()
         self.assertEqual(person.stints.get(team=self.home).ends_at, NOW + timedelta(days=1))
         with self.assertRaisesRegex(f.Conflict, "backdated_transfer"):
             move(person, self.home, 0)
@@ -435,6 +481,21 @@ class LinkTests(FootballFixture, TestCase):
         self.assertFalse(linked(self.home.pk, self.feed, viewer=uuid4()).results)
         with self.assertRaises(PermissionDenied):
             self.set_link(self.away, episode)
+
+    def test_link_cursor_is_bound_to_entity_and_cannot_expand_to_unfiltered_feed(self):
+        home = self.home
+        for slug in ("report", "analysis"):
+            episode = self.publish(self.make(replace(self.draft, slug=slug)))
+            home = self.set_link(home, episode)
+        viewer = uuid4()
+        first = linked(home.pk, self.feed, viewer=viewer, size=1)
+        self.assertIsNotNone(first.next_cursor)
+        options = {"viewer": viewer, "size": 1, "cursor": first.next_cursor}
+        self.assertEqual(len(linked(home.pk, self.feed, **options).results), 1)
+        with self.assertRaisesRegex(content.InvalidPage, "invalid_cursor"):
+            linked(self.away.pk, self.feed, **options)
+        with self.assertRaisesRegex(content.InvalidPage, "invalid_cursor"):
+            content.page(self.feed, **options)
 
     def test_two_independent_authorities_and_typed_foreign_keys(self):
         episode = self.make(self.draft)
