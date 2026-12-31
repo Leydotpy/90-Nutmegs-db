@@ -1,6 +1,6 @@
 # Greenfield Django implementation tracker
 
-Fourteen of 41 concerns have human approval, covering DJ-00 through DJ-05 and DJ-06A through DJ-06H. DJ-06 is IN_PROGRESS. The remaining 26 concerns await their prerequisites.
+Fourteen of 41 concerns have human approval, covering DJ-00 through DJ-05 and DJ-06A through DJ-06H. DJ-06 is READY_FOR_REVIEW. The remaining 26 concerns await their prerequisites.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@ Fourteen of 41 concerns have human approval, covering DJ-00 through DJ-05 and DJ
 | DJ-06F | Multi-application SSO and Next.js BFF contracts | DJ-06C, DJ-06D, DJ-06E | APPROVED | 2026-12-05 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/dd13be556f26b3837e0f55f1541400e34e1eb568) · [three-client CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47538353968) · [review packet](docs/dj-06f/REVIEW_PACKET.md) |
 | DJ-06G | Staff authentication and privileged access controls | DJ-06E, DJ-06F | APPROVED | 2026-12-06 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/4b5f64b730466be8e992cbe16711bbf39a3f5712) · [staff qualification CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47612247636) · [review packet](docs/dj-06g/REVIEW_PACKET.md) |
 | DJ-06H | Account lifecycle, legacy Clerk migration and security audit | DJ-06A, DJ-06C, DJ-06E, DJ-06G, DJ-05 | APPROVED | 2026-12-06 · [human approval](#approval-and-publication) · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/3f27cf49cbc53c2b89b0a46c500bc73b54a9e4d9) · [lifecycle CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47685621255) · [review packet](docs/dj-06h/REVIEW_PACKET.md) |
-| DJ-06 | Identity and authentication acceptance gate | DJ-06A, DJ-06B, DJ-06C, DJ-06D, DJ-06E, DJ-06F, DJ-06G, DJ-06H | IN_PROGRESS | 2026-12-31 · base 85d53a3 |
+| DJ-06 | Identity and authentication acceptance gate | DJ-06A, DJ-06B, DJ-06C, DJ-06D, DJ-06E, DJ-06F, DJ-06G, DJ-06H | READY_FOR_REVIEW | 2026-12-31 · base 85d53a3 · [tested candidate](https://github.com/Leydotpy/90-Nutmegs-db/commit/ffac8db2a3cea19c456ab3e5ddaa7cdfd066ccb7) · [201 tests and reviewer steps](docs/dj-06/REVIEW_PACKET.md) |
 | DJ-07 | Podcast, season and episode domain | DJ-06 | NOT_STARTED | — |
 | DJ-08 | Football taxonomy and sports metadata | DJ-07 | NOT_STARTED | — |
 | DJ-09 | Media asset ownership and storage | DJ-04, DJ-06, DJ-07 | NOT_STARTED | — |
@@ -102,6 +102,8 @@ DJ-06H reached READY_FOR_REVIEW on 6 December. All 199 tests and all three hoste
 
 On 31 December 2026 the reviewer authorized the next eligible task and approved the pending amendment. The published rewrite branch advanced from `78d23be` to the reviewed documentation commit `85d53a37a3251be450534f78f208e1d29a7eaee5`. All eight DJ-06 prerequisites have human approval. DJ-06 alone became active at that revision for integrated identity acceptance under GF-A1. [Approved ecosystem amendment](docs/ecosystem-amendments/2026-12-06/README.md)
 
+DJ-06 reached READY_FOR_REVIEW on 31 December 2026. The 201 tests passed across the application, issuer and MFA workflows. The new tests isolate a bearer subject from an unrelated browser session and verify global logout with active Listener, Studio and privileged Admin grants. All three denied access and renewal within 1.030 seconds of confirmation in the local harness. No issuer or factor activation, deployment or legacy import took place. Human approval of this gate makes DJ-07 the sole eligible concern.
+
 ## Approval and publication
 
 - 2026-11-26 · DJ-00 · Human reviewer, in this chat: “i have done the review. lets move on.” Recorded as approval of the submitted baseline for the next concern. Historical master checksum provenance remains as documented.
@@ -124,6 +126,8 @@ On 31 December 2026 the reviewer authorized the next eligible task and approved 
 - On 1 December the reviewer directed DJ-06A to start and requested a list of completed and pending tasks in every subsequent handoff. DJ-06A starts at `4ad8ddb25d268a7d1c2a85b264753f56ae621d50` with independently approved prerequisites.
 
 ## Evidence
+
+- DJ-06 · [SF-05 crosswalk and reviewer steps](docs/dj-06/REVIEW_PACKET.md) · [Django and runtime images](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53004220371) · [issuer](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53003768120) · [MFA, recovery, SSO, staff and lifecycle](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53003767803)
 
 - DJ-06H · [Review packet and reproduction steps](docs/dj-06h/REVIEW_PACKET.md) · [Lifecycle, erasure and rollback](docs/dj-06h/LIFECYCLE.md) · [Legacy reconciliation](docs/dj-06h/LEGACY_RECONCILIATION.md) · [Hosted lifecycle checks](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47685621255)
 
@@ -149,6 +153,8 @@ On 31 December 2026 the reviewer authorized the next eligible task and approved 
 - [Dependency risks and gates by owner](docs/dj-00/RISKS.md)
 
 ## Risks, blockers and scope decisions for review
+
+DJ-06 resolved seven Django advisories by updating the web and worker Django pins to 5.2.20 and the isolated transport lock to 6.1.4. The following DJ-05 versions describe its original qualification. The identity issuer, recovery provider and staff profile still require separate activation decisions. DJ-23 owns real migration rehearsal, DJ-24 the actual providers and BFFs, DJ-25 operational evidence and DJ-26 cutover.
 
 DJ-05 verified the published Broka 0.0.2 Redis Streams engine in an isolated interpreter with Django 6.1.3. The Django 5.2.19 application uses a stream reader that acknowledges after the subscriber commits. DJ-06H owns the identity lifecycle producer. DJ-09/10/21 own storage, processor and live bindings. Managed broker failover and external service integration remain with DJ-24, and production capacity and restore drills with DJ-25. [Transport qualification](docs/dj-05/REVIEW_PACKET.md) · [Pinned upstream evidence](contracts/v1/PROVIDERS.md)
 

@@ -86,6 +86,14 @@ PostgreSQL stores each reviewed appointment with one role, one enrolled factor a
 
 Identity publishes ordered ACTIVE, SUSPENDED, DELETION_PENDING and DELETED transitions through the DJ-05 outbox in the account transaction. Suspension retires grants and indexed Django sessions. Reactivation requires a fresh sign-in. Owner erasure requires recent central reauthentication, removes credential authority immediately, respects contact and profile holds and reaches completion after all required data-owner receipts. The restricted legacy subject crosswalk has an offline synthetic rehearsal. [Operations and downstream contract](dj-06h/LIFECYCLE.md) · [Clerk reconciliation](dj-06h/LEGACY_RECONCILIATION.md)
 
+## Reading the DJ-06 acceptance results
+
+Use the [integrated test matrix and release boundaries](dj-06/REVIEW_PACKET.md) with the [account contract](../contracts/IDENTITY_CLIENT_CONTRACT.md). The [BFF v1 routes](../contracts/bff/v1/README.md) specify `POST /auth/sign-in` for the application. The account host handles the separate credential form. The three reference applications use the same issuer and each keeps a separate local session.
+
+The profiles build on one another. The protocol suite reserves Admin. The SSO suite permits a staff identity session after recent MFA and denies privileged resource access. The [staff profile](../contracts/staff/v1/README.md) adds the reviewed appointment, live permission and exact Admin resource. The lifecycle suite verifies that a confirmed global logout ends access and renewal across all three, including that privileged session.
+
+These results cover the installed issuer and disposable local clients. Enabling the issuer, recovery provider or staff surface in the application requires a separate decision. DJ-24 owns the deployed clients and real provider checks. DJ-25 and DJ-26 retain operational qualification and cutover.
+
 ## Operational responsibilities
 
 Provision mail delivery, verification/recovery abuse limits, shared rate limit cache, monitoring/alerting, credential redaction, privacy retention, incident response, key rotation, backup/restore, availability and security dependency updates. Fail closed if authorization or required assurance cannot be checked. Verify recovery without exposing account existence or bypassing staff MFA. Use library-backed recovery codes and passkey origin binding. No real account secrets in tests or telemetry. Retain only necessary upstream claims and tokens. Review actual provider credentials and data processing before release. For future native clients, add explicit public OIDC clients with PKCE and OS secure storage through a later ADR, not browser client secret reuse.
