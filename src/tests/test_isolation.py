@@ -28,9 +28,15 @@ class IsolationTests(TestCase):
                 "auth",
                 "admin",
                 "sessions",
+                "content",
                 "contenttypes",
             },
         )
+        catalogue = apps.get_app_config("content")
+        self.assertEqual(Path(catalogue.path).resolve(), root / "domains" / "content")
+        for migration in loader.graph.leaf_nodes("content"):
+            ancestors = loader.graph.forwards_plan(migration)
+            self.assertEqual({app for app, _ in ancestors}, {"content"})
         plan = loader.graph.forwards_plan(("admin", "0001_initial"))
         self.assertLess(
             plan.index(("identity", "0001_initial")), plan.index(("admin", "0001_initial"))
