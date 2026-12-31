@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "domains.identity.apps.IdentityConfig",
     "domains.events",
+    "domains.content",
 ]
 MIDDLEWARE = [
     "config.http.RequestContext",

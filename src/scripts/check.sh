@@ -9,7 +9,8 @@ trap 'rm -rf "$evidence"' EXIT
 uv sync --locked --group jobs
 UV_PROJECT_ENVIRONMENT="$PWD/event_transport/.venv" uv sync --project event_transport --locked --no-dev
 uv run --locked --group jobs python -m pip check
-uv run --locked --group jobs ruff format --check .
+uv run --locked --group jobs python manage.py makemigrations content --dry-run --verbosity 3
+uv run --locked --group jobs ruff format --diff .
 uv run --locked --group jobs ruff check .
 uv run --locked --group jobs python scripts/contracts.py
 # Check the same immutable comparison base validated by contracts.py in CI.
