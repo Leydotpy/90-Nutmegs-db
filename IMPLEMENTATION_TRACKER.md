@@ -1,6 +1,6 @@
 # Greenfield Django implementation tracker
 
-Fourteen of 41 concerns have human approval, covering DJ-00 through DJ-05 and DJ-06A through DJ-06H. DJ-06 is READY_FOR_REVIEW. The remaining 26 concerns await their prerequisites.
+Fifteen of 41 concerns have human approval, covering DJ-00 through DJ-06 and DJ-06A through DJ-06H. DJ-07 is IN_PROGRESS. The remaining 25 concerns await their prerequisites.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
@@ -18,8 +18,8 @@ Fourteen of 41 concerns have human approval, covering DJ-00 through DJ-05 and DJ
 | DJ-06F | Multi-application SSO and Next.js BFF contracts | DJ-06C, DJ-06D, DJ-06E | APPROVED | 2026-12-05 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/dd13be556f26b3837e0f55f1541400e34e1eb568) · [three-client CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47538353968) · [review packet](docs/dj-06f/REVIEW_PACKET.md) |
 | DJ-06G | Staff authentication and privileged access controls | DJ-06E, DJ-06F | APPROVED | 2026-12-06 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/4b5f64b730466be8e992cbe16711bbf39a3f5712) · [staff qualification CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47612247636) · [review packet](docs/dj-06g/REVIEW_PACKET.md) |
 | DJ-06H | Account lifecycle, legacy Clerk migration and security audit | DJ-06A, DJ-06C, DJ-06E, DJ-06G, DJ-05 | APPROVED | 2026-12-06 · [human approval](#approval-and-publication) · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/3f27cf49cbc53c2b89b0a46c500bc73b54a9e4d9) · [lifecycle CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47685621255) · [review packet](docs/dj-06h/REVIEW_PACKET.md) |
-| DJ-06 | Identity and authentication acceptance gate | DJ-06A, DJ-06B, DJ-06C, DJ-06D, DJ-06E, DJ-06F, DJ-06G, DJ-06H | READY_FOR_REVIEW | 2026-12-31 · base 85d53a3 · [tested candidate](https://github.com/Leydotpy/90-Nutmegs-db/commit/ffac8db2a3cea19c456ab3e5ddaa7cdfd066ccb7) · [201 tests and reviewer steps](docs/dj-06/REVIEW_PACKET.md) |
-| DJ-07 | Podcast, season and episode domain | DJ-06 | NOT_STARTED | — |
+| DJ-06 | Identity and authentication acceptance gate | DJ-06A, DJ-06B, DJ-06C, DJ-06D, DJ-06E, DJ-06F, DJ-06G, DJ-06H | APPROVED | 2026-12-31 · [human approval](#approval-and-publication) · base 85d53a3 · [tested candidate](https://github.com/Leydotpy/90-Nutmegs-db/commit/ffac8db2a3cea19c456ab3e5ddaa7cdfd066ccb7) · [201 tests and reviewer steps](docs/dj-06/REVIEW_PACKET.md) |
+| DJ-07 | Podcast, season and episode domain | DJ-06 | IN_PROGRESS | 2026-12-31 · base 4125193 |
 | DJ-08 | Football taxonomy and sports metadata | DJ-07 | NOT_STARTED | — |
 | DJ-09 | Media asset ownership and storage | DJ-04, DJ-06, DJ-07 | NOT_STARTED | — |
 | DJ-10 | Media processing orchestration | DJ-05, DJ-09 | NOT_STARTED | — |
@@ -104,7 +104,11 @@ On 31 December 2026 the reviewer authorized the next eligible task and approved 
 
 DJ-06 reached READY_FOR_REVIEW on 31 December 2026. The 201 tests passed across the application, issuer and MFA workflows. The new tests isolate a bearer subject from an unrelated browser session and verify global logout with active Listener, Studio and privileged Admin grants. All three denied access and renewal within 1.030 seconds of confirmation in the local harness. No issuer or factor activation, deployment or legacy import took place. Human approval of this gate makes DJ-07 the sole eligible concern.
 
+On 31 December 2026 the reviewer approved DJ-06. DJ-07 was the sole newly eligible concern and started at `412519312b81c5602203b737a5c4d9a4448e8443`. Content owns podcast, season and episode revisions, rights and release scheduling. GF-A4 leaves live recording, tenant stewardship and entitlement decisions with their respective owners.
+
 ## Approval and publication
+
+- 2026-12-31 · DJ-06 · The reviewer wrote “i approve the just concluded task. can we move on to the next task” after [the published identity gate](https://github.com/Leydotpy/90-Nutmegs-db/commit/412519312b81c5602203b737a5c4d9a4448e8443). Approval covers integrated qualification. Activation and external service gates remain separate.
 
 - 2026-11-26 · DJ-00 · Human reviewer, in this chat: “i have done the review. lets move on.” Recorded as approval of the submitted baseline for the next concern. Historical master checksum provenance remains as documented.
 - 2026-11-27 · DJ-01 · Human reviewer, in this chat: “lets move on to the next task”. Recorded as acceptance of the published design and ADRs 0001–0005 for DJ-02. The decision authorizes project initialization.
