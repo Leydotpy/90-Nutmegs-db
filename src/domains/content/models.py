@@ -47,7 +47,13 @@ class Entry(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        abstract = True
+        constraints = [
+            models.CheckConstraint(
                 condition=Q(version__gt=0, slug__regex="^[a-z0-9]+(-[a-z0-9]+)*$") & ~Q(title=""),
+                name="%(class)s_identity",
+            ),
+            models.CheckConstraint(
                 condition=(
                     Q(
                         status=State.SCHEDULED,
@@ -69,15 +75,27 @@ class Entry(models.Model):
         indexes = [
             models.Index(fields=["status", "scheduled_for", "id"], name="%(class)s_due"),
         ]
+
+
+class Show(Entry):
     ownership = models.CharField(max_length=16, choices=Ownership, default=Ownership.UNASSIGNED)
+    subtitle = models.CharField(max_length=250, blank=True)
+    language = models.CharField(max_length=35)
+    website_url = models.URLField(blank=True)
     explicit_content = models.BooleanField(default=False)
     topic = models.ForeignKey(EditorialTopic, on_delete=models.PROTECT, null=True, blank=True)
 
     class Meta(Entry.Meta):
         permissions = [("publish_catalogue", "Manage platform editorial publications")]
+        constraints = Entry.Meta.constraints + [
+            models.CheckConstraint(
+                condition=Q(ownership=Ownership.PLATFORM)
                 | Q(
                     ownership__in=[Ownership.UNASSIGNED, Ownership.ORGANIZATION], status=State.DRAFT
                 ),
+                name="show_steward",
+            )
+        ]
         indexes = Entry.Meta.indexes + [
             models.Index(fields=["status", "-published_at", "-id"], name="show_feed")
         ]
@@ -120,9 +138,15 @@ class Episode(Entry):
     public_available_at = models.DateTimeField(null=True, blank=True)
 
     class Meta(Entry.Meta):
+        constraints = Entry.Meta.constraints + [
+            models.CheckConstraint(
+                condition=Q(episode_type__in=EpisodeType.values)
                 & (
                     Q(preview_ms=0) | Q(duration_ms__isnull=False, preview_ms__lte=F("duration_ms"))
                 ),
+                name="episode_preview",
+            ),
+            models.CheckConstraint(
                 condition=(
                     Q(visibility=Visibility.PUBLIC)
                     & (Q(status=State.DRAFT) | Q(public_available_at__isnull=False))
@@ -131,11 +155,17 @@ class Episode(Entry):
                         | Q(public_available_at__isnull=True)
                         | Q(premium_available_at__lt=F("public_available_at"))
                     )
+                )
+                | (
+                    Q(
                         visibility__in=[
                             Visibility.MEMBERS,
                             Visibility.PLAN,
                             Visibility.ENTITLEMENT,
                         ],
+                        public_available_at__isnull=True,
+                    )
+                    & (Q(status=State.DRAFT) | Q(premium_available_at__isnull=False))
                 ),
                 name="episode_windows",
             ),

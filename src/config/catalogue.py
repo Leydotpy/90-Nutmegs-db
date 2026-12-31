@@ -25,7 +25,11 @@ def _current(user_id: UUID, appointment_id: UUID) -> Mandate:
     owner = User.objects.select_for_update().filter(pk=user_id, is_active=True).first()
     if not owner or verified_owner(owner.email) != owner:
         raise PermissionDenied
-    current = StaffAppointment.objects.select_for_update().filter(pk=appointment_id).first()
+    current = (
+        StaffAppointment.objects.select_for_update()
+        .filter(pk=appointment_id, user_id=owner.pk)
+        .first()
+    )
     if (
         not current
         or current != appointment(owner.pk)
