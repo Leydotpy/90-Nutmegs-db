@@ -136,7 +136,10 @@ def resume_source(editor: Editor, edit: Edit, field: str) -> Entity:
     """End a specific override by accepting the latest retained source fact."""
     actor = editor()
     item = _lock(edit)
-    if field not in {"name", "kickoff", "status", "minute", "retracted"} or field not in item.overrides:
+    if (
+        field not in {"name", "kickoff", "status", "minute", "retracted"}
+        or field not in item.overrides
+    ):
         raise Conflict("no_such_override")
     source = item.observations.get(revision=item.source_revision)
     before = getattr(item, field)
