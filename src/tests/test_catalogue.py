@@ -173,6 +173,16 @@ class CatalogueTests(CatalogueFixture, TestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Show.objects.filter(pk=other.pk).delete()
 
+    def test_season_slugs_and_positive_ordinals_are_scoped_to_the_show(self):
+        other = self.make(ShowDraft("other", "Other", "en"))
+        first = SeasonDraft(self.show.pk, "spring", "Spring", 1, number=1)
+        self.make(first)
+        self.make(replace(first, show_id=other.pk))
+        with self.assertRaises(ValidationError):
+            self.make(replace(first, position=2, number=2))
+        with self.assertRaises(ValidationError):
+            self.make(replace(first, slug="fall", position=0, number=2))
+
     def test_season_visibility_archive_and_explicit_restore(self):
         show = self.publish(self.show)
         season = self.make(SeasonDraft(show.pk, "first", "First", 1, number=1))

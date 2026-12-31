@@ -16,7 +16,7 @@ def run() -> tuple[int, int]:
         try:
             if release_due(target, recheck_publication):
                 published += 1
-        except (Conflict, PermissionDenied):
+        except Conflict, PermissionDenied:
             # Retain the schedule for authorized cancellation and a new editorial decision.
             held += 1
     return published, held

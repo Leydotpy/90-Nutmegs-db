@@ -102,6 +102,7 @@ class Show(Entry):
 
 
 class Season(Entry):
+    slug = models.SlugField(max_length=128)
     show = models.ForeignKey(Show, on_delete=models.PROTECT)
     number = models.PositiveIntegerField(null=True, blank=True)
     position = models.PositiveIntegerField()
@@ -111,6 +112,11 @@ class Season(Entry):
             models.UniqueConstraint(fields=["show", "id"], name="season_show_id"),
             models.UniqueConstraint(fields=["show", "number"], name="season_number"),
             models.UniqueConstraint(fields=["show", "position"], name="season_position"),
+            models.UniqueConstraint(fields=["show", "slug"], name="season_slug"),
+            models.CheckConstraint(
+                condition=Q(position__gt=0) & (Q(number__isnull=True) | Q(number__gt=0)),
+                name="season_ordinals",
+            ),
         ]
         indexes = Entry.Meta.indexes + [
             models.Index(fields=["show", "status", "-published_at", "-id"], name="season_feed")
