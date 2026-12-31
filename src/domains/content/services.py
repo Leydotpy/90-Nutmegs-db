@@ -81,6 +81,19 @@ def _load(show: Show, target: Target) -> Item:
     raise PermissionDenied
 
 
+@authorize()
+def lock_link_target(target: Target, editor: Editor) -> UUID:
+    """Validate a football link inside its writer's transaction, including the parent."""
+    show = _show(target.show_id)
+    grant = editor()
+    item = _load(show, target)
+    if isinstance(item, Season) or State.ARCHIVED in (show.status, item.status):
+        raise PermissionDenied
+    if item.version != target.version:
+        raise Conflict("stale_version")
+    return grant.actor_id
+
+
 def _record(
     item: Item,
     editor: Mandate,

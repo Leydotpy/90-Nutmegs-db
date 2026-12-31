@@ -1,11 +1,13 @@
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
+from uuid import uuid4
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase, TransactionTestCase
 
 from domains.football import facts as f
+from domains.football.editorial import Edit, add_alias, correct, transfer
 from domains.football.imports import accept, pull, resolve
 from domains.football.models import (
     Entity,
@@ -15,7 +17,9 @@ from domains.football.models import (
     MatchEvent,
     Observation,
     ProjectionRepair,
+    Role,
     Side,
+    SquadMembership,
     Status,
 )
 from tests.test_public_accounts import parallel
@@ -62,7 +66,9 @@ class ImportTests(FootballFixture, TestCase):
         renamed = ingest("0", replace(self.club, name="Town"), 3)
         self.assertEqual(renamed.pk, self.home.pk)
         self.assertEqual(ingest("0", self.club).name, "Town")
-        self.assertCountEqual(renamed.aliases.values_list("normalized", flat=True), ["tigers", "town"])
+        self.assertCountEqual(
+            renamed.aliases.values_list("normalized", flat=True), ["tigers", "town"]
+        )
         with self.assertRaisesRegex(f.Conflict, "stale_observation"):
             ingest("0", self.club, 2)
         with self.assertRaisesRegex(f.Conflict, "team_type_conflict"):
@@ -106,7 +112,10 @@ class ImportTests(FootballFixture, TestCase):
             Entity.objects.filter(pk=event.pk).update(source_id="different", version=2)
 
     def test_timezone_and_fixture_progression(self):
-        for bad in (replace(self.game, kickoff=NOW.replace(tzinfo=None)), replace(self.game, name=" ")):
+        for bad in (
+            replace(self.game, kickoff=NOW.replace(tzinfo=None)),
+            replace(self.game, name=" "),
+        ):
             with self.assertRaises(ValidationError):
                 ingest("1", bad, 2)
         for state, revision in [(Status.POSTPONED, 2), (Status.LIVE, 3), (Status.FINISHED, 4)]:
@@ -147,3 +156,77 @@ class DeliveryTests(TransactionTestCase):
         source.failed = False
         self.assertEqual(pull("league", source).pk, before.pk)
         self.assertEqual(Entity.objects.get().name, "North")
+
+
+def ref(entity):
+    return Edit(entity.pk, entity.version, uuid4())
+
+
+class EditorialTests(FootballFixture, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.actor = uuid4()
+
+    def editor(self):
+        return self.actor
+
+    def test_corrections_preserve_history_and_override_only_selected_fields(self):
+        edit = ref(self.fixture)
+        revised = correct(self.editor, edit, kickoff=NOW + timedelta(days=1))
+        audit = revised.corrections.get()
+        self.assertEqual((audit.actor_id, audit.ticket), (self.actor, edit.ticket))
+        with self.assertRaisesRegex(f.Conflict, "stale_version"):
+            correct(self.editor, edit, name="Other")
+        refreshed = ingest("1", replace(self.game, status=Status.POSTPONED), 2)
+        self.assertEqual(refreshed.status, Status.POSTPONED)
+        self.assertEqual(refreshed.kickoff, NOW + timedelta(days=1))
+        self.assertEqual(refreshed.observations.get(revision=2).facts["kickoff"], NOW.isoformat())
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            revised.corrections.all().delete()
+
+    def test_named_alias_is_idempotent_and_canonical_name_is_protected(self):
+        team = add_alias(self.editor, ref(self.home), "TFC")
+        same = add_alias(self.editor, ref(team), "  ｔfc ")
+        self.assertEqual(same.version, team.version)
+        team = correct(self.editor, ref(team), name="Town")
+        refreshed = ingest("0", replace(self.club, name="Unreviewed"), 3)
+        self.assertEqual(refreshed.name, team.name)
+        self.assertCountEqual(
+            team.aliases.values_list("normalized", flat=True), ["tigers", "tfc", "town"]
+        )
+        with self.assertRaises(ValidationError):
+            correct(self.editor, ref(refreshed), minute=1)
+        with self.assertRaises(ValidationError):
+            correct(self.editor, ref(refreshed), name=" ")
+        self.assertEqual(team.corrections.count(), 2)
+
+    def test_roles_and_national_team_can_coexist_with_a_club_transfer(self):
+        def move(person, team, days, role=Role.PLAYER):
+            return transfer(
+                self.editor, ref(person), team_id=team.pk, starts_at=NOW + timedelta(days=days), role=role
+            )
+
+        national = ingest("4", replace(self.club, side=Side.NATIONAL))
+        person = move(self.player, self.home, 0)
+        person = move(person, national, 0)
+        person = move(person, self.away, 0, Role.COACH)
+        person = move(person, self.away, 1)
+        self.assertEqual(move(person, self.away, 1).version, person.version)
+        self.assertEqual(person.stints.filter(ends_at=None).count(), 3)
+        self.assertEqual(person.stints.get(team=self.home).ends_at, NOW + timedelta(days=1))
+        with self.assertRaisesRegex(f.Conflict, "backdated_transfer"):
+            move(person, self.home, 0)
+        with self.assertRaisesRegex(f.Conflict, "simultaneous_transfer"):
+            move(person, self.home, 1)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            SquadMembership.objects.create(
+                person=person, team=self.third, role=Role.PLAYER, starts_at=NOW
+            )
+
+    def test_deny_unauthorized_edits_and_rollback_audit(self):
+        def denied():
+            raise PermissionDenied
+
+        with self.assertRaises(PermissionDenied):
+            correct(denied, ref(self.home), name="Change")
+        self.assertFalse(self.home.corrections.exists())

@@ -710,3 +710,44 @@ class EditorialAuthorityChecks(StaffFixture):
         self.assertEqual(self.revoke(first, member).status, 204)
         with self.assertRaises(PermissionDenied):
             create_platform(editor, draft, key=uuid4())
+
+
+class FootballAuthorityChecks(StaffFixture):
+    def test_curation_requires_current_proof_and_distinct_direct_grant(self):
+        from oauth2_provider.models import get_application_model
+
+        from config.football import football_editor
+        from domains.football.editorial import Edit, correct
+        from domains.football.facts import Record, RegionData
+        from domains.football.imports import accept
+
+        from .issuer import bearer_proof, live_proof
+
+        first, second = self.managers()
+        member = self.member()
+        self.appoint(first, second, member, StaffRole.OPERATIONS)
+        self.activate(member, "openid staff.read staff.action")
+        app = get_application_model().objects.get(client_id=self.admin.id)
+        token = refresh_record(member.tokens["refresh_token"], app).access_token
+        proof = bearer_proof(token, "staff.action")
+        editor = football_editor(proof, lambda pk: live_proof(pk, "staff.action"))
+        region = accept("wire", Record("1", 1, timezone.now(), RegionData("West")))
+        edit = Edit(region.pk, region.version, uuid4())
+        with self.assertRaises(PermissionDenied):
+            correct(editor, edit, name="Central")
+        permission = Permission.objects.get(
+            content_type__app_label="football", codename="curate_football"
+        )
+        member.user.user_permissions.add(permission)
+        with self.assertRaises(PermissionDenied):
+            correct(football_editor(proof, lambda pk: None), edit, name="Central")
+        result = correct(editor, edit, name="Central")
+        self.assertEqual(result.corrections.get().actor_id, member.uid)
+        edit = Edit(result.pk, result.version, uuid4())
+        member.user.user_permissions.remove(permission)
+        with self.assertRaises(PermissionDenied):
+            correct(editor, edit, name="South")
+        member.user.user_permissions.add(permission)
+        self.assertEqual(self.revoke(first, member).status, 204)
+        with self.assertRaises(PermissionDenied):
+            correct(editor, edit, name="South")
