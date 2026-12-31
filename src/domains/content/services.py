@@ -46,7 +46,7 @@ class Target:
     @classmethod
     def of(cls, item: Item) -> "Target":
         show_id = item.pk if isinstance(item, Show) else item.show_id
-        return cls(show_id, item._meta.model_name, item.pk, item.version)
+        return cls(show_id, type(item).__name__.lower(), item.pk, item.version)
 
 
 def _digest(data: object) -> str:

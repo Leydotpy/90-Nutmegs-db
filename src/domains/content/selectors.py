@@ -73,6 +73,8 @@ def _visible(feed: Feed, at: datetime) -> QuerySet[Item]:
         return Show.objects.filter(
             status=State.PUBLISHED, ownership=Ownership.PLATFORM, published_at__lte=at
         ).select_related("topic")
+    if feed.show_id is None:
+        raise InvalidPage("invalid_filter")
     if feed.kind == "season":
         return Season.objects.filter(
             status=State.PUBLISHED,
