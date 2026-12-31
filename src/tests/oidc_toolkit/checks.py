@@ -19,7 +19,7 @@ from domains.identity.services import set_account_status
 from tests.identity_fixtures import status_operator
 from tests.oidc_rp import peer, private_key
 from tests.social_provider_fixture import ProviderFixture
-from tests.test_public_accounts import delivered_code, mailbox, parallel
+from tests.test_public_accounts import delivered_code, mailbox, parallel, verified
 
 from .fixtures import Fixture, Transaction
 from .models import GrantWindow
@@ -360,6 +360,24 @@ class ProtocolChecks(Fixture):
         )
         self.assertEqual(self.resource(self.web, access).status_code, 401)
         self.assertEqual(self.refresh(self.web, tokens["refresh_token"]).status_code, 400)
+
+    def test_browser_session_cannot_supply_or_override_the_resource_subject(self):
+        subject = str(self.user.pk)
+        _, tokens = self.issue(self.web)
+        self.user, self.password = verified()
+        other = self.sign_in()
+        path = urlsplit(self.web.resource).path
+        self.assertNotEqual(subject, str(self.user.pk))
+        self.assertEqual(other.get(path, secure=True).status_code, 401)
+
+        headers = {"Authorization": "Bearer " + tokens["access_token"]}
+        response = other.get(path, secure=True, headers=headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"sub": subject})
+
+        self.assertEqual(self.revoke(self.web, tokens["refresh_token"]).status_code, 200)
+        self.assertEqual(other.get(path, secure=True, headers=headers).status_code, 401)
+        self.assertEqual(other.session["_auth_user_id"], str(self.user.pk))
 
     def test_rotation_reuse_closes_own_family(self):
         _, tokens = self.issue()
