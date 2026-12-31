@@ -25,7 +25,6 @@ from domains.content.models import (
     PublicationAudit,
     PublicationIntent,
     PublicationRevision,
-    Season,
     Show,
     State,
     Visibility,
