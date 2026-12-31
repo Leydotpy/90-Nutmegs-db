@@ -9,7 +9,38 @@ trap 'rm -rf "$evidence"' EXIT
 uv sync --locked --group jobs
 UV_PROJECT_ENVIRONMENT="$PWD/event_transport/.venv" uv sync --project event_transport --locked --no-dev
 uv run --locked --group jobs python -m pip check
-uv run --locked --group jobs ruff format --check .
+# DJ-09 schema preview in a disposable process before installing the new app.
+uv run --locked --group jobs python - <<'PYTHON'
+import django
+from django.conf import settings
+from django.core.management import call_command
+settings.INSTALLED_APPS = [*settings.INSTALLED_APPS, "domains.media"]
+django.setup()
+call_command("check", databases=["default"])
+call_command("makemigrations", "media", dry_run=True, verbosity=3)
+print("End DJ-09 schema preview")
+PYTHON
+# Resolve the proposed storage group against a disposable copy of the approved lock.
+cp pyproject.toml uv.lock "$evidence/"
+python - "$evidence/pyproject.toml" <<'PYTHON'
+import sys
+from pathlib import Path
+path = Path(sys.argv[1])
+path.write_text(path.read_text().replace("dev = [\n", '''storage = ["pycflare[storages,media] @ git+https://github.com/Leydotpy/pycflare.git@f214c80de3843d47f0593386a60169c77e8bc801"]
+dev = [
+    {include-group = "storage"},
+'''))
+PYTHON
+uv lock --directory "$evidence"
+python - "$evidence/uv.lock" <<'PYTHON'
+import difflib, sys
+from pathlib import Path
+print("DJ-09 lock preview")
+print("".join(difflib.unified_diff(Path("uv.lock").read_text().splitlines(True),
+      Path(sys.argv[1]).read_text().splitlines(True), "uv.lock", "uv.lock")), end="")
+print("End DJ-09 lock preview")
+PYTHON
+uv run --locked --group jobs ruff format --diff .
 uv run --locked --group jobs ruff check .
 uv run --locked --group jobs python scripts/contracts.py
 # Check the same immutable comparison base validated by contracts.py in CI.
