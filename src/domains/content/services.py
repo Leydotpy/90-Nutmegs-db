@@ -83,7 +83,7 @@ def _load(show: Show, target: Target) -> Item:
 
 @authorize()
 def lock_link_target(target: Target, editor: Editor) -> UUID:
-    """Validate a football link inside its writer's transaction, including the parent."""
+    """Validate a related record inside its writer's transaction, including the parent."""
     show = _show(target.show_id)
     grant = editor()
     item = _load(show, target)

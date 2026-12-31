@@ -61,7 +61,9 @@ class Ticket:
     expires_at: datetime
 
     def upload(self) -> wire.StorageIntent:
-        intent = wire.StorageIntent(object=self.ref.message(), use=wire.WRITE_INGRESS, max_bytes=self.size)
+        intent = wire.StorageIntent(
+            object=self.ref.message(), use=wire.WRITE_INGRESS, max_bytes=self.size
+        )
         intent.grant_until.FromDatetime(self.expires_at)
         return intent
 

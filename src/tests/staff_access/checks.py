@@ -767,3 +767,62 @@ class FootballAuthorityChecks(StaffFixture):
         self.assertEqual(self.revoke(first, member).status, 204)
         with self.assertRaises(PermissionDenied):
             correct(editor, edit, name="South")
+
+
+class MediaAuthorityChecks(StaffFixture):
+    def test_media_requires_live_publication_and_storage_permissions(self):
+        from types import SimpleNamespace
+
+        from oauth2_provider.models import get_application_model
+
+        from config.catalogue import platform_editor
+        from config.media import media_editor
+        from domains.content.commands import ShowDraft
+        from domains.content.services import Target, create_platform
+        from domains.media.intents import reserve
+        from domains.media.models import Access, Kind, Role
+        from domains.media.ports import Upload
+
+        from .issuer import bearer_proof, live_proof
+
+        first, second = self.managers()
+        member = self.member()
+        self.appoint(first, second, member, StaffRole.OPERATIONS)
+        self.activate(member, "openid staff.read staff.action")
+        app = get_application_model().objects.get(client_id=self.admin.id)
+        token = refresh_record(member.tokens["refresh_token"], app).access_token
+        proof = bearer_proof(token, "staff.action")
+        editor = media_editor(proof, lambda pk: live_proof(pk, "staff.action"))
+        publisher = platform_editor(proof, lambda pk: live_proof(pk, "staff.action"))
+        publish_right = Permission.objects.get(
+            content_type__app_label="content", codename="publish_catalogue"
+        )
+        member.user.user_permissions.add(publish_right)
+        show = create_platform(publisher, ShowDraft("studio", "Studio", "en"), key=uuid4())
+        storage = SimpleNamespace(namespace="test")
+        spec = Upload(Kind.AUDIO, Role.MASTER, Access.PRIVATE, "audio/mpeg", 32, "a" * 64)
+        key = uuid4()
+
+        def create(resolver):
+            return reserve(resolver, Target.of(show), spec, key=key, store=storage)
+
+        with self.assertRaises(PermissionDenied):
+            create(editor)
+        permission = Permission.objects.get(
+            content_type__app_label="media", codename="manage_media"
+        )
+        member.user.user_permissions.add(permission)
+        self.assertEqual(create(editor).actor_id, member.uid)
+        with self.assertRaises(PermissionDenied):
+            create(media_editor(proof, lambda pk: None))
+        member.user.user_permissions.remove(permission)
+        with self.assertRaises(PermissionDenied):
+            create(editor)
+        member.user.user_permissions.add(permission)
+        member.user.user_permissions.remove(publish_right)
+        with self.assertRaises(PermissionDenied):
+            create(editor)
+        member.user.user_permissions.add(publish_right)
+        self.assertEqual(self.revoke(first, member).status, 204)
+        with self.assertRaises(PermissionDenied):
+            create(editor)
