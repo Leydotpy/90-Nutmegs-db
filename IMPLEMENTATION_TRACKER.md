@@ -1,6 +1,6 @@
 # Greenfield Django implementation tracker
 
-Fourteen of 41 concerns have human approval, covering DJ-00 through DJ-05 and DJ-06A through DJ-06H. The remaining 27 concerns are pending.
+Fourteen of 41 concerns have human approval, covering DJ-00 through DJ-05 and DJ-06A through DJ-06H. DJ-06 is IN_PROGRESS. The remaining 26 concerns await their prerequisites.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@ Fourteen of 41 concerns have human approval, covering DJ-00 through DJ-05 and DJ
 | DJ-06F | Multi-application SSO and Next.js BFF contracts | DJ-06C, DJ-06D, DJ-06E | APPROVED | 2026-12-05 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/dd13be556f26b3837e0f55f1541400e34e1eb568) · [three-client CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47538353968) · [review packet](docs/dj-06f/REVIEW_PACKET.md) |
 | DJ-06G | Staff authentication and privileged access controls | DJ-06E, DJ-06F | APPROVED | 2026-12-06 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/4b5f64b730466be8e992cbe16711bbf39a3f5712) · [staff qualification CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47612247636) · [review packet](docs/dj-06g/REVIEW_PACKET.md) |
 | DJ-06H | Account lifecycle, legacy Clerk migration and security audit | DJ-06A, DJ-06C, DJ-06E, DJ-06G, DJ-05 | APPROVED | 2026-12-06 · [human approval](#approval-and-publication) · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/3f27cf49cbc53c2b89b0a46c500bc73b54a9e4d9) · [lifecycle CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47685621255) · [review packet](docs/dj-06h/REVIEW_PACKET.md) |
-| DJ-06 | Identity and authentication acceptance gate | DJ-06A, DJ-06B, DJ-06C, DJ-06D, DJ-06E, DJ-06F, DJ-06G, DJ-06H | NOT_STARTED | — |
+| DJ-06 | Identity and authentication acceptance gate | DJ-06A, DJ-06B, DJ-06C, DJ-06D, DJ-06E, DJ-06F, DJ-06G, DJ-06H | IN_PROGRESS | 2026-12-31 · base 85d53a3 |
 | DJ-07 | Podcast, season and episode domain | DJ-06 | NOT_STARTED | — |
 | DJ-08 | Football taxonomy and sports metadata | DJ-07 | NOT_STARTED | — |
 | DJ-09 | Media asset ownership and storage | DJ-04, DJ-06, DJ-07 | NOT_STARTED | — |
@@ -100,6 +100,8 @@ On 6 December the reviewer approved all completed concerns, including DJ-05 and 
 
 DJ-06H reached READY_FOR_REVIEW on 6 December. All 199 tests and all three hosted workflows passed. Suspension denied protected access at all three reference clients in 0.931 seconds on the clean checkout. A deletion under a contact hold closed only after the hold was released and each owner supplied its receipt. The fixture-only Clerk rehearsal mapped one of six identities, quarantined five and found one orphan membership. Human approval of DJ-06H makes DJ-06, the identity acceptance gate, the sole eligible concern. [Reviewer steps, results and rollback](docs/dj-06h/REVIEW_PACKET.md)
 
+On 31 December 2026 the reviewer authorized the next eligible task and approved the pending amendment. The published rewrite branch advanced from `78d23be` to the reviewed documentation commit `85d53a37a3251be450534f78f208e1d29a7eaee5`. All eight DJ-06 prerequisites have human approval. DJ-06 alone became active at that revision for integrated identity acceptance under GF-A1. [Approved ecosystem amendment](docs/ecosystem-amendments/2026-12-06/README.md)
+
 ## Approval and publication
 
 - 2026-11-26 · DJ-00 · Human reviewer, in this chat: “i have done the review. lets move on.” Recorded as approval of the submitted baseline for the next concern. Historical master checksum provenance remains as documented.
@@ -115,6 +117,7 @@ DJ-06H reached READY_FOR_REVIEW on 6 December. All 199 tests and all three hoste
 - 2026-12-05 · DJ-06F · The reviewer approved the published three-client qualification and requested the next task. “yes, dj-06f is hereby approved. lets move on”.
 - 2026-12-06 · DJ-05 and DJ-06G · The reviewer approved both outstanding review packets and requested the next concern. “i approve all the completed tasks. so lets start the next one”.
 - 2026-12-06 · DJ-06H · The reviewer wrote “i approve the dj-06h task” and asked to pause the programme before DJ-06.
+- 2026-12-31 · Greenfield ecosystem amendment v2.0 · The reviewer authorized approval of the pending work and directed the next eligible concern. The approved documentation preserves EC-ADR-10 through EC-ADR-19 as separate proposals. [Amendment review](https://github.com/Leydotpy/90-Nutmegs-db/commit/85d53a37a3251be450534f78f208e1d29a7eaee5)
 - 2026-12-04 · ADR 0009 · The reviewer wrote “yes,i hereby approve the ADR 0009. lets move on with the task.” Approval covers qualifying the recovery provider within DJ-06E.
 - 2026-12-03 · ADR 0008 · The reviewer wrote “okay i approve the ADR 0008. lets move on with the task.” This authorizes isolated Django OAuth Toolkit qualification within DJ-06D.
 - The reviewer requested a GitHub commit for each completed concern before reporting. Publish the validated scope on the rewrite branch and stop after reporting until the reviewer orders the next concern. Publication and human approval are recorded separately.
