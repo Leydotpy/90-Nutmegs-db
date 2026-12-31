@@ -22,4 +22,18 @@ class Migration(migrations.Migration):
                 name="season_ordinals",
             ),
         ),
+        # Reverse before undoing the namespace. Otherwise a later refusal to drop the
+        # catalogue could leave the running application with a different URL policy.
+        migrations.RunSQL(
+            migrations.RunSQL.noop,
+            """
+            DO $$
+            BEGIN
+                IF EXISTS (SELECT FROM content_show) OR EXISTS (SELECT FROM content_editorialtopic)
+                   OR EXISTS (SELECT FROM content_publicationrevision) THEN
+                    RAISE EXCEPTION 'Preserve populated catalogue and editorial evidence';
+                END IF;
+            END $$;
+            """,
+        ),
     ]

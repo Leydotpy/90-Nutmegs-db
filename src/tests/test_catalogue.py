@@ -4,7 +4,8 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import IntegrityError, transaction
+from django.db import DatabaseError, IntegrityError, connection, transaction
+from django.db.migrations.executor import MigrationExecutor
 from django.db.models import F
 from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
@@ -402,3 +403,21 @@ class ConcurrentPublicationTests(CatalogueFixture, TransactionTestCase):
 
         self.assertCountEqual(parallel(rename, rename), ["committed", "stale_version"])
         self.assertEqual(PublicationRevision.objects.count(), 2)
+
+
+class CatalogueSchemaTests(TransactionTestCase):
+    def test_empty_round_trip_and_refusal_to_dismantle_populated_catalogue(self):
+        def migrate(target):
+            MigrationExecutor(connection).migrate([("content", target)])
+
+        tip = "0003_season_namespace"
+        self.addCleanup(migrate, tip)
+        migrate(None)
+        self.assertNotIn(Show._meta.db_table, connection.introspection.table_names())
+        migrate(tip)
+        item = Show.objects.create(slug="held", title="Held", language="en")
+        with self.assertRaisesRegex(DatabaseError, "Preserve populated catalogue"):
+            migrate(None)
+        self.assertTrue(Show.objects.filter(pk=item.pk).exists())
+        applied = MigrationExecutor(connection).loader.applied_migrations
+        self.assertIn(("content", tip), applied)
