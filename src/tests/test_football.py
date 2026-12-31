@@ -1,15 +1,24 @@
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
+from unittest.mock import patch
 from uuid import uuid4
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import IntegrityError, transaction
+from django.db import DatabaseError, IntegrityError, connection, transaction
+from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase
+from django.utils import timezone
 
+from api.v1 import catalogue, football
+from domains.content import selectors as content
+from domains.content.commands import EpisodeDraft, Mandate, ShowDraft
+from domains.content.models import Ownership, Show, Visibility
+from domains.content.services import Target, archive, create_platform, release
 from domains.football import facts as f
-from domains.football.editorial import Edit, add_alias, correct, transfer
+from domains.football.editorial import Edit, add_alias, correct, link, transfer
 from domains.football.imports import accept, pull, resolve
 from domains.football.models import (
+    ContentFootballLink,
     Entity,
     EventKind,
     Fixture,
@@ -22,6 +31,7 @@ from domains.football.models import (
     SquadMembership,
     Status,
 )
+from domains.football.selectors import Feed, InvalidPage, detail, linked, page, resolve_alias
 from tests.test_public_accounts import parallel
 
 NOW = datetime(2026, 7, 1, 14, tzinfo=UTC)
@@ -203,7 +213,11 @@ class EditorialTests(FootballFixture, TestCase):
     def test_roles_and_national_team_can_coexist_with_a_club_transfer(self):
         def move(person, team, days, role=Role.PLAYER):
             return transfer(
-                self.editor, ref(person), team_id=team.pk, starts_at=NOW + timedelta(days=days), role=role
+                self.editor,
+                ref(person),
+                team_id=team.pk,
+                starts_at=NOW + timedelta(days=days),
+                role=role,
             )
 
         national = ingest("4", replace(self.club, side=Side.NATIONAL))
@@ -230,3 +244,194 @@ class EditorialTests(FootballFixture, TestCase):
         with self.assertRaises(PermissionDenied):
             correct(denied, ref(self.home), name="Change")
         self.assertFalse(self.home.corrections.exists())
+
+
+class BrowseTests(FootballFixture, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.viewer = uuid4()
+
+    def test_cards_and_competition_fixture_filters_are_bounded(self):
+        ingest("2", replace(self.game, season_id=None))
+        feed = Feed(
+            Kind.FIXTURE,
+            competition_id=self.season.competition_id,
+            team_id=self.away.pk,
+            status=Status.SCHEDULED,
+            since=NOW,
+            until=NOW + timedelta(hours=1),
+        )
+        with self.assertNumQueries(1):
+            result = football.collection(page(feed, viewer=self.viewer))
+        self.assertEqual(result, {"results": [{
+            "id": str(self.fixture.pk), "kind": "fixture", "name": "Final",
+            "season_id": str(self.season.pk), "home_id": str(self.home.pk),
+            "away_id": str(self.away.pk), "kickoff": "2026-07-01T14:00:00Z", "status": "scheduled",
+        }], "next_cursor": None})
+        self.assertEqual(page(replace(feed, until=NOW, since=None), viewer=self.viewer).results, [])
+        with self.assertNumQueries(1):
+            info = football.document(detail(Kind.FIXTURE, self.fixture.pk))
+        self.assertEqual(info, result["results"][0])
+        for kind in Kind:
+            with self.assertNumQueries(1):
+                cards = football.collection(page(Feed(kind), viewer=self.viewer))
+            for card in cards["results"]:
+                self.assertTrue({"id", "kind", "name"} <= set(card))
+                self.assertFalse({"source_time", "provider", "source_id", "overrides"} & set(card))
+
+    def test_alias_collision_requires_unambiguous_context(self):
+        add_alias(lambda: uuid4(), ref(self.home), "United")
+        national = ingest("4", replace(self.club, name="United", side=Side.NATIONAL))
+        feed = Feed(Kind.TEAM, alias="  UNITED ")
+        with self.assertRaisesRegex(f.Conflict, "ambiguous_alias"):
+            resolve_alias(feed)
+        self.assertEqual(resolve_alias(replace(feed, side=Side.NATIONAL)), national)
+        self.assertIsNone(resolve_alias(replace(feed, alias="unite")))
+        self.assertEqual(resolve_alias(replace(feed, side=Side.CLUB)), self.home)
+
+    def test_as_of_roster_is_half_open_and_role_specific(self):
+        def move(person, team, start):
+            return transfer(
+                lambda: self.viewer, ref(person), team_id=team.pk, role=Role.PLAYER, starts_at=start
+            )
+
+        player = move(self.player, self.home, NOW - timedelta(days=1))
+        move(player, self.away, NOW)
+        feed = Feed(Kind.PERSON, team_id=self.home.pk, role=Role.PLAYER, as_of=NOW)
+        self.assertFalse(page(feed, viewer=self.viewer).results)
+        with self.assertNumQueries(1):
+            roster = page(replace(feed, team_id=self.away.pk), viewer=self.viewer)
+        self.assertEqual(roster.results, [player])
+        previous = replace(feed, as_of=NOW - timedelta(seconds=1))
+        self.assertEqual(page(previous, viewer=self.viewer).results, [player])
+        self.assertFalse(page(replace(previous, role=Role.MANAGER), viewer=self.viewer).results)
+
+    def test_event_reversal_and_editorial_withdrawal_remove_public_results(self):
+        event = ingest("evt", self.goal)
+        feed = Feed(Kind.EVENT, fixture_id=self.fixture.pk, person_id=self.player.pk)
+        self.assertEqual(page(feed, viewer=self.viewer).results, [event])
+        revision = ingest("evt", replace(self.goal, retracted=True), 2)
+        self.assertIsNone(detail(Kind.EVENT, event.pk))
+        self.assertFalse(page(feed, viewer=self.viewer).results)
+        live = ingest("evt", replace(self.goal, minute=10), 3)
+        self.assertEqual(football.document(detail(Kind.EVENT, live.pk))["minute"], 10)
+        correct(lambda: self.viewer, ref(live), minute=9, retracted=True)
+        ingest("evt", self.goal, 4)
+        self.assertIsNone(resolve_alias(Feed(Kind.EVENT, alias="Goal")))
+        self.assertEqual(revision.observations.count(), 4)
+
+    def test_pages_reject_wrong_context_expiry_and_invalid_filters(self):
+        feed = Feed(Kind.TEAM, country_id=self.country.pk)
+        first = page(feed, viewer=self.viewer, size=2)
+        cursor = first.next_cursor
+        self.assertIsNotNone(cursor)
+        ingest("5", replace(self.club, name="Late"))
+        last = page(feed, viewer=self.viewer, size=2, cursor=cursor)
+        self.assertIsNone(last.next_cursor)
+        self.assertCountEqual(first.results + last.results, [self.home, self.away, self.third])
+        for scope, viewer, size, token in [
+            (feed, uuid4(), 2, cursor),
+            (feed, self.viewer, 1, cursor),
+            (replace(feed, side=Side.CLUB), self.viewer, 2, cursor),
+            (feed, self.viewer, 2, cursor + "!"),
+        ]:
+            with self.assertRaisesRegex(InvalidPage, "invalid_cursor"):
+                page(scope, viewer=viewer, size=size, cursor=token)
+        with patch("django.utils.timezone.now", return_value=timezone.now() + timedelta(hours=1)):
+            with self.assertRaisesRegex(InvalidPage, "invalid_cursor"):
+                page(feed, viewer=self.viewer, size=2, cursor=cursor)
+        with self.assertRaisesRegex(InvalidPage, "invalid_filter"):
+            Feed(Kind.TEAM, season_id=self.season.pk)
+        with self.assertRaisesRegex(InvalidPage, "invalid_filter"):
+            Feed(Kind.FIXTURE, since=NOW.replace(tzinfo=None))
+        for size in [True, 0, 101]:
+            with self.assertRaisesRegex(InvalidPage, "invalid_page_size"):
+                page(feed, viewer=self.viewer, size=size)
+
+
+class LinkTests(FootballFixture, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.grant = Mandate(uuid4(), uuid4(), 1)
+        self.show = self.publish(self.make(ShowDraft("news", "News", "en")))
+        self.feed = content.Feed("episode", self.show.pk)
+        self.draft = EpisodeDraft(
+            self.show.pk, "cup", "Cup", Visibility.PUBLIC, public_available_at=timezone.now()
+        )
+
+    def editor(self):
+        return self.grant.actor_id
+
+    def catalogue(self):
+        return self.grant
+
+    def make(self, draft):
+        return create_platform(self.catalogue, draft, key=uuid4())
+
+    def publish(self, item):
+        return release(self.catalogue, Target.of(item), rights_ticket=uuid4())
+
+    def set_link(self, entity, item, linked=True):
+        return link(self.editor, ref(entity), self.catalogue, Target.of(item), linked=linked)
+
+    def test_public_links_recheck_catalogue_and_withdrawal(self):
+        episode = self.publish(self.make(self.draft))
+        hidden = self.make(replace(self.draft, slug="draft"))
+        paid = self.publish(self.make(replace(
+            self.draft, slug="paid", visibility=Visibility.MEMBERS,
+            premium_available_at=timezone.now(), public_available_at=None
+        )))
+        event = ingest("evt", self.goal)
+        for item in (episode, hidden, paid, self.show):
+            event = self.set_link(event, item)
+        self.assertEqual(self.set_link(event, self.show).version, event.version)
+        with self.assertNumQueries(1):
+            data = catalogue.collection(linked(event.pk, self.feed, viewer=uuid4()))
+        self.assertEqual([x["id"] for x in data["results"]], [str(episode.pk)])
+        shows = content.Feed("show")
+        self.assertEqual(linked(event.pk, shows, viewer=uuid4()).results, [self.show])
+        event = self.set_link(event, self.show, linked=False)
+        self.assertFalse(linked(event.pk, shows, viewer=uuid4()).results)
+        ingest("evt", replace(self.goal, retracted=True), 2)
+        self.assertFalse(linked(event.pk, self.feed, viewer=uuid4()).results)
+        self.set_link(self.home, episode)
+        archive(self.catalogue, Target.of(self.show))
+        self.assertFalse(linked(self.home.pk, self.feed, viewer=uuid4()).results)
+        with self.assertRaises(PermissionDenied):
+            self.set_link(self.away, episode)
+
+    def test_two_independent_authorities_and_typed_foreign_keys(self):
+        episode = self.make(self.draft)
+        foreign = Show.objects.create(
+            ownership=Ownership.ORGANIZATION, title="Private", slug="private", language="en"
+        )
+        with self.assertRaises(PermissionDenied):
+            self.set_link(self.home, foreign)
+        with self.assertRaises(PermissionDenied):
+            link(uuid4, ref(self.home), self.catalogue, Target.of(self.show), linked=True)
+        other = self.make(ShowDraft("other", "Other", "en"))
+        wrong = replace(Target.of(episode), show_id=other.pk)
+        with self.assertRaises(PermissionDenied):
+            link(self.editor, ref(self.home), self.catalogue, wrong, linked=True)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            ContentFootballLink.objects.create(entity=self.home, episode=episode, show=self.show)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            ContentFootballLink.objects.create(entity=self.home)
+        self.assertFalse(self.home.links.exists())
+
+
+class FootballSchemaTests(TransactionTestCase):
+    def test_empty_round_trip_and_populated_refusal(self):
+        def migrate(target):
+            MigrationExecutor(connection).migrate([("football", target)])
+
+        tip = "0002_integrity"
+        self.addCleanup(migrate, tip)
+        migrate(None)
+        self.assertNotIn(Entity._meta.db_table, connection.introspection.table_names())
+        migrate(tip)
+        item = ingest("1", f.RegionData("West"))
+        with self.assertRaisesRegex(DatabaseError, "Preserve populated football"):
+            migrate(None)
+        self.assertTrue(Entity.objects.filter(pk=item.pk).exists())
+        self.assertIn(("football", tip), MigrationExecutor(connection).loader.applied_migrations)

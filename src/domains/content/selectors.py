@@ -99,11 +99,29 @@ def detail(feed: Feed, identity: UUID | str) -> Item | None:
     return visible.filter(slug=identity).first()
 
 
-def page(feed: Feed, *, viewer: UUID, size: int = 25, cursor: str | None = None) -> Page:
+@dataclass(frozen=True)
+class Selection:
+    """Server-owned narrowing of a public feed, with its own cursor namespace."""
+
+    scope: str
+    ids: QuerySet
+
+
+def page(
+    feed: Feed,
+    *,
+    viewer: UUID,
+    size: int = 25,
+    cursor: str | None = None,
+    selection: Selection | None = None,
+) -> Page:
     if type(size) is not int or not 1 <= size <= 100:
         raise InvalidPage("invalid_page_size")
     # Never include the viewer identifier in a readable token.
-    scope = hashlib.sha256(f"{viewer}:{feed}:{size}:newest".encode()).hexdigest()
+    binding_key = f"{viewer}:{feed}:{size}:newest"
+    if selection is not None:
+        binding_key += f":{selection.scope}"
+    scope = hashlib.sha256(binding_key.encode()).hexdigest()
     now = timezone.now()
     at = now
     boundary = Q()
@@ -119,7 +137,10 @@ def page(feed: Feed, *, viewer: UUID, size: int = 25, cursor: str | None = None)
             raise InvalidPage("invalid_cursor") from exc
     # Freeze the upper bound for publication and timed public availability. Always recheck
     # withdrawal and parent state. The extra row replaces an unbounded COUNT(*).
-    rows = list(_visible(feed, at).filter(boundary).order_by("-published_at", "-id")[: size + 1])
+    visible = _visible(feed, at)
+    if selection is not None:
+        visible = visible.filter(pk__in=selection.ids)
+    rows = list(visible.filter(boundary).order_by("-published_at", "-id")[: size + 1])
     following = None
     if len(rows) > size:
         rows.pop()

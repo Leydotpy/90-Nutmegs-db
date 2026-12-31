@@ -152,9 +152,7 @@ def transfer(
         raise ValidationError("Invalid person or squad role.")
     team = Team.objects.get(pk=team_id)
     start = instant(starts_at)
-    previous = (
-        item.stints.filter(role=role, team__side=team.side).order_by("-starts_at").first()
-    )
+    previous = item.stints.filter(role=role, team__side=team.side).order_by("-starts_at").first()
     if previous:
         if start < previous.starts_at:
             raise Conflict("backdated_transfer")
@@ -190,15 +188,16 @@ def link(
     if type(linked) is not bool:
         raise ValidationError("Explicit link state required.")
     item = _lock(edit)
-    reference = {target.kind + "_id": target.object_id}
+    endpoint = {target.kind + "_id": target.object_id}
+    reference = ContentFootballLink.objects.filter(entity=item, **endpoint)
     if linked:
         if isinstance(item, MatchEvent) and item.retracted:
             raise Conflict("withdrawn_event")
-        _, created = ContentFootballLink.objects.get_or_create(entity=item, **reference)
-        if not created:
+        if reference.exists():
             return item
+        ContentFootballLink.objects.create(entity=item, **endpoint)
     else:
-        deleted, _ = ContentFootballLink.objects.filter(entity=item, **reference).delete()
+        deleted, _ = reference.delete()
         if not deleted:
             return item
     return _record(
