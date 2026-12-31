@@ -1,6 +1,6 @@
 # Greenfield Django implementation tracker
 
-Fifteen of 41 concerns have human approval, covering DJ-00 through DJ-06 and DJ-06A through DJ-06H. DJ-07 is IN_PROGRESS. The remaining 25 concerns await their prerequisites.
+Fifteen of 41 concerns have human approval, covering DJ-00 through DJ-06 and DJ-06A through DJ-06H. DJ-07 is READY_FOR_REVIEW. The remaining 25 concerns await their prerequisites.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
@@ -19,7 +19,7 @@ Fifteen of 41 concerns have human approval, covering DJ-00 through DJ-06 and DJ-
 | DJ-06G | Staff authentication and privileged access controls | DJ-06E, DJ-06F | APPROVED | 2026-12-06 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/4b5f64b730466be8e992cbe16711bbf39a3f5712) · [staff qualification CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47612247636) · [review packet](docs/dj-06g/REVIEW_PACKET.md) |
 | DJ-06H | Account lifecycle, legacy Clerk migration and security audit | DJ-06A, DJ-06C, DJ-06E, DJ-06G, DJ-05 | APPROVED | 2026-12-06 · [human approval](#approval-and-publication) · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/3f27cf49cbc53c2b89b0a46c500bc73b54a9e4d9) · [lifecycle CI](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/47685621255) · [review packet](docs/dj-06h/REVIEW_PACKET.md) |
 | DJ-06 | Identity and authentication acceptance gate | DJ-06A, DJ-06B, DJ-06C, DJ-06D, DJ-06E, DJ-06F, DJ-06G, DJ-06H | APPROVED | 2026-12-31 · [human approval](#approval-and-publication) · base 85d53a3 · [tested candidate](https://github.com/Leydotpy/90-Nutmegs-db/commit/ffac8db2a3cea19c456ab3e5ddaa7cdfd066ccb7) · [201 tests and reviewer steps](docs/dj-06/REVIEW_PACKET.md) |
-| DJ-07 | Podcast, season and episode domain | DJ-06 | IN_PROGRESS | 2026-12-31 · base 4125193 |
+| DJ-07 | Podcast, season and episode domain | DJ-06 | READY_FOR_REVIEW | 2026-12-31 · base 4125193 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/6dbcea0cd3a2934a54f55d450d00be8382326178) · [review packet](docs/dj-07/REVIEW_PACKET.md) · [catalogue contract](docs/dj-07/CATALOGUE.md) |
 | DJ-08 | Football taxonomy and sports metadata | DJ-07 | NOT_STARTED | — |
 | DJ-09 | Media asset ownership and storage | DJ-04, DJ-06, DJ-07 | NOT_STARTED | — |
 | DJ-10 | Media processing orchestration | DJ-05, DJ-09 | NOT_STARTED | — |
@@ -106,6 +106,8 @@ DJ-06 reached READY_FOR_REVIEW on 31 December 2026. The 201 tests passed across 
 
 On 31 December 2026 the reviewer approved DJ-06. DJ-07 was the sole newly eligible concern and started at `412519312b81c5602203b737a5c4d9a4448e8443`. Content owns podcast, season and episode revisions, rights and release scheduling. GF-A4 leaves live recording, tenant stewardship and entitlement decisions with their respective owners.
 
+DJ-07 reached READY_FOR_REVIEW on 31 December 2026. The PostgreSQL catalogue enforces show and season ownership, explicit release windows, reviewed platform publishing and revision-checked scheduling. All 220 tests passed across the application, issuer and staff workflows, including 18 catalogue tests and the integrated editorial permission test. Approval makes DJ-08 and DJ-09 eligible. Neither concern has started.
+
 ## Approval and publication
 
 - 2026-12-31 · DJ-06 · The reviewer wrote “i approve the just concluded task. can we move on to the next task” after [the published identity gate](https://github.com/Leydotpy/90-Nutmegs-db/commit/412519312b81c5602203b737a5c4d9a4448e8443). Approval covers integrated qualification. Activation and external service gates remain separate.
@@ -130,6 +132,8 @@ On 31 December 2026 the reviewer approved DJ-06. DJ-07 was the sole newly eligib
 - On 1 December the reviewer directed DJ-06A to start and requested a list of completed and pending tasks in every subsequent handoff. DJ-06A starts at `4ad8ddb25d268a7d1c2a85b264753f56ae621d50` with independently approved prerequisites.
 
 ## Evidence
+
+- DJ-07 · [Review packet and reviewer steps](docs/dj-07/REVIEW_PACKET.md) · [Contract, query budgets and migration map](docs/dj-07/CATALOGUE.md) · [Application and images](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53044553362) · [Issuer](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53009086506) · [Staff and scheduler](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53009086538)
 
 - DJ-06 · [SF-05 crosswalk and reviewer steps](docs/dj-06/REVIEW_PACKET.md) · [Django and runtime images](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53004220371) · [issuer](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53003768120) · [MFA, recovery, SSO, staff and lifecycle](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53003767803)
 
@@ -157,6 +161,8 @@ On 31 December 2026 the reviewer approved DJ-06. DJ-07 was the sole newly eligib
 - [Dependency risks and gates by owner](docs/dj-00/RISKS.md)
 
 ## Risks, blockers and scope decisions for review
+
+DJ-07 supplies internal v1 projections. Product HTTP activation, permanent scheduling and distribution remain closed. Registry v1 has no publication event, so committed visibility intents stay local pending a reviewed DJ-04/05 binding. DJ-08 owns football links, DJ-09 artwork, DJ-11 organization stewardship, DJ-12 commercial authorization and paid metadata policy, DJ-15 follow counts, DJ-21 verified recording handoff and DJ-23 legacy aliases and client reconciliation. See [the compatibility decisions](docs/dj-07/CATALOGUE.md).
 
 DJ-06 resolved seven Django advisories by updating the web and worker Django pins to 5.2.20 and the isolated transport lock to 6.1.4. The following DJ-05 versions describe its original qualification. The identity issuer, recovery provider and staff profile still require separate activation decisions. DJ-23 owns real migration rehearsal, DJ-24 the actual providers and BFFs, DJ-25 operational evidence and DJ-26 cutover.
 
