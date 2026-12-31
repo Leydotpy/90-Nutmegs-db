@@ -16,6 +16,11 @@ class RegionalCard(Card):
     region_id = serializers.UUIDField(read_only=True)
 
 
+class CompetitionCard(Card):
+    region_id = serializers.UUIDField(read_only=True, allow_null=True)
+    country_id = serializers.UUIDField(read_only=True, allow_null=True)
+
+
 class SeasonCard(Card):
     competition_id = serializers.UUIDField(read_only=True)
     starts_on = serializers.DateField(read_only=True)
@@ -25,6 +30,7 @@ class SeasonCard(Card):
 class TeamCard(Card):
     country_id = serializers.UUIDField(read_only=True)
     side = serializers.CharField(read_only=True)
+    league_id = serializers.UUIDField(read_only=True, allow_null=True)
 
 
 class PersonCard(Card):
@@ -50,7 +56,7 @@ class EventCard(Card):
 CARDS: dict[str, type[Card]] = {
     Kind.REGION: Card,
     Kind.COUNTRY: RegionalCard,
-    Kind.COMPETITION: RegionalCard,
+    Kind.COMPETITION: CompetitionCard,
     Kind.SEASON: SeasonCard,
     Kind.TEAM: TeamCard,
     Kind.PERSON: PersonCard,

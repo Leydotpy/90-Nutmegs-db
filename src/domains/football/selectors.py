@@ -20,9 +20,9 @@ SALT = "football.browse.v1"
 FILTERS = {
     Kind.REGION: set(),
     Kind.COUNTRY: {"region_id"},
-    Kind.COMPETITION: {"region_id"},
+    Kind.COMPETITION: {"region_id", "country_id"},
     Kind.SEASON: {"competition_id"},
-    Kind.TEAM: {"country_id", "side"},
+    Kind.TEAM: {"country_id", "side", "competition_id"},
     Kind.PERSON: {"country_id", "team_id", "role", "as_of"},
     Kind.FIXTURE: {"competition_id", "season_id", "team_id", "status", "since", "until"},
     Kind.EVENT: {"fixture_id", "team_id", "person_id"},
@@ -64,10 +64,15 @@ class Feed:
                 raise InvalidPage("invalid_filter")
         if (
             self.alias is not None
-            and (not isinstance(self.alias, str) or len(self.alias) > 180 or not spelling(self.alias))
-            or self.side is not None and self.side not in Side.values
-            or self.status is not None and self.status not in Status.values
-            or self.role is not None and self.role not in Role.values
+            and (
+                not isinstance(self.alias, str) or len(self.alias) > 180 or not spelling(self.alias)
+            )
+            or self.side is not None
+            and self.side not in Side.values
+            or self.status is not None
+            and self.status not in Status.values
+            or self.role is not None
+            and self.role not in Role.values
         ):
             raise InvalidPage("invalid_filter")
         for stamp in (self.since, self.until, self.as_of):
@@ -88,13 +93,20 @@ def _rows(feed: Feed, at: datetime) -> QuerySet[Entity]:
     if feed.alias is not None:
         rows = rows.filter(aliases__normalized=spelling(feed.alias))
     # Filter only on the typed model for this feed. Never accept arbitrary ORM lookups.
-    direct = {"region_id", "country_id", "side", "season_id", "status", "fixture_id", "person_id"}
+    direct = {"country_id", "side", "season_id", "status", "fixture_id", "person_id"}
     for key in direct & FILTERS[feed.kind]:
         value = getattr(feed, key)
         if value is not None:
             rows = rows.filter(**{key: value})
+    if feed.region_id:
+        region = Q(region_id=feed.region_id)
+        if feed.kind == Kind.COMPETITION:
+            region |= Q(country__region_id=feed.region_id)
+        rows = rows.filter(region)
     if feed.kind == Kind.SEASON and feed.competition_id:
-        rows = rows.filter(competition_id=feed.competition_id)
+        rows = rows.filter(Q(competition_id=feed.competition_id))
+    if feed.kind == Kind.TEAM and feed.competition_id:
+        rows = rows.filter(Q(league_id=feed.competition_id))
     if feed.kind == Kind.PERSON and (feed.team_id or feed.role or feed.as_of):
         when = feed.as_of or at
         squad = SquadMembership.objects.filter(
@@ -107,17 +119,17 @@ def _rows(feed: Feed, at: datetime) -> QuerySet[Entity]:
         rows = rows.filter(pk__in=squad.values("person_id"))
     if feed.kind == Kind.FIXTURE:
         if feed.competition_id:
-            rows = rows.filter(season__competition_id=feed.competition_id)
+            rows = rows.filter(Q(season__competition_id=feed.competition_id))
         if feed.team_id:
             rows = rows.filter(Q(home_id=feed.team_id) | Q(away_id=feed.team_id))
         if feed.since:
-            rows = rows.filter(kickoff__gte=feed.since)
+            rows = rows.filter(Q(kickoff__gte=feed.since))
         if feed.until:
-            rows = rows.filter(kickoff__lt=feed.until)
+            rows = rows.filter(Q(kickoff__lt=feed.until))
     if feed.kind == Kind.EVENT:
-        rows = rows.filter(retracted=False)
+        rows = rows.filter(Q(retracted=False))
         if feed.team_id:
-            rows = rows.filter(team_id=feed.team_id)
+            rows = rows.filter(Q(team_id=feed.team_id))
     return rows
 
 

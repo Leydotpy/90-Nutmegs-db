@@ -35,7 +35,8 @@ class CountryData:
 @dataclass(frozen=True)
 class CompetitionData:
     name: str
-    region_id: UUID
+    region_id: UUID | None = None
+    country_id: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -51,6 +52,7 @@ class TeamData:
     name: str
     country_id: UUID
     side: Side
+    league_id: UUID | None = None
 
 
 @dataclass(frozen=True)

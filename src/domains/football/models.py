@@ -76,7 +76,21 @@ class Competition(Entity):
         on_delete=models.CASCADE,
         related_name="as_competition",
     )
-    region = models.ForeignKey(Region, on_delete=models.PROTECT, related_name="competitions")
+    region = models.ForeignKey(
+        Region, on_delete=models.PROTECT, related_name="competitions", null=True, blank=True
+    )
+    country = models.ForeignKey(
+        Country, on_delete=models.PROTECT, related_name="competitions", null=True, blank=True
+    )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(country__isnull=False, region__isnull=True)
+                | Q(country__isnull=True, region__isnull=False),
+                name="football_competition_scope",
+            )
+        ]
 
 
 class CompetitionSeason(Entity):
@@ -110,10 +124,16 @@ class Team(Entity):
     )
     country = models.ForeignKey(Country, on_delete=models.PROTECT, related_name="teams")
     side = models.CharField(max_length=12, choices=Side)
+    league = models.ForeignKey(
+        Competition, on_delete=models.PROTECT, related_name="teams", null=True, blank=True
+    )
 
     class Meta:
         constraints = [
-            models.CheckConstraint(condition=Q(side__in=Side.values), name="football_team_side")
+            models.CheckConstraint(condition=Q(side__in=Side.values), name="football_team_side"),
+            models.CheckConstraint(
+                condition=Q(league__isnull=True) | Q(side=Side.CLUB), name="football_club_league"
+            ),
         ]
 
 

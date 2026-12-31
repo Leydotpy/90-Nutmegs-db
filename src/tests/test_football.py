@@ -263,11 +263,24 @@ class BrowseTests(FootballFixture, TestCase):
         )
         with self.assertNumQueries(1):
             result = football.collection(page(feed, viewer=self.viewer))
-        self.assertEqual(result, {"results": [{
-            "id": str(self.fixture.pk), "kind": "fixture", "name": "Final",
-            "season_id": str(self.season.pk), "home_id": str(self.home.pk),
-            "away_id": str(self.away.pk), "kickoff": "2026-07-01T14:00:00Z", "status": "scheduled",
-        }], "next_cursor": None})
+        self.assertEqual(
+            result,
+            {
+                "results": [
+                    {
+                        "id": str(self.fixture.pk),
+                        "kind": "fixture",
+                        "name": "Final",
+                        "season_id": str(self.season.pk),
+                        "home_id": str(self.home.pk),
+                        "away_id": str(self.away.pk),
+                        "kickoff": "2026-07-01T14:00:00Z",
+                        "status": "scheduled",
+                    }
+                ],
+                "next_cursor": None,
+            },
+        )
         self.assertEqual(page(replace(feed, until=NOW, since=None), viewer=self.viewer).results, [])
         with self.assertNumQueries(1):
             info = football.document(detail(Kind.FIXTURE, self.fixture.pk))
@@ -278,6 +291,20 @@ class BrowseTests(FootballFixture, TestCase):
             for card in cards["results"]:
                 self.assertTrue({"id", "kind", "name"} <= set(card))
                 self.assertFalse({"source_time", "provider", "source_id", "overrides"} & set(card))
+
+    def test_league_country_is_distinct_from_regional_competition(self):
+        league = ingest("league", f.CompetitionData("First", country_id=self.country.pk))
+        club = ingest("team", replace(self.club, league_id=league.pk))
+        feed = Feed(Kind.COMPETITION, country_id=self.country.pk)
+        self.assertEqual(page(feed, viewer=self.viewer).results, [league])
+        regional = Feed(Kind.COMPETITION, region_id=self.region.pk)
+        self.assertEqual(len(page(regional, viewer=self.viewer).results), 2)
+        teams = Feed(Kind.TEAM, competition_id=league.pk)
+        self.assertEqual(page(teams, viewer=self.viewer).results, [club])
+        with self.assertRaises(ValidationError):
+            ingest("other", f.CompetitionData("Both", self.region.pk, self.country.pk))
+        with self.assertRaises(ValidationError):
+            ingest("national", replace(self.club, side=Side.NATIONAL, league_id=league.pk))
 
     def test_alias_collision_requires_unambiguous_context(self):
         add_alias(lambda: uuid4(), ref(self.home), "United")
@@ -377,10 +404,17 @@ class LinkTests(FootballFixture, TestCase):
     def test_public_links_recheck_catalogue_and_withdrawal(self):
         episode = self.publish(self.make(self.draft))
         hidden = self.make(replace(self.draft, slug="draft"))
-        paid = self.publish(self.make(replace(
-            self.draft, slug="paid", visibility=Visibility.MEMBERS,
-            premium_available_at=timezone.now(), public_available_at=None
-        )))
+        paid = self.publish(
+            self.make(
+                replace(
+                    self.draft,
+                    slug="paid",
+                    visibility=Visibility.MEMBERS,
+                    premium_available_at=timezone.now(),
+                    public_available_at=None,
+                )
+            )
+        )
         event = ingest("evt", self.goal)
         for item in (episode, hidden, paid, self.show):
             event = self.set_link(event, item)
@@ -395,6 +429,8 @@ class LinkTests(FootballFixture, TestCase):
         ingest("evt", replace(self.goal, retracted=True), 2)
         self.assertFalse(linked(event.pk, self.feed, viewer=uuid4()).results)
         self.set_link(self.home, episode)
+        archive(self.catalogue, Target.of(episode))
+        archive(self.catalogue, Target.of(paid))
         archive(self.catalogue, Target.of(self.show))
         self.assertFalse(linked(self.home.pk, self.feed, viewer=uuid4()).results)
         with self.assertRaises(PermissionDenied):
@@ -425,7 +461,7 @@ class FootballSchemaTests(TransactionTestCase):
         def migrate(target):
             MigrationExecutor(connection).migrate([("football", target)])
 
-        tip = "0002_integrity"
+        tip = "0003_geography"
         self.addCleanup(migrate, tip)
         migrate(None)
         self.assertNotIn(Entity._meta.db_table, connection.introspection.table_names())

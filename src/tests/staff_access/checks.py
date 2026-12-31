@@ -716,8 +716,11 @@ class FootballAuthorityChecks(StaffFixture):
     def test_curation_requires_current_proof_and_distinct_direct_grant(self):
         from oauth2_provider.models import get_application_model
 
+        from config.catalogue import platform_editor
         from config.football import football_editor
-        from domains.football.editorial import Edit, correct
+        from domains.content.commands import ShowDraft
+        from domains.content.services import Target, create_platform
+        from domains.football.editorial import Edit, correct, link
         from domains.football.facts import Record, RegionData
         from domains.football.imports import accept
 
@@ -743,6 +746,19 @@ class FootballAuthorityChecks(StaffFixture):
             correct(football_editor(proof, lambda pk: None), edit, name="Central")
         result = correct(editor, edit, name="Central")
         self.assertEqual(result.corrections.get().actor_id, member.uid)
+        edit = Edit(result.pk, result.version, uuid4())
+        publisher = platform_editor(proof, lambda pk: live_proof(pk, "staff.action"))
+        publish_right = Permission.objects.get(
+            content_type__app_label="content", codename="publish_catalogue"
+        )
+        member.user.user_permissions.add(publish_right)
+        show = create_platform(publisher, ShowDraft("local", "Local", "en"), key=uuid4())
+        member.user.user_permissions.remove(publish_right)
+        with self.assertRaises(PermissionDenied):
+            link(editor, edit, publisher, Target.of(show), linked=True)
+        member.user.user_permissions.add(publish_right)
+        result = link(editor, edit, publisher, Target.of(show), linked=True)
+        self.assertEqual(result.links.get().show_id, show.pk)
         edit = Edit(result.pk, result.version, uuid4())
         member.user.user_permissions.remove(permission)
         with self.assertRaises(PermissionDenied):
