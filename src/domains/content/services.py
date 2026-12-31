@@ -24,6 +24,7 @@ from .commands import (
     authorize,
 )
 from .models import (
+    Entry,
     Episode,
     Ownership,
     PublicationAudit,
@@ -46,9 +47,9 @@ class Target:
     version: int
 
     @classmethod
-    def of(cls, item: Item) -> "Target":
-        show_id = item.pk if isinstance(item, Show) else item.show_id
-        return cls(show_id, type(item).__name__.lower(), item.pk, item.version)
+    def of(cls, item: Entry) -> "Target":
+        show_id = item.show_id if isinstance(item, (Season, Episode)) else item.id
+        return cls(show_id, type(item).__name__.lower(), item.id, item.version)
 
 
 def _digest(data: object) -> str:
