@@ -22,7 +22,9 @@ dependencies = [
 webauthn-test = ["playwright==1.65.3", "wheel==0.48.0"]
 issuer = ["django-oauth-toolkit==3.4.1"]
 jobs = ["celery[redis]==5.7.0", "Django==5.2.20", "redis>=5", "protobuf==7.36.2"]
+storage = ["pycflare[storages,media] @ git+https://github.com/Leydotpy/pycflare.git@f214c80de3843d47f0593386a60169c77e8bc801"]
 dev = [
+    {include-group = "storage"},
     "coverage>=7.10",
     "grpcio-tools==1.85.4",
     "types-protobuf",

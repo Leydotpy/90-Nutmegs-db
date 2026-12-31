@@ -9,49 +9,21 @@ trap 'rm -rf "$evidence"' EXIT
 uv sync --locked --group jobs
 UV_PROJECT_ENVIRONMENT="$PWD/event_transport/.venv" uv sync --project event_transport --locked --no-dev
 uv run --locked --group jobs python -m pip check
-# DJ-09 schema preview in a disposable process before installing the new app.
-uv run --locked --group jobs python - <<'PYTHON'
-import django
-from django.conf import settings
-from django.core.management import call_command
-settings.INSTALLED_APPS = [*settings.INSTALLED_APPS, "domains.media"]
-django.setup()
-call_command("check", databases=["default"])
-call_command("makemigrations", "media", dry_run=True, verbosity=3)
-print("End DJ-09 schema preview")
-PYTHON
-# Resolve the proposed storage group against a disposable copy of the approved lock.
-cp pyproject.toml uv.lock "$evidence/"
-python - "$evidence/pyproject.toml" <<'PYTHON'
-import sys
-from pathlib import Path
-path = Path(sys.argv[1])
-path.write_text(path.read_text().replace("dev = [\n", '''storage = ["pycflare[storages,media] @ git+https://github.com/Leydotpy/pycflare.git@f214c80de3843d47f0593386a60169c77e8bc801"]
-dev = [
-    {include-group = "storage"},
-'''))
-PYTHON
-uv lock --directory "$evidence"
-python - "$evidence/uv.lock" <<'PYTHON'
-import difflib, sys
-from pathlib import Path
-print("DJ-09 lock preview")
-print("".join(difflib.unified_diff(Path("uv.lock").read_text().splitlines(True),
-      Path(sys.argv[1]).read_text().splitlines(True), "uv.lock", "uv.lock")), end="")
-print("End DJ-09 lock preview")
-PYTHON
-uv run --locked --group jobs ruff format --diff .
-uv run --locked --group jobs ruff check .
+checks_failed=0
+uv run --locked --group jobs ruff format --diff . || checks_failed=1
+uv run --locked --group jobs ruff check . || checks_failed=1
 uv run --locked --group jobs python scripts/contracts.py
 # Check the same immutable comparison base validated by contracts.py in CI.
 if [ -n "${CONTRACT_BASE_REV:-}" ]; then
     git -C .. diff --check "$CONTRACT_BASE_REV" HEAD
 fi
-uv run --locked --group jobs mypy
+uv run --locked --group jobs mypy || checks_failed=1
 uv run --locked --group jobs python manage.py check --database default
 uv run --locked --group jobs python manage.py makemigrations --check --dry-run
 uv run --locked --group jobs python manage.py migrate --noinput
 uv run --locked --group jobs python manage.py migrate --check
+git -C .. diff --check fc01c0756adecb30ddfdab8fc4dbdfcc1d299e4a HEAD
+[ "$checks_failed" = 0 ] || exit 1
 uv run --locked --group jobs coverage run manage.py test
 uv run --locked --group jobs coverage report --show-missing
 uv run --locked --group jobs python manage.py spectacular --validate --fail-on-warn --file "$evidence/openapi.yaml"
@@ -60,6 +32,13 @@ uv export --locked --no-dev --group jobs --no-emit-project --no-annotate --quiet
     --output-file "$evidence/requirements.txt"
 uv run --locked --group jobs pip-audit --vulnerability-service pypi --require-hashes --disable-pip --strict \
     --requirement "$evidence/requirements.txt" --cache-dir "$evidence/audit-cache"
+
+# Audit the optional storage profile's registry dependencies separately. The Git SDK
+# itself is pinned by commit and covered by the adapter tests, outside PyPI's index.
+uv export --locked --only-group storage --no-emit-package pycflare --no-annotate --quiet \
+    --output-file "$evidence/storage-requirements.txt"
+uv run --locked --group jobs pip-audit --vulnerability-service pypi --require-hashes --disable-pip --strict \
+    --requirement "$evidence/storage-requirements.txt" --cache-dir "$evidence/audit-cache"
 
 uv export --project event_transport --locked --no-dev --no-emit-project --no-annotate --quiet \
     --output-file "$evidence/transport-requirements.txt"

@@ -170,7 +170,9 @@ class Registration(models.Model):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition=Q(sha256__regex=SHA, size__gt=0) & ~Q(generation="") & ~Q(detected_type=""),
+                condition=Q(sha256__regex=SHA, size__gt=0)
+                & ~Q(generation="")
+                & ~Q(detected_type=""),
                 name="media_verified_bytes",
             )
         ]
@@ -180,7 +182,9 @@ class MediaVariant(models.Model):
     """Presentation metadata describes the registered representation of this revision."""
 
     id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
-    registration = models.OneToOneField(Registration, related_name="variant", on_delete=models.PROTECT)
+    registration = models.OneToOneField(
+        Registration, related_name="variant", on_delete=models.PROTECT
+    )
     role = models.CharField(max_length=16, choices=Role)
     container = models.CharField(max_length=24)
     codec = models.CharField(max_length=32, blank=True)
