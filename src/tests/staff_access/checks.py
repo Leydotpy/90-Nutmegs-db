@@ -648,3 +648,53 @@ class StaffControls(StaffFixture):
                 platform_actor(token, permitted, authorize_target=lambda uid: uid == first.uid)
             with self.assertRaises(PermissionDenied):
                 platform_actor(token, Capability.BILLING, authorize_target=lambda uid: True)
+
+
+class EditorialAuthorityChecks(StaffFixture):
+    def test_staff_action_needs_explicit_live_platform_publication_rights(self):
+        from oauth2_provider.models import get_application_model
+
+        from config.catalogue import platform_editor, recheck_publication
+        from domains.content.commands import Schedule, ShowDraft
+        from domains.content.models import State
+        from domains.content.services import Target, create_platform, release, release_due
+
+        from .issuer import bearer_proof, live_proof
+
+        first, second = self.managers()
+        member = self.member()
+        self.appoint(first, second, member, StaffRole.OPERATIONS)
+        self.activate(member, "openid staff.read staff.action")
+        app = get_application_model().objects.get(client_id=self.admin.id)
+        token = refresh_record(member.tokens["refresh_token"], app).access_token
+        proof = bearer_proof(token, "staff.action")
+        editor = platform_editor(proof, lambda pk: live_proof(pk, "staff.action"))
+        draft = ShowDraft("club-news", "Club news", "en")
+        with self.assertRaises(PermissionDenied):
+            create_platform(editor, draft, key=uuid4())
+
+        permission = Permission.objects.get(
+            content_type__app_label="content", codename="publish_catalogue"
+        )
+        member.user.user_permissions.add(permission)
+        locked = platform_editor(proof, lambda pk: None)
+        with self.assertRaises(PermissionDenied):
+            create_platform(locked, draft, key=uuid4())
+        show = create_platform(editor, draft, key=uuid4())
+        instant = timezone.now() + timedelta(hours=1)
+        scheduled = release(
+            editor,
+            Target.of(show),
+            rights_ticket=uuid4(),
+            schedule=Schedule(instant, "UTC"),
+        )
+        member.user.user_permissions.remove(permission)
+        member.user.user_permissions.add(permission)
+        with patch("django.utils.timezone.now", return_value=instant):
+            with self.assertRaises(PermissionDenied):
+                release_due(Target.of(scheduled), recheck_publication)
+        scheduled.refresh_from_db()
+        self.assertEqual(scheduled.status, State.SCHEDULED)
+        self.assertEqual(self.revoke(first, member).status, 204)
+        with self.assertRaises(PermissionDenied):
+            create_platform(editor, draft, key=uuid4())

@@ -97,9 +97,7 @@ def detail(feed: Feed, identity: UUID | str) -> Item | None:
     return visible.filter(slug=identity).first()
 
 
-def page(
-    feed: Feed, *, viewer: UUID, size: int = 25, cursor: str | None = None
-) -> Page:
+def page(feed: Feed, *, viewer: UUID, size: int = 25, cursor: str | None = None) -> Page:
     if type(size) is not int or not 1 <= size <= 100:
         raise InvalidPage("invalid_page_size")
     # Never include the viewer identifier in a readable token.
