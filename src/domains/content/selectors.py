@@ -1,0 +1,131 @@
+"""Live public metadata only. No selector grants playback or commercial access."""
+
+import hashlib
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Literal
+from uuid import UUID
+
+from django.core import signing
+from django.db.models import Q, QuerySet
+from django.utils import timezone
+
+from .models import Episode, Ownership, Season, Show, State, Visibility
+
+type Kind = Literal["show", "season", "episode"]
+type Item = Show | Season | Episode
+
+CURSOR_TTL = timedelta(minutes=15)
+SALT = "content.publications.v1"
+
+
+class InvalidPage(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class Feed:
+    kind: Kind
+    show_id: UUID | None = None
+    season_id: UUID | None = None
+
+    def __post_init__(self) -> None:
+        if (
+            self.kind not in {"show", "season", "episode"}
+            or (self.kind == "show") != (self.show_id is None)
+            or (self.season_id is not None and self.kind != "episode")
+        ):
+            raise InvalidPage("invalid_filter")
+
+
+@dataclass(frozen=True)
+class Page:
+    results: list[Item]
+    next_cursor: str | None
+
+
+def _live_episodes(at: datetime) -> QuerySet[Episode]:
+    return Episode.objects.filter(
+        Q(season_id=None) | Q(season__status=State.PUBLISHED, season__published_at__lte=at),
+        status=State.PUBLISHED,
+        published_at__lte=at,
+        show__ownership=Ownership.PLATFORM,
+        show__status=State.PUBLISHED,
+        show__published_at__lte=at,
+    )
+
+
+def window(episode_id: UUID) -> Literal["public", "premium", "closed"]:
+    """Editorial timing input for DJ-12. Even an open premium window requires its decision."""
+    now = timezone.now()
+    item = _live_episodes(now).filter(pk=episode_id).first()
+    if item:
+        if item.visibility == Visibility.PUBLIC and item.public_available_at:
+            if item.public_available_at <= now:
+                return "public"
+        if item.premium_available_at and item.premium_available_at <= now:
+            return "premium"
+    return "closed"
+
+
+def _visible(feed: Feed, at: datetime) -> QuerySet[Item]:
+    if feed.kind == "show":
+        return Show.objects.filter(
+            status=State.PUBLISHED, ownership=Ownership.PLATFORM, published_at__lte=at
+        ).select_related("topic")
+    if feed.kind == "season":
+        return Season.objects.filter(
+            status=State.PUBLISHED,
+            published_at__lte=at,
+            show_id=feed.show_id,
+            show__ownership=Ownership.PLATFORM,
+            show__status=State.PUBLISHED,
+            show__published_at__lte=at,
+        )
+    rows = _live_episodes(at).filter(
+        show_id=feed.show_id, visibility=Visibility.PUBLIC, public_available_at__lte=at
+    )
+    if feed.season_id:
+        rows = rows.filter(season_id=feed.season_id)
+    return rows.select_related("topic")
+
+
+def detail(feed: Feed, identity: UUID | str) -> Item | None:
+    visible = _visible(feed, timezone.now())
+    if isinstance(identity, UUID):
+        return visible.filter(pk=identity).first()
+    return visible.filter(slug=identity).first()
+
+
+def page(
+    feed: Feed, *, viewer: UUID, size: int = 25, cursor: str | None = None
+) -> Page:
+    if type(size) is not int or not 1 <= size <= 100:
+        raise InvalidPage("invalid_page_size")
+    # Never include the viewer identifier in a readable token.
+    scope = hashlib.sha256(f"{viewer}:{feed}:{size}:newest".encode()).hexdigest()
+    now = timezone.now()
+    at = now
+    boundary = Q()
+    if cursor is not None:
+        try:
+            binding, start, previous, pk = signing.loads(cursor, salt=SALT, max_age=CURSOR_TTL)
+            at = datetime.fromisoformat(start)
+            stamp = datetime.fromisoformat(previous)
+            if binding != scope or not now - CURSOR_TTL < at <= now:
+                raise InvalidPage("invalid_cursor")
+            boundary = Q(published_at__lt=stamp) | Q(published_at=stamp, pk__lt=UUID(pk))
+        except (signing.BadSignature, ValueError, TypeError) as exc:
+            raise InvalidPage("invalid_cursor") from exc
+    # Freeze the upper bound for publication and timed public availability. Always recheck
+    # withdrawal and parent state. The extra row replaces an unbounded COUNT(*).
+    rows = list(_visible(feed, at).filter(boundary).order_by("-published_at", "-id")[: size + 1])
+    following = None
+    if len(rows) > size:
+        rows.pop()
+        last = rows[-1]
+        assert last.published_at is not None
+        following = signing.dumps(
+            [scope, at.isoformat(), last.published_at.isoformat(), str(last.pk)], salt=SALT
+        )
+    return Page(rows, following)

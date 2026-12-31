@@ -116,9 +116,10 @@ def _validate(draft: Draft) -> None:
         for stamp in (draft.premium_available_at, draft.public_available_at):
             if stamp is not None and timezone.is_naive(stamp):
                 raise ValidationError("Release times must include an offset.")
-        if draft.season_id and not Season.objects.filter(
-            pk=draft.season_id, show_id=draft.show_id
-        ).exists():
+        if (
+            draft.season_id
+            and not Season.objects.filter(pk=draft.season_id, show_id=draft.show_id).exists()
+        ):
             raise PermissionDenied
 
 
@@ -198,9 +199,12 @@ def _eligible(show: Show, item: Item) -> None:
     if not isinstance(item, Show) and show.status != State.PUBLISHED:
         raise Conflict("parent_unpublished")
     if isinstance(item, Episode):
-        if item.season_id and not Season.objects.filter(
-            pk=item.season_id, show=show, status=State.PUBLISHED
-        ).exists():
+        if (
+            item.season_id
+            and not Season.objects.filter(
+                pk=item.season_id, show=show, status=State.PUBLISHED
+            ).exists()
+        ):
             raise Conflict("parent_unpublished")
         if item.visibility == Visibility.PLAN:
             raise Conflict("plan_rule_unavailable")
