@@ -249,7 +249,7 @@ class Alias(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=("entity", "normalized"), name="football_alias")
+            models.UniqueConstraint(fields=("entity", "normalized"), name="football_alias_key")
         ]
 
 
@@ -262,7 +262,7 @@ class Observation(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=("entity", "revision"), name="football_observation")
+            models.UniqueConstraint(fields=("entity", "revision"), name="football_observation_key")
         ]
 
 

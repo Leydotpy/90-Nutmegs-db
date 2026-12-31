@@ -411,7 +411,8 @@ class CatalogueSchemaTests(TransactionTestCase):
             MigrationExecutor(connection).migrate([("content", target)])
 
         tip = "0003_season_namespace"
-        self.addCleanup(migrate, tip)
+        leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
+        self.addCleanup(lambda: MigrationExecutor(connection).migrate(leaves))
         migrate(None)
         self.assertNotIn(Show._meta.db_table, connection.introspection.table_names())
         migrate(tip)

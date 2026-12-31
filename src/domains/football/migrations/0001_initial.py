@@ -265,7 +265,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='alias',
-            constraint=models.UniqueConstraint(fields=('entity', 'normalized'), name='football_alias'),
+            constraint=models.UniqueConstraint(fields=('entity', 'normalized'), name='football_alias_key'),
         ),
         migrations.AddConstraint(
             model_name='contentfootballlink',
@@ -285,7 +285,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='observation',
-            constraint=models.UniqueConstraint(fields=('entity', 'revision'), name='football_observation'),
+            constraint=models.UniqueConstraint(fields=('entity', 'revision'), name='football_observation_key'),
         ),
         migrations.AddConstraint(
             model_name='projectionrepair',
