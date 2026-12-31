@@ -2,11 +2,13 @@
 
 import hashlib
 import json
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from uuid import UUID, uuid4
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from .commands import (
@@ -273,20 +275,29 @@ def restore(editor: Editor, target: Target) -> Item:
     return item
 
 
-def due(limit: int = 50) -> list[Target]:
-    """Read a bounded batch. Workers can race because release_due compares the version."""
-    if not 1 <= limit <= 100:
+def due(batch_size: int = 50) -> Iterator[Target]:
+    """Scan up to the tick time in bounded pages. A denied item cannot starve the next page."""
+    if not 1 <= batch_size <= 100:
         raise ValueError("Use a batch of 1 to 100 items.")
-    rows: list[Item] = []
-    now = timezone.now()
+    cutoff = timezone.now()
     for model in (Show, Season, Episode):
-        rows.extend(
-            model.objects.filter(status=State.SCHEDULED, scheduled_for__lte=now).order_by(
-                "scheduled_for", "id"
-            )[:limit]
-        )
-    rows.sort(key=lambda item: (item.scheduled_for or now, item.pk))
-    return [Target.of(item) for item in rows[:limit]]
+        rows = model.objects.filter(status=State.SCHEDULED, scheduled_for__lte=cutoff)
+        fields = ["id", "scheduled_for", "version"]
+        if model is not Show:
+            fields.append("show_id")
+        boundary = Q()
+        while True:
+            batch = list(
+                rows.filter(boundary).only(*fields).order_by("scheduled_for", "id")[:batch_size]
+            )
+            for item in batch:
+                yield Target.of(item)
+            if len(batch) < batch_size:
+                break
+            last = batch[-1]
+            boundary = Q(scheduled_for__gt=last.scheduled_for) | Q(
+                scheduled_for=last.scheduled_for, pk__gt=last.pk
+            )
 
 
 @authorize()

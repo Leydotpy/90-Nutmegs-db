@@ -655,6 +655,7 @@ class EditorialAuthorityChecks(StaffFixture):
         from oauth2_provider.models import get_application_model
 
         from config.catalogue import platform_editor, recheck_publication
+        from config.publish_catalogue import run
         from domains.content.commands import Schedule, ShowDraft
         from domains.content.models import State
         from domains.content.services import Target, create_platform, release, release_due
@@ -690,9 +691,20 @@ class EditorialAuthorityChecks(StaffFixture):
         )
         member.user.user_permissions.remove(permission)
         member.user.user_permissions.add(permission)
+        next_show = create_platform(editor, ShowDraft("rounds", "Rounds", "en"), key=uuid4())
+        release(
+            editor,
+            Target.of(next_show),
+            rights_ticket=uuid4(),
+            schedule=Schedule(instant, "UTC"),
+        )
         with patch("django.utils.timezone.now", return_value=instant):
             with self.assertRaises(PermissionDenied):
                 release_due(Target.of(scheduled), recheck_publication)
+            self.assertEqual(run(), (1, 1))
+            self.assertEqual(run(), (0, 1))
+        next_show.refresh_from_db()
+        self.assertEqual(next_show.status, State.PUBLISHED)
         scheduled.refresh_from_db()
         self.assertEqual(scheduled.status, State.SCHEDULED)
         self.assertEqual(self.revoke(first, member).status, 204)

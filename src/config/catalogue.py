@@ -44,7 +44,7 @@ def _current(user_id: UUID, appointment_id: UUID) -> Mandate:
     ):
         raise PermissionDenied
     grant = (
-        User.user_permissions.through.objects.select_for_update()
+        User.user_permissions.through.objects.select_for_update(of=("self",))
         .filter(
             user_id=owner.pk,
             permission__content_type__app_label="content",

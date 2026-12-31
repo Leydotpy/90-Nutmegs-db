@@ -154,9 +154,7 @@ class CatalogueTests(CatalogueFixture, TestCase):
         with self.assertRaises(PermissionDenied):
             replace_draft(self.editor, Target.of(item), self.draft(show_id=other.pk))
         with self.assertRaises(PermissionDenied):
-            release(
-                self.editor, replace(Target.of(item), show_id=other.pk), rights_ticket=uuid4()
-            )
+            release(self.editor, replace(Target.of(item), show_id=other.pk), rights_ticket=uuid4())
 
     def test_database_guards_against_reparenting_rogue_states_and_audit_edits(self):
         other = self.make(ShowDraft("another", "Another", "en"))
@@ -204,9 +202,9 @@ class CatalogueTests(CatalogueFixture, TestCase):
         item = self.schedule(self.show, start)
         target = Target.of(item)
         self.assertFalse(release_due(target, self.recheck))
-        self.assertEqual(due(), [])
+        self.assertEqual(list(due()), [])
         with patch("django.utils.timezone.now", return_value=start):
-            self.assertEqual(due(), [target])
+            self.assertEqual(list(due()), [target])
             with self.assertRaises(PermissionDenied):
                 release_due(target, deny)
             self.assertTrue(release_due(target, self.recheck))
@@ -217,6 +215,20 @@ class CatalogueTests(CatalogueFixture, TestCase):
         self.assertEqual(audit.rights_ticket, original.rights_ticket)
         self.assertEqual(audit.actor_id, self.grant.actor_id)
         self.assertIsNone(detail(self.shows, item.pk))
+
+    def test_due_batch_does_not_skip_siblings_or_revive_denied_grants(self):
+        start = timezone.now() + timedelta(hours=1)
+        self.publish(self.show)
+        for i in range(4):
+            self.schedule(self.make(self.draft(f"game-{i}")), start)
+        with patch("django.utils.timezone.now", return_value=start):
+            targets = due(batch_size=1)
+            with self.assertRaises(PermissionDenied):
+                release_due(next(targets), deny)
+            for target in targets:
+                self.assertTrue(release_due(target, self.recheck))
+            self.assertEqual(len(list(due())), 1)
+            self.assertEqual(len(page(self.episodes, viewer=self.viewer).results), 3)
 
     def test_cancellation_cannot_publish_a_later_revision(self):
         start = timezone.now() + timedelta(hours=1)
