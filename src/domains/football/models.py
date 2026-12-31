@@ -44,38 +44,50 @@ class Entity(models.Model):
                 name="football_valid_entity",
             ),
         ]
-        indexes = [
-            models.Index(fields=["kind", "-created_at", "-id"], name="football_browse")
-        ]
+        indexes = [models.Index(fields=["kind", "-created_at", "-id"], name="football_browse")]
 
 
 class Region(Entity):
     entity_ptr = models.OneToOneField(
-        Entity, parent_link=True, primary_key=True, on_delete=models.CASCADE, related_name="as_region"
+        Entity,
+        parent_link=True,
+        primary_key=True,
+        on_delete=models.CASCADE,
+        related_name="as_region",
     )
 
 
 class Country(Entity):
     entity_ptr = models.OneToOneField(
-        Entity, parent_link=True, primary_key=True, on_delete=models.CASCADE, related_name="as_country"
+        Entity,
+        parent_link=True,
+        primary_key=True,
+        on_delete=models.CASCADE,
+        related_name="as_country",
     )
     region = models.ForeignKey(Region, on_delete=models.PROTECT, related_name="countries")
 
 
 class Competition(Entity):
     entity_ptr = models.OneToOneField(
-        Entity, parent_link=True, primary_key=True, on_delete=models.CASCADE, related_name="as_competition"
+        Entity,
+        parent_link=True,
+        primary_key=True,
+        on_delete=models.CASCADE,
+        related_name="as_competition",
     )
     region = models.ForeignKey(Region, on_delete=models.PROTECT, related_name="competitions")
 
 
 class CompetitionSeason(Entity):
     entity_ptr = models.OneToOneField(
-        Entity, parent_link=True, primary_key=True, on_delete=models.CASCADE, related_name="as_competitionseason"
+        Entity,
+        parent_link=True,
+        primary_key=True,
+        on_delete=models.CASCADE,
+        related_name="as_competitionseason",
     )
-    competition = models.ForeignKey(
-        Competition, on_delete=models.PROTECT, related_name="seasons"
-    )
+    competition = models.ForeignKey(Competition, on_delete=models.PROTECT, related_name="seasons")
     starts_on = models.DateField()
     ends_on = models.DateField()
 
@@ -107,7 +119,11 @@ class Team(Entity):
 
 class Person(Entity):
     entity_ptr = models.OneToOneField(
-        Entity, parent_link=True, primary_key=True, on_delete=models.CASCADE, related_name="as_person"
+        Entity,
+        parent_link=True,
+        primary_key=True,
+        on_delete=models.CASCADE,
+        related_name="as_person",
     )
     country = models.ForeignKey(
         Country, on_delete=models.PROTECT, related_name="people", null=True, blank=True
@@ -139,9 +155,7 @@ class SquadMembership(models.Model):
                 fields=("person", "team", "role", "starts_at"), name="football_stint_key"
             ),
         ]
-        indexes = [
-            models.Index(fields=["person", "role", "-starts_at"], name="football_stints")
-        ]
+        indexes = [models.Index(fields=["person", "role", "-starts_at"], name="football_stints")]
 
 
 class Status(models.TextChoices):
@@ -154,7 +168,11 @@ class Status(models.TextChoices):
 
 class Fixture(Entity):
     entity_ptr = models.OneToOneField(
-        Entity, parent_link=True, primary_key=True, on_delete=models.CASCADE, related_name="as_fixture"
+        Entity,
+        parent_link=True,
+        primary_key=True,
+        on_delete=models.CASCADE,
+        related_name="as_fixture",
     )
     season = models.ForeignKey(
         CompetitionSeason, null=True, blank=True, on_delete=models.PROTECT, related_name="fixtures"
@@ -198,7 +216,11 @@ class EventKind(models.TextChoices):
 
 class MatchEvent(Entity):
     entity_ptr = models.OneToOneField(
-        Entity, parent_link=True, primary_key=True, on_delete=models.CASCADE, related_name="as_matchevent"
+        Entity,
+        parent_link=True,
+        primary_key=True,
+        on_delete=models.CASCADE,
+        related_name="as_matchevent",
     )
     fixture = models.ForeignKey(Fixture, on_delete=models.PROTECT, related_name="incidents")
     event_kind = models.CharField(max_length=16, choices=EventKind)

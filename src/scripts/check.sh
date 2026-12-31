@@ -9,17 +9,6 @@ trap 'rm -rf "$evidence"' EXIT
 uv sync --locked --group jobs
 UV_PROJECT_ENVIRONMENT="$PWD/event_transport/.venv" uv sync --project event_transport --locked --no-dev
 uv run --locked --group jobs python -m pip check
-# DJ-08 schema preview in a disposable process before installing the new app.
-uv run --locked --group jobs python - <<'PYTHON'
-import django
-from django.conf import settings
-from django.core.management import call_command
-settings.INSTALLED_APPS = [*settings.INSTALLED_APPS, "domains.football"]
-django.setup()
-call_command("check", databases=["default"])
-call_command("makemigrations", "football", dry_run=True, verbosity=3)
-print("End DJ-08 schema preview")
-PYTHON
 uv run --locked --group jobs ruff format --diff .
 uv run --locked --group jobs ruff check .
 uv run --locked --group jobs python scripts/contracts.py

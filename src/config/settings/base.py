@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "domains.identity.apps.IdentityConfig",
     "domains.events",
     "domains.content",
+    "domains.football",
 ]
 MIDDLEWARE = [
     "config.http.RequestContext",
