@@ -188,9 +188,7 @@ def transfers(studio: Studio, tenant: UUID, *, after: UUID | None = None) -> lis
     ]
 
 
-def save_profile(
-    studio: Studio, name: str, *, bio: str = "", if_match: str | None = None
-) -> dict:
+def save_profile(studio: Studio, name: str, *, bio: str = "", if_match: str | None = None) -> dict:
     expected = version(studio.subject, if_match) if if_match is not None else 0
     row = teams.profile(studio, name, bio=bio, version=expected)
     return {"name": row.name, "bio": row.bio, "etag": etag(row.pk, row.version)}

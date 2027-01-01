@@ -731,7 +731,7 @@ class AccessBoundaryTests(CreatorFixture):
             try:
                 networks.accept_transfer(self.other, self.away.pk, offered.id, show.pk, 1)
                 return True
-            except (PermissionDenied, Conflict):
+            except PermissionDenied, Conflict:
                 return False
 
         self.assertCountEqual(parallel(accept, accept), [True, False])
