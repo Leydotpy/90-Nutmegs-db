@@ -523,7 +523,15 @@ class FootballSchemaTests(TransactionTestCase):
             MigrationExecutor(connection).migrate([("football", target)])
 
         tip = "0003_geography"
-        self.addCleanup(migrate, tip)
+        # Rolling back football also removes dependent tables such as library follows.
+        leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
+
+        def restore_graph():
+            MigrationExecutor(connection).migrate(leaves)
+            applied = MigrationExecutor(connection).loader.applied_migrations
+            self.assertTrue(set(leaves).issubset(applied))
+
+        self.addCleanup(restore_graph)
         migrate(None)
         self.assertNotIn(Entity._meta.db_table, connection.introspection.table_names())
         migrate(tip)
