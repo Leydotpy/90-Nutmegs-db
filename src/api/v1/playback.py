@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import path
-from drf_spectacular.extensions import OpenApiAuthenticationExtension
+from drf_spectacular.extensions import OpenApiAuthenticationExtension, OpenApiSerializerExtension
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers
@@ -81,6 +81,20 @@ class Checkpoint(StrictInput):
     position_ms = serializers.IntegerField(min_value=0, max_value=MAX_MS)
 
 
+class StrictSchema(OpenApiSerializerExtension):
+    """PATCH replaces one checkpoint. The three fields form an indivisible command."""
+
+    target_class = StrictInput
+    match_subclasses = True
+
+    def map_serializer(self, auto_schema, direction):
+        schema = auto_schema._map_serializer(self.target, direction, bypass_extensions=True)
+        schema["additionalProperties"] = False
+        if isinstance(self.target, Checkpoint):
+            schema["required"] = sorted(self.target.fields)
+        return schema
+
+
 class PlaybackState(serializers.Serializer):
     session = serializers.UUIDField()
     device = serializers.UUIDField()
@@ -124,7 +138,9 @@ def version(value: str | None) -> Version:
     raise Conflict("stale_version")
 
 
-def legacy_checkpoint(player: Player, episode: UUID, expected: Version, sequence: int, seconds: int) -> Snapshot:
+def legacy_checkpoint(
+    player: Player, episode: UUID, expected: Version, sequence: int, seconds: int
+) -> Snapshot:
     """DJ-23 compatibility seam for a seconds-only partial update."""
     integer(seconds, 0, MAX_MS // 1000)
     return sessions.checkpoint(player, episode, expected, sequence, Event.HEARTBEAT, seconds * 1000)
@@ -149,19 +165,29 @@ class Boundary(APIView):
     def handle_exception(self, exc):
         if isinstance(exc, Conflict):
             code = str(exc)
-            status = {"precondition_required": 428, "stale_version": 412, "checkpoint_too_soon": 429}.get(code, 409)
+            status = {
+                "precondition_required": 428,
+                "stale_version": 412,
+                "checkpoint_too_soon": 429,
+            }.get(code, 409)
         elif isinstance(exc, PermissionDenied):
             status, code = 404, "unavailable"
         elif isinstance(exc, ValidationError):
             status, code = 400, "invalid_request"
         elif isinstance(exc, APIException):
-            status, code = exc.status_code, "authentication_required" if exc.status_code == 401 else "invalid_request"
+            status, code = (
+                exc.status_code,
+                "authentication_required" if exc.status_code == 401 else "invalid_request",
+            )
         else:
             return super().handle_exception(exc)
-        response = Response({
-            "error": {"code": code, "message": "Playback request declined.", "details": {}},
-            "request_id": request_id.get() or str(uuid4()),
-        }, status=status)
+        response = Response(
+            {
+                "error": {"code": code, "message": "Playback request declined.", "details": {}},
+                "request_id": request_id.get() or str(uuid4()),
+            },
+            status=status,
+        )
         if status == 401:
             response["WWW-Authenticate"] = "Bearer"
         if status == 429:
@@ -181,8 +207,11 @@ class Create(Boundary):
     @extend_schema(
         request=Start,
         parameters=[
-            OpenApiParameter("Idempotency-Key", OpenApiTypes.UUID, OpenApiParameter.HEADER, required=True),
-            precondition(False), etag,
+            OpenApiParameter(
+                "Idempotency-Key", OpenApiTypes.UUID, OpenApiParameter.HEADER, required=True
+            ),
+            precondition(False),
+            etag,
         ],
         responses={201: PlaybackState, **errors},
     )
@@ -192,7 +221,9 @@ class Create(Boundary):
         key = serializers.UUIDField().run_validation(request.headers.get("Idempotency-Key"))
         previous = request.headers.get("If-Match")
         value = sessions.start(
-            request.auth, key=key, previous=version(previous) if previous is not None else None,
+            request.auth,
+            key=key,
+            previous=version(previous) if previous is not None else None,
             **body.validated_data,
         )
         response = result(value, 201)
@@ -201,33 +232,62 @@ class Create(Boundary):
 
 
 class Current(Boundary):
-    @extend_schema(parameters=[etag], responses={200: PlaybackState, 204: None, 401: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT, 409: OpenApiTypes.OBJECT})
+    @extend_schema(
+        parameters=[etag],
+        responses={
+            200: PlaybackState,
+            204: None,
+            401: OpenApiTypes.OBJECT,
+            404: OpenApiTypes.OBJECT,
+            409: OpenApiTypes.OBJECT,
+        },
+    )
     def get(self, request):
         value = sessions.active(request.auth)
         return result(value) if value else Response(status=204)
 
 
 class Progress(Boundary):
-    @extend_schema(request=Checkpoint, parameters=[precondition(True), etag],
-                   responses={200: PlaybackState, 429: OpenApiTypes.OBJECT, **errors})
+    @extend_schema(
+        request=Checkpoint,
+        parameters=[precondition(True), etag],
+        responses={200: PlaybackState, 429: OpenApiTypes.OBJECT, **errors},
+    )
     def patch(self, request, episode_id: UUID):
         expected = version(request.headers.get("If-Match"))
         body = Checkpoint(data=request.data)
         body.is_valid(raise_exception=True)
         data = body.validated_data
-        return result(sessions.checkpoint(
-            request.auth, episode_id, expected, data["sequence"], Event(data["event"]), data["position_ms"],
-        ))
+        return result(
+            sessions.checkpoint(
+                request.auth,
+                episode_id,
+                expected,
+                data["sequence"],
+                Event(data["event"]),
+                data["position_ms"],
+            )
+        )
 
 
 class ContinueListening(Boundary):
-    @extend_schema(parameters=[OpenApiParameter("cursor", str), OpenApiParameter("limit", int)],
-                   responses={200: ResumePage, 400: OpenApiTypes.OBJECT, 401: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT, 409: OpenApiTypes.OBJECT})
+    @extend_schema(
+        parameters=[OpenApiParameter("cursor", str), OpenApiParameter("limit", int)],
+        responses={
+            200: ResumePage,
+            400: OpenApiTypes.OBJECT,
+            401: OpenApiTypes.OBJECT,
+            404: OpenApiTypes.OBJECT,
+            409: OpenApiTypes.OBJECT,
+        },
+    )
     def get(self, request):
         params = request.query_params
         if set(params) - {"limit", "cursor"} or any(len(params.getlist(k)) != 1 for k in params):
             raise ValidationError("Invalid query.")
-        limit = serializers.IntegerField(min_value=1, max_value=10).run_validation(params.get("limit", "5"))
+        limit = serializers.IntegerField(min_value=1, max_value=10).run_validation(
+            params.get("limit", "5")
+        )
         page = continuing(request.auth, cursor=params.get("cursor"), limit=limit)
         return Response(ResumePage(page).data)
 

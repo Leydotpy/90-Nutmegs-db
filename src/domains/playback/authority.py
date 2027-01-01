@@ -101,13 +101,18 @@ def readable(player: Player) -> ListenerHistory | None:
     elif isinstance(viewer, Guest):
         proof = viewer.current()
         row = histories.filter(guest=proof.guest).first()
-        if row and (row.merged_into_id or row.expires_at != proof.expires or proof.expires <= timezone.now()):
+        if row and (
+            row.merged_into_id or row.expires_at != proof.expires or proof.expires <= timezone.now()
+        ):
             raise PermissionDenied
     else:
         raise PermissionDenied
-    if row and PlaybackDevice.objects.filter(
-        history=row, installation=player.installation, revoked_at__isnull=False
-    ).exists():
+    if (
+        row
+        and PlaybackDevice.objects.filter(
+            history=row, installation=player.installation, revoked_at__isnull=False
+        ).exists()
+    ):
         raise PermissionDenied
     return row
 
@@ -125,8 +130,13 @@ class Timeline:
     @classmethod
     def saved(cls, progress: PlaybackProgress) -> "Timeline":
         return cls(
-            progress.tenant, progress.generation, progress.episode_version,
-            progress.duration_ms, progress.epoch, progress.mapping_revision, progress.offset_ms,
+            progress.tenant,
+            progress.generation,
+            progress.episode_version,
+            progress.duration_ms,
+            progress.epoch,
+            progress.mapping_revision,
+            progress.offset_ms,
         )
 
 
@@ -163,11 +173,14 @@ def authorize(player: Player, item: Episode, programme: UUID | None) -> Timeline
         integer(mapping.duration_ms, 1)
         integer(mapping.offset_ms, 0, MAX_MS - mapping.duration_ms)
     decision = AccessPolicy.evaluate(
-        listener, resource, Action.LIVE if mapping else Action.STREAM,
+        listener,
+        resource,
+        Action.LIVE if mapping else Action.STREAM,
         gate=mapping.gate if mapping else None,
     )
     if (
-        not decision.allowed or decision.revision != item.version
+        not decision.allowed
+        or decision.revision != item.version
         or decision.generation != generation
         or (decision.expires_at is not None and decision.expires_at <= timezone.now())
     ):
@@ -176,8 +189,13 @@ def authorize(player: Player, item: Episode, programme: UUID | None) -> Timeline
         if mapping.expires <= timezone.now():
             raise PermissionDenied
         return Timeline(
-            tenant, generation, item.version, mapping.duration_ms, mapping.epoch,
-            mapping.revision, mapping.offset_ms,
+            tenant,
+            generation,
+            item.version,
+            mapping.duration_ms,
+            mapping.epoch,
+            mapping.revision,
+            mapping.offset_ms,
         )
     if not item.duration_ms or item.duration_ms > MAX_MS:
         raise PermissionDenied

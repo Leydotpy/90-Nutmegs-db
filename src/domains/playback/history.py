@@ -28,7 +28,10 @@ def continuing(player: Player, *, cursor: str | None = None, limit: int = 5) -> 
             raise ValidationError("invalid_cursor")
         return {"results": [], "next_cursor": None}
     rows = PlaybackProgress.objects.filter(
-        history=owner, programme=None, completed_at=None, position_ms__gt=0,
+        history=owner,
+        programme=None,
+        completed_at=None,
+        position_ms__gt=0,
     ).select_related("episode__show")
     if cursor is not None:
         try:
@@ -40,8 +43,10 @@ def continuing(player: Player, *, cursor: str | None = None, limit: int = 5) -> 
             if revision != owner.revision:
                 raise Conflict("collection_changed")
             played = datetime.fromisoformat(when)
-            rows = rows.filter(Q(last_played_at__lt=played) | Q(last_played_at=played, pk__lt=UUID(key)))
-        except (ValueError, TypeError, signing.BadSignature):
+            rows = rows.filter(
+                Q(last_played_at__lt=played) | Q(last_played_at=played, pk__lt=UUID(key))
+            )
+        except ValueError, TypeError, signing.BadSignature:
             raise ValidationError("invalid_cursor") from None
     # Bound work even if every candidate has been withdrawn or lost its entitlement.
     page = list(rows.order_by("-last_played_at", "-pk")[: limit + 1])
@@ -52,15 +57,20 @@ def continuing(player: Player, *, cursor: str | None = None, limit: int = 5) -> 
                 continue
         except PermissionDenied:
             continue
-        results.append({
-            "episode": row.episode_id, "position_ms": row.position_ms,
-            "duration_ms": row.duration_ms, "last_played_at": row.last_played_at,
-        })
+        results.append(
+            {
+                "episode": row.episode_id,
+                "position_ms": row.position_ms,
+                "duration_ms": row.duration_ms,
+                "last_played_at": row.last_played_at,
+            }
+        )
     next_cursor = None
     if len(page) > limit:
         last = page[limit - 1]
         next_cursor = signing.dumps(
-            [str(owner.pk), owner.revision, last.last_played_at.isoformat(), str(last.pk)], salt=SALT
+            [str(owner.pk), owner.revision, last.last_played_at.isoformat(), str(last.pk)],
+            salt=SALT,
         )
     return {"results": results, "next_cursor": next_cursor}
 
@@ -83,8 +93,9 @@ def merge(listener: Listener, guest: Guest) -> int:
         return 0
     existing = PlaybackProgress.objects.filter(history=owner, programme=None).values("episode_id")
     incoming = list(
-        PlaybackProgress.objects.filter(history=source, programme=None)
-        .exclude(episode_id__in=existing)
+        PlaybackProgress.objects.filter(history=source, programme=None).exclude(
+            episode_id__in=existing
+        )
     )
     for row in incoming:
         row.history = owner
@@ -106,7 +117,8 @@ def purge_expired(*, limit: int = 50) -> int:
     due = list(
         ListenerHistory.objects.select_for_update(skip_locked=True)
         .filter(guest__isnull=False, expires_at__lte=timezone.now())
-        .order_by("expires_at", "pk").values_list("pk", flat=True)[:limit]
+        .order_by("expires_at", "pk")
+        .values_list("pk", flat=True)[:limit]
     )
     ListenerHistory.objects.filter(pk__in=due).delete()
     return len(due)

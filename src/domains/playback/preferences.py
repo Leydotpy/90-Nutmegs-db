@@ -49,7 +49,8 @@ def configure(listener: Listener, settings: Settings, *, for_episode: UUID | Non
             raise PermissionDenied
         show = item.show
     PlaybackPreference.objects.update_or_create(
-        history=owner, show=show,
+        history=owner,
+        show=show,
         defaults={
             "rate_milli": settings.rate_milli,
             "rewind_seconds": settings.rewind_seconds,

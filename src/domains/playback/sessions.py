@@ -71,10 +71,20 @@ class Snapshot:
 def _snapshot(session: ListeningSession) -> Snapshot:
     progress = session.progress
     return Snapshot(
-        session.pk, session.device_id, progress.episode_id, session.state,
-        session.sequence, session.version, progress.position_ms, progress.duration_ms,
-        session.rate_milli, session.expires_at, progress.programme, progress.epoch,
-        progress.mapping_revision, progress.offset_ms + progress.position_ms if progress.programme else None,
+        session.pk,
+        session.device_id,
+        progress.episode_id,
+        session.state,
+        session.sequence,
+        session.version,
+        progress.position_ms,
+        progress.duration_ms,
+        session.rate_milli,
+        session.expires_at,
+        progress.programme,
+        progress.epoch,
+        progress.mapping_revision,
+        progress.offset_ms + progress.position_ms if progress.programme else None,
     )
 
 
@@ -137,8 +147,14 @@ def _reset(progress: PlaybackProgress, now: datetime) -> None:
 
 @transaction.atomic
 def start(
-    player: Player, episode: UUID, *, key: UUID, previous: Version | None = None,
-    restart: bool = False, rate_milli: int | None = None, programme: UUID | None = None,
+    player: Player,
+    episode: UUID,
+    *,
+    key: UUID,
+    previous: Version | None = None,
+    restart: bool = False,
+    rate_milli: int | None = None,
+    programme: UUID | None = None,
 ) -> Snapshot:
     identifier(key)
     if type(restart) is not bool:
@@ -152,8 +168,9 @@ def start(
     device = _device(owner, player.installation, register=True)
     item = episode_for(episode)
     basis = authorize(player, item, programme)
-    intent = _hash(device.pk, episode, programme, restart, rate_milli,
-                   asdict(previous) if previous else None)
+    intent = _hash(
+        device.pk, episode, programme, restart, rate_milli, asdict(previous) if previous else None
+    )
     sessions = ListeningSession.objects.filter(history=owner)
     prior = sessions.select_related("progress").filter(key=key).first()
     now = timezone.now()
@@ -175,10 +192,15 @@ def start(
         _stop(current)
 
     if owner.guest and PlaybackProgress.objects.filter(history=owner).count() >= 50:
-        if not PlaybackProgress.objects.filter(history=owner, episode=item, programme=programme).exists():
+        if not PlaybackProgress.objects.filter(
+            history=owner, episode=item, programme=programme
+        ).exists():
             raise Conflict("guest_limit")
     progress, created = PlaybackProgress.objects.get_or_create(
-        history=owner, episode=item, programme=programme, defaults=asdict(basis),
+        history=owner,
+        episode=item,
+        programme=programme,
+        defaults=asdict(basis),
     )
     if not created:
         if Timeline.saved(progress) != basis:
@@ -195,8 +217,13 @@ def start(
         progress.save()
     rate = rate_milli or resolve(owner, item.show_id).rate_milli
     session = ListeningSession.objects.create(
-        history=owner, device=device, progress=progress, key=key,
-        request_hash=intent, rate_milli=rate, expires_at=now + LEASE,
+        history=owner,
+        device=device,
+        progress=progress,
+        key=key,
+        request_hash=intent,
+        rate_milli=rate,
+        expires_at=now + LEASE,
     )
     changed(owner)
     return _snapshot(session)
@@ -210,7 +237,9 @@ def active(player: Player) -> Snapshot | None:
         return None
     session = (
         ListeningSession.objects.select_related("progress__episode__show")
-        .filter(history=owner, state__in=OPEN, expires_at__gt=timezone.now(), device__revoked_at=None)
+        .filter(
+            history=owner, state__in=OPEN, expires_at__gt=timezone.now(), device__revoked_at=None
+        )
         .first()
     )
     if not session:
@@ -257,7 +286,12 @@ def _move(session: ListeningSession, event: Event, position: int, now: datetime)
 
 @transaction.atomic
 def checkpoint(
-    player: Player, episode: UUID, expected: Version, sequence: int, event: Event, position_ms: int,
+    player: Player,
+    episode: UUID,
+    expected: Version,
+    sequence: int,
+    event: Event,
+    position_ms: int,
 ) -> Snapshot:
     identifier(episode)
     identifier(expected.session)
