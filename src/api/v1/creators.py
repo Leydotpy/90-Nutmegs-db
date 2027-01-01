@@ -31,7 +31,7 @@ def version(resource: UUID, if_match: str | None) -> int:
 class Input(serializers.Serializer):
     def to_internal_value(self, data):
         if not isinstance(data, dict) or set(data) - self.fields.keys():
-            raise serializers.ValidationError("Unknown input fields.")
+            raise serializers.ValidationError({"non_field_errors": ["Unknown input fields."]})
         return super().to_internal_value(data)
 
 
@@ -53,9 +53,7 @@ class Release(Input):
     zone = serializers.CharField(max_length=64, required=False)
 
 
-def invite(
-    studio: Studio, tenant: UUID, body: dict, *, key: UUID
-) -> dict:
+def invite(studio: Studio, tenant: UUID, body: dict, *, key: UUID) -> dict:
     data = Invite(data=body)
     data.is_valid(raise_exception=True)
     invitation = teams.invite(studio, tenant, key=key, **data.validated_data)
@@ -82,7 +80,12 @@ def accept_transfer(
 
 
 def shows(
-    studio: Studio, tenant: UUID, *, network: UUID | None = None, after: UUID | None = None, limit: int = 20
+    studio: Studio,
+    tenant: UUID,
+    *,
+    network: UUID | None = None,
+    after: UUID | None = None,
+    limit: int = 20,
 ) -> dict:
     page = selectors.shows(studio, tenant, network=network, after=after, limit=limit)
     return {
@@ -106,8 +109,13 @@ def episode(studio: Studio, tenant: UUID, show: UUID, episode_id: UUID) -> dict:
 
 
 def submit(
-    studio: Studio, tenant: UUID, target: Target, asset_version: UUID | None,
-    *, if_match: str | None, key: UUID
+    studio: Studio,
+    tenant: UUID,
+    target: Target,
+    asset_version: UUID | None,
+    *,
+    if_match: str | None,
+    key: UUID,
 ) -> dict:
     _check_target(target, if_match)
     review = editorial.submit(studio, tenant, target, asset_version=asset_version, key=key)

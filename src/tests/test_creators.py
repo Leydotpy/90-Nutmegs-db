@@ -15,12 +15,26 @@ from rest_framework import serializers
 
 from api.v1 import creators as api
 from config.publish_catalogue import run
-from domains.content.commands import Conflict, EpisodeDraft, Mandate, Schedule, SeasonDraft, ShowDraft
+from domains.content.commands import (
+    Conflict,
+    EpisodeDraft,
+    Mandate,
+    Schedule,
+    SeasonDraft,
+    ShowDraft,
+)
 from domains.content.models import Ownership, PublicationIntent, Show, State, Visibility
 from domains.content.selectors import Feed, detail
 from domains.content.services import Target, create_platform, release
 from domains.creators import editorial, networks, selectors, teams
-from domains.creators.authority import Access, Capability, StepUpRequired, Studio, operation, permission
+from domains.creators.authority import (
+    Access,
+    Capability,
+    StepUpRequired,
+    Studio,
+    operation,
+    permission,
+)
 from domains.creators.models import (
     CreatorAudit,
     CreatorProfile,
@@ -57,9 +71,15 @@ class CreatorFixture(TransactionTestCase):
         EmailAddress.objects.create(user=user, email=user.email, verified=True, primary=True)
         identifier = uuid4()
         self.proofs[identifier] = Access(
-            user.pk, identifier, settings.AUTH_ISSUER, "90nutmegs-studio",
-            "https://api.example.test/studio/", frozenset(Capability),
-            timezone.now() + timedelta(minutes=5), "webauthn", timezone.now(),
+            user.pk,
+            identifier,
+            settings.AUTH_ISSUER,
+            "90nutmegs-studio",
+            "https://api.example.test/studio/",
+            frozenset(Capability),
+            timezone.now() + timedelta(minutes=5),
+            "webauthn",
+            timezone.now(),
         )
         actor = Studio(user.pk, identifier, "https://api.example.test/studio/", self.proofs.get)
         teams.profile(actor, "Creator")
@@ -76,8 +96,13 @@ class CreatorFixture(TransactionTestCase):
 
     def episode(self, show, slug="preview", **changes):
         draft = EpisodeDraft(
-            show.pk, slug, "Preview", Visibility.PUBLIC, description="Round one",
-            duration_ms=1250, public_available_at=timezone.now(),
+            show.pk,
+            slug,
+            "Preview",
+            Visibility.PUBLIC,
+            description="Round one",
+            duration_ms=1250,
+            public_available_at=timezone.now(),
         )
         return editorial.create(self.owner, self.tenant, replace(draft, **changes), key=uuid4())
 
@@ -96,14 +121,23 @@ class CreatorFixture(TransactionTestCase):
 
     def submit(self, item, asset):
         return editorial.submit(
-            self.owner, self.tenant, Target.of(item), asset_version=asset.pk if asset else None, key=uuid4()
+            self.owner,
+            self.tenant,
+            Target.of(item),
+            asset_version=asset.pk if asset else None,
+            key=uuid4(),
         )
 
     def approve(self, item, asset):
         review = self.submit(item, asset)
         return editorial.decide(
-            self.publisher, self.tenant, Target.of(item), review.pk, 1,
-            Decision.APPROVED, rights_ticket=uuid4(),
+            self.publisher,
+            self.tenant,
+            Target.of(item),
+            review.pk,
+            1,
+            Decision.APPROVED,
+            rights_ticket=uuid4(),
         )
 
     def published_show(self):
@@ -130,15 +164,21 @@ class TeamTests(CreatorFixture):
     def test_only_live_studio_access_and_fresh_step_up(self):
         grant = self.proofs[self.owner.grant_id]
         for fields in (
-            {"client": "90nutmegs-admin"}, {"client": "90nutmegs-web"}, {"resource": "other"},
-            {"issuer": "other"}, {"subject": self.other.subject}, {"grant_id": uuid4()},
-            {"scopes": frozenset({"staff.action"})}, {"expires_at": timezone.now()},
+            {"client": "90nutmegs-admin"},
+            {"client": "90nutmegs-web"},
+            {"resource": "other"},
+            {"issuer": "other"},
+            {"subject": self.other.subject},
+            {"grant_id": uuid4()},
+            {"scopes": frozenset({"staff.action"})},
+            {"expires_at": timezone.now()},
         ):
             self.proofs[grant.grant_id] = replace(grant, **fields)
             with self.assertRaises(PermissionDenied):
                 selectors.shows(self.owner, self.tenant)
         for fields in (
-            {"method": "recovery_codes"}, {"proved_at": timezone.now() - timedelta(minutes=5)},
+            {"method": "recovery_codes"},
+            {"proved_at": timezone.now() - timedelta(minutes=5)},
             {"proved_at": timezone.now() + timedelta(minutes=1)},
         ):
             self.proofs[grant.grant_id] = replace(grant, **fields)
@@ -171,7 +211,9 @@ class TeamTests(CreatorFixture):
         self.assertEqual(Invitation.objects.filter(accepted_at__isnull=False).count(), 1)
 
     def test_concurrent_acceptance_has_one_effect(self):
-        invitation = teams.invite(self.owner, self.tenant, self.other.subject, Role.EDITOR, key=uuid4())
+        invitation = teams.invite(
+            self.owner, self.tenant, self.other.subject, Role.EDITOR, key=uuid4()
+        )
 
         def redeem():
             try:
@@ -196,7 +238,10 @@ class TeamTests(CreatorFixture):
             for capability in Capability:
                 with operation():
                     if capability.value.split(".")[1] in actions:
-                        self.assertEqual(permission(self.org, actor.subject, capability).appointment_id, member.pk)
+                        self.assertEqual(
+                            permission(self.org, actor.subject, capability).appointment_id,
+                            member.pk,
+                        )
                     else:
                         with self.assertRaises(PermissionDenied):
                             permission(self.org, actor.subject, capability)
@@ -224,9 +269,12 @@ class TeamTests(CreatorFixture):
     def test_mass_assignment_and_cross_tenant_access_are_denied(self):
         for name in ("is_staff", "tenant", "subject", "capabilities", "owner"):
             with self.assertRaises(serializers.ValidationError):
-                api.invite(self.owner, self.tenant, {
-                    "recipient": self.other.subject, "role": "viewer", name: True
-                }, key=uuid4())
+                api.invite(
+                    self.owner,
+                    self.tenant,
+                    {"recipient": self.other.subject, "role": "viewer", name: True},
+                    key=uuid4(),
+                )
         with self.assertRaises(PermissionDenied):
             self.show_as(self.other)
         with self.assertRaises(PermissionDenied):
@@ -243,7 +291,9 @@ class PublishingTests(CreatorFixture):
         show = self.published_show()
         self.assertEqual(show.ownership, Ownership.ORGANIZATION)
         season = editorial.create(
-            self.owner, self.tenant, SeasonDraft(show.pk, "season", "Season", 1, description="First"),
+            self.owner,
+            self.tenant,
+            SeasonDraft(show.pk, "season", "Season", 1, description="First"),
             key=uuid4(),
         )
         review = self.approve(season, None)
@@ -252,9 +302,17 @@ class PublishingTests(CreatorFixture):
         output = self.upload(episode)
         target = Target.of(episode)
         card = api.episode(self.owner, self.tenant, show.pk, episode.pk)
-        row = api.submit(self.owner, self.tenant, target, output.pk, key=uuid4(), if_match=card["etag"])
-        api.decide(self.publisher, self.tenant, target, row["id"],
-                   {"decision": "approved", "rights_ticket": uuid4()}, if_match=row["etag"])
+        row = api.submit(
+            self.owner, self.tenant, target, output.pk, key=uuid4(), if_match=card["etag"]
+        )
+        api.decide(
+            self.publisher,
+            self.tenant,
+            target,
+            row["id"],
+            {"decision": "approved", "rights_ticket": uuid4()},
+            if_match=row["etag"],
+        )
         launched = api.publish(
             self.publisher, self.tenant, target, {"review": row["id"]}, if_match=card["etag"]
         )
@@ -269,8 +327,11 @@ class PublishingTests(CreatorFixture):
         with self.assertRaises(PermissionDenied):
             release(lambda: Mandate(uuid4(), uuid4(), 1), Target.of(show), rights_ticket=uuid4())
         with self.assertRaises(PermissionDenied):
-            create_platform(editorial.media_editor(self.owner, self.tenant, show.pk),
-                            ShowDraft("platform", "Platform", "en"), key=uuid4())
+            create_platform(
+                editorial.media_editor(self.owner, self.tenant, show.pk),
+                ShowDraft("platform", "Platform", "en"),
+                key=uuid4(),
+            )
         with self.assertRaises(IntegrityError), transaction.atomic():
             Show.objects.filter(pk=show.pk).update(
                 status=State.PUBLISHED, published_at=timezone.now(), version=2
@@ -307,15 +368,23 @@ class TransferTests(CreatorFixture):
         show = self.show()
         network = networks.create_network(self.owner, self.tenant, "Football", key=uuid4())
         networks.associate(self.owner, self.tenant, network.id, show.id, 1, include=True)
-        tag = api.shows(self.owner, self.tenant, network=network.id)["results"][0]["stewardship_etag"]
-        proposal = api.transfer(self.owner, self.tenant, show.id, self.away.pk, if_match=tag, key=uuid4())
-        accepted = api.accept_transfer(self.other, self.away.pk, proposal["id"], show.id, if_match=tag)
+        tag = api.shows(self.owner, self.tenant, network=network.id)["results"][0][
+            "stewardship_etag"
+        ]
+        proposal = api.transfer(
+            self.owner, self.tenant, show.id, self.away.pk, if_match=tag, key=uuid4()
+        )
+        accepted = api.accept_transfer(
+            self.other, self.away.pk, proposal["id"], show.id, if_match=tag
+        )
         self.assertEqual(accepted["stewardship_etag"], api.etag(show.id, 2))
         self.assertFalse(NetworkShow.objects.exists())
         self.assertEqual(api.shows(self.owner, self.tenant)["results"], [])
         self.assertEqual(len(api.shows(self.other, self.away.pk)["results"]), 1)
         change = CreatorAudit.objects.get(action="show.transfer")
-        self.assertEqual((change.previous_organization_id, change.organization_id), (self.tenant, self.away.pk))
+        self.assertEqual(
+            (change.previous_organization_id, change.organization_id), (self.tenant, self.away.pk)
+        )
         self.assertIsNotNone(Transfer.objects.get().accepted_at)
 
     def test_bounded_cursor_and_tenant(self):
@@ -342,3 +411,201 @@ class SchemaTests(TransactionTestCase):
         with self.assertRaisesRegex(DatabaseError, "Preserve populated creator"):
             MigrationExecutor(connection).migrate([("creators", None)])
         self.assertEqual(CreatorProfile.objects.count(), 1)
+
+
+class GuardTests(CreatorFixture):
+    def setUp(self):
+        super().setUp()
+        self.publisher, self.membership = self.member(Role.PUBLISHER)
+
+    def test_missing_rights_self_review_and_explicit_rejection(self):
+        show = self.show()
+        target = Target.of(show)
+        art = self.upload(show, ART)
+        row = self.submit(show, art)
+        with self.assertRaises(Conflict):
+            editorial.decide(self.publisher, self.tenant, target, row.pk, 1, Decision.APPROVED)
+        with self.assertRaises(PermissionDenied):
+            editorial.decide(self.owner, self.tenant, target, row.pk, 1,
+                             Decision.APPROVED, rights_ticket=uuid4())
+        with self.assertRaises(PermissionDenied):
+            editorial.publish(self.publisher, self.tenant, target, row.pk)
+        editorial.decide(self.publisher, self.tenant, target, row.pk, 1, Decision.REJECTED)
+        with self.assertRaises(PermissionDenied):
+            editorial.publish(self.publisher, self.tenant, target, row.pk)
+        approved = self.approve(show, art)
+        editorial.decide(self.publisher, self.tenant, target, approved.id, 2, Decision.REVOKED)
+        with self.assertRaises(PermissionDenied):
+            editorial.publish(self.publisher, self.tenant, target, approved.id)
+
+    def test_edited_draft_invalidates_approval_and_http_preconditions(self):
+        show = self.show()
+        target = Target.of(show)
+        review = self.approve(show, self.upload(show, ART))
+        for header, reason in ((None, "precondition_required"), ("*", "stale_version"),
+                               (api.etag(uuid4(), 1), "stale_version")):
+            with self.assertRaisesRegex(Conflict, reason):
+                api.publish(self.publisher, self.tenant, target, {"review": review.id}, if_match=header)
+        fresh = editorial.edit(self.owner, self.tenant, target,
+            ShowDraft(show.slug, "Changed", "en", description="A different description"))
+        with self.assertRaisesRegex(Conflict, "stale_version"):
+            editorial.publish(self.publisher, self.tenant, target, review.pk)
+        with self.assertRaises(PermissionDenied):
+            editorial.publish(self.publisher, self.tenant, Target.of(fresh), review.pk)
+        self.assertFalse(PublicationIntent.objects.exists())
+
+    def test_no_cross_show_or_cross_tenant_draft_or_asset_claim(self):
+        show = self.show()
+        other = self.show("other")
+        artwork = self.upload(show, ART)
+        with self.assertRaisesRegex(Conflict, "asset_not_ready"):
+            self.submit(other, artwork)
+        with self.assertRaises(PermissionDenied):
+            editorial.submit(self.other, self.away.pk, Target.of(show), asset_version=artwork.pk, key=uuid4())
+        episode = self.episode(show)
+        with self.assertRaises(PermissionDenied):
+            api.episode(self.owner, self.tenant, other.pk, episode.pk)
+        with self.assertRaises(PermissionDenied):
+            api.episode(self.other, self.away.pk, show.pk, episode.pk)
+        media = editorial.media_editor(self.owner, self.tenant, show.pk)
+        with self.assertRaises(PermissionDenied):
+            reserve(media, Target.of(other), ART, key=uuid4(), store=self.store)
+
+    def test_producer_cannot_review_publish_edit_or_claim_staff_media(self):
+        show = self.show()
+        producer, _ = self.member(Role.PRODUCER)
+        art = self.upload(show, ART)
+        review = self.approve(show, art)
+        with self.assertRaises(PermissionDenied):
+            editorial.publish(producer, self.tenant, Target.of(show), review.id)
+        with self.assertRaises(PermissionDenied):
+            editorial.submit(producer, self.tenant, Target.of(show), asset_version=art.id, key=uuid4())
+        with self.assertRaises(PermissionDenied):
+            editorial.create(producer, self.tenant, ShowDraft("h", "Host", "en"), key=uuid4())
+        with self.assertRaises(PermissionDenied):
+            release(editorial.media_editor(producer, self.tenant, show.id), Target.of(show), rights_ticket=uuid4())
+
+    def test_episode_metadata_duration_commercial_and_parent_gates(self):
+        show = self.show()
+        for slug, changes, error in (
+            ("no-description", {"description": ""}, "incomplete_metadata"),
+            ("duration", {"duration_ms": 50}, "master_mismatch"),
+            ("members", {"visibility": Visibility.MEMBERS, "public_available_at": None}, "commercial_policy_unavailable"),
+        ):
+            item = self.episode(show, slug, **changes)
+            media = self.upload(item)
+            with self.assertRaisesRegex(Conflict, error):
+                self.submit(item, media)
+        item = self.episode(show)
+        review = self.approve(item, self.upload(item))
+        with self.assertRaisesRegex(Conflict, "parent_unpublished"):
+            editorial.publish(self.publisher, self.tenant, Target.of(item), review.pk)
+
+    def test_successful_scheduler_rechecks_and_emits_once(self):
+        show = self.show()
+        row = self.approve(show, self.upload(show, ART))
+        when = timezone.now() + timedelta(hours=2)
+        payload = {"review": row.pk, "when": when.isoformat(), "zone": "UTC"}
+        api.publish(self.publisher, self.tenant, Target.of(show), payload, if_match=api.etag(show.pk, 1))
+        self.assertEqual(run(), (0, 0))
+        with patch("django.utils.timezone.now", return_value=when):
+            self.assertEqual(run(), (1, 0))
+            self.assertEqual(run(), (0, 0))
+        self.assertEqual(CreatorAudit.objects.filter(action="draft.release_due").count(), 1)
+        self.assertEqual(PublicationIntent.objects.count(), 1)
+
+    def test_schedule_is_held_when_media_withdrawn(self):
+        show = self.show()
+        art = self.upload(show, ART)
+        row = self.approve(show, art)
+        when = timezone.now() + timedelta(hours=1)
+        scheduled = editorial.publish(self.publisher, self.tenant, Target.of(show), row.pk, schedule=Schedule(when, "UTC"))
+        withdraw(self.editor, Target.of(scheduled), art.pk)
+        with patch("django.utils.timezone.now", return_value=when):
+            self.assertEqual(run(), (0, 1))
+        self.assertFalse(PublicationIntent.objects.exists())
+
+    def test_unverified_and_removed_accounts_cannot_publish(self):
+        show = self.show()
+        row = self.approve(show, self.upload(show, ART))
+        EmailAddress.objects.filter(user_id=self.publisher.subject).update(verified=False)
+        with self.assertRaises(PermissionDenied):
+            editorial.publish(self.publisher, self.tenant, Target.of(show), row.pk)
+
+    def test_concurrent_release_commits_one_visibility_change(self):
+        show = self.show()
+        row = self.approve(show, self.upload(show, ART))
+
+        def publish():
+            try:
+                editorial.publish(self.publisher, self.tenant, Target.of(show), row.pk)
+                return True
+            except Conflict:
+                return False
+
+        self.assertCountEqual(parallel(publish, publish), [True, False])
+        self.assertEqual(PublicationIntent.objects.count(), 1)
+
+    def test_transfer_invalidates_old_approval_and_studio_media_rights(self):
+        show = self.show()
+        art = self.upload(show, ART)
+        review = self.approve(show, art)
+        request = networks.propose(self.owner, self.tenant, show.id, 1, self.away.pk, key=uuid4())
+        networks.accept_transfer(self.other, self.away.pk, request.pk, show.id, 1)
+        with self.assertRaises(PermissionDenied):
+            editorial.publish(self.publisher, self.tenant, Target.of(show), review.id)
+        with self.assertRaises(PermissionDenied):
+            editorial.publish(self.other, self.away.pk, Target.of(show), review.id)
+        with self.assertRaises(PermissionDenied):
+            withdraw(self.editor, Target.of(show), art.pk)
+        next_review = editorial.submit(self.other, self.away.pk, Target.of(show), asset_version=art.pk, key=uuid4())
+        self.assertEqual(next_review.stewardship_version, 2)
+
+    def test_cannot_reassign_by_update_or_delete_and_rollback_on_audit_error(self):
+        show = self.show()
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Stewardship.objects.filter(pk=show.id).update(organization=self.away, version=2)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Stewardship.objects.filter(pk=show.id).delete()
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            CreatorAudit.objects.all().update(action="forged")
+        transfer = networks.propose(self.owner, self.tenant, show.id, 1, self.away.pk, key=uuid4())
+        with patch("domains.creators.networks.log", side_effect=RuntimeError("rollback")):
+            with self.assertRaises(RuntimeError):
+                networks.accept_transfer(self.other, self.away.pk, transfer.pk, show.pk, 1)
+        transfer.refresh_from_db()
+        self.assertIsNone(transfer.accepted_at)
+        self.assertEqual(Stewardship.objects.get().organization, self.org)
+
+    def test_ownership_transfer_is_two_party_fresh_expiring_and_revocable(self):
+        show = self.show()
+        for actor in (self.publisher, self.other):
+            with self.assertRaises(PermissionDenied):
+                networks.propose(actor, self.tenant, show.id, 1, self.away.pk, key=uuid4())
+        transfer = networks.propose(self.owner, self.tenant, show.id, 1, self.away.pk, key=uuid4())
+        with self.assertRaises(PermissionDenied):
+            networks.accept_transfer(self.owner, self.away.pk, transfer.pk, show.pk, 1)
+        with patch("django.utils.timezone.now", return_value=transfer.expires_at):
+            with self.assertRaises((PermissionDenied, Conflict)):
+                networks.accept_transfer(self.other, self.away.pk, transfer.pk, show.pk, 1)
+        networks.rescind(self.owner, self.tenant, show.pk, transfer.pk)
+        with self.assertRaises(Conflict):
+            networks.accept_transfer(self.other, self.away.pk, transfer.pk, show.pk, 1)
+
+    def test_network_membership_cannot_bridge_tenants_or_survive_transfer(self):
+        show = self.show()
+        theirs = networks.create_network(self.other, self.away.pk, "Away", key=uuid4())
+        with self.assertRaises(PermissionDenied):
+            networks.associate(self.owner, self.tenant, theirs.pk, show.pk, 1, include=True)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            NetworkShow.objects.create(network=theirs, stewardship_id=show.id)
+        with self.assertRaises(PermissionDenied):
+            selectors.shows(self.owner, self.tenant, network=theirs.pk)
+        self.assertFalse(NetworkShow.objects.exists())
+
+    def test_pending_ingress_blocks_transfer(self):
+        show = self.show()
+        editor = editorial.media_editor(self.owner, self.tenant, show.pk)
+        reserve(editor, Target.of(show), ART, key=uuid4(), store=self.store)
+        with self.assertRaisesRegex(Conflict, "resolve_pending_work"):
+            networks.propose(self.owner, self.tenant, show.pk, 1, self.away.pk, key=uuid4())
