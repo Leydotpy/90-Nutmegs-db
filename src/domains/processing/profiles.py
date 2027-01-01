@@ -1,5 +1,6 @@
 """The v1 operation selects one output shape. Options never come from a client."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
@@ -15,7 +16,7 @@ class Profile:
     artifact: w.ArtifactKind
 
 
-PROFILES = MappingProxyType(
+PROFILES: Mapping[int, Profile] = MappingProxyType(
     {
         w.AUDIO_NORMALISE: Profile(Kind.AUDIO, Kind.AUDIO, Role.RENDITION, w.AUDIO),
         w.AUDIO_WAVEFORM: Profile(Kind.AUDIO, Kind.DOCUMENT, Role.WAVEFORM, w.DOCUMENT),

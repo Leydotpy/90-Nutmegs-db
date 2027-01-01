@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "domains.content",
     "domains.football",
     "domains.media",
+    "domains.processing",
 ]
 MIDDLEWARE = [
     "config.http.RequestContext",

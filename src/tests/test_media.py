@@ -449,7 +449,8 @@ class MediaSchemaTests(TransactionTestCase):
             MigrationExecutor(connection).migrate([("media", target)])
 
         tip = "0003_retention"
-        self.addCleanup(migrate, tip)
+        leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
+        self.addCleanup(lambda: MigrationExecutor(connection).migrate(leaves))
         migrate(None)
         self.assertNotIn(MediaAsset._meta.db_table, connection.introspection.table_names())
         migrate(tip)
