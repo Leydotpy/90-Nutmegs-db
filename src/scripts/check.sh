@@ -23,6 +23,7 @@ uv run --locked --group jobs python manage.py makemigrations --check --dry-run
 uv run --locked --group jobs python manage.py migrate --noinput
 uv run --locked --group jobs python manage.py migrate --check
 git -C .. diff --check 02cc39314586f7c9a627bfb54eabac2faf115813 HEAD
+uv run --no-project scripts/qualify_flutterwave.py
 [ "$checks_failed" = 0 ] || exit 1
 uv run --locked --group jobs coverage run manage.py test
 uv run --locked --group jobs coverage report --show-missing
