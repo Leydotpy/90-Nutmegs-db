@@ -1,10 +1,12 @@
 """Zero-based positions. All ordering operations run under the owner's write lock."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from random import SystemRandom
 from uuid import UUID
 
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db.models import QuerySet
 from django.utils import timezone
 
 from domains.content.commands import Conflict
@@ -47,34 +49,40 @@ def ordered(parent: Queue | Playlist) -> list[UUID]:
     )
 
 
+def _sync[T: (QueueItem, PlaylistItem)](
+    rows: QuerySet[T], ids: list[UUID], create: Callable[[UUID, int], T]
+) -> None:
+    """Keep insertion times and IDs. Only write retained rows whose position changed."""
+    rows.exclude(episode_id__in=ids).delete()
+    existing = {item.episode_id: item for item in rows}
+    moved: list[T] = []
+    added: list[T] = []
+    for position, episode in enumerate(ids):
+        item = existing.get(episode)
+        if item is None:
+            added.append(create(episode, position))
+        elif item.position != position:
+            item.position = position
+            moved.append(item)
+    rows.bulk_update(moved, ["position"], batch_size=100)
+    rows.bulk_create(added)
+
+
 def store(parent: Queue | Playlist, ids: list[UUID]) -> None:
-    """Keep original insertion times and row IDs for retained items."""
     if len(ids) > MAX_ITEMS or (isinstance(parent, Queue) and parent.guest and len(ids) > 50):
         raise Conflict("collection_full")
     if isinstance(parent, Playlist):
-        rows = PlaylistItem.objects.filter(playlist=parent)
-        rows.exclude(episode_id__in=ids).delete()
-        existing = {item.episode_id: item for item in rows}
-        new = []
-        for index, key in enumerate(ids):
-            if key in existing:
-                existing[key].position = index
-            else:
-                new.append(PlaylistItem(playlist=parent, episode_id=key, position=index))
-        PlaylistItem.objects.bulk_update(existing.values(), ["position"], batch_size=100)
-        PlaylistItem.objects.bulk_create(new)
+        _sync(
+            PlaylistItem.objects.filter(playlist=parent),
+            ids,
+            lambda pk, pos: PlaylistItem(playlist=parent, episode_id=pk, position=pos),
+        )
     else:
-        items = QueueItem.objects.filter(owner=parent)
-        items.exclude(episode_id__in=ids).delete()
-        saved = {item.episode_id: item for item in items}
-        additions = []
-        for index, key in enumerate(ids):
-            if key in saved:
-                saved[key].position = index
-            else:
-                additions.append(QueueItem(owner=parent, episode_id=key, position=index))
-        QueueItem.objects.bulk_update(saved.values(), ["position"], batch_size=100)
-        QueueItem.objects.bulk_create(additions)
+        _sync(
+            QueueItem.objects.filter(owner=parent),
+            ids,
+            lambda pk, pos: QueueItem(owner=parent, episode_id=pk, position=pos),
+        )
 
 
 def visible(ids: list[UUID]) -> None:

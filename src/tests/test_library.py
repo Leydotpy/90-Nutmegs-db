@@ -334,6 +334,20 @@ class LibraryTests(LibraryFixture):
         self.change(intent.FollowEntity(cup.pk, "competition", False))
         self.assertFalse(Follow.objects.exists())
 
+    def test_new_release_rotates_automatic_selection_without_losing_manual_pin(self):
+        rule = intent.FollowShow(self.channel.pk, True, 1)
+        self.change(rule)
+        self.change(intent.Pin(self.first, True))
+        second = self.next_episode()
+        self.change(rule)
+        self.change(rule)
+        self.assertEqual(
+            set(DownloadIntent.objects.values_list("episode_id", "automatic", "pinned")),
+            {(self.first, False, True), (second, True, False)},
+        )
+        self.assertEqual(InboxItem.objects.count(), 2)
+        self.assertFalse(self.ids())
+
     def test_pins_and_policy_survive_rule_removal(self):
         second = self.next_episode()
         command = intent.FollowShow(self.channel.pk, True, 2)
@@ -447,6 +461,19 @@ class HandoffTests(LibraryFixture):
         with self.assertRaises(PermissionDenied):
             self.page(player=self.anonymous)
         self.assertEqual(self.ids(), [self.first])
+
+    def test_new_guest_show_keeps_automatic_intent_and_account_policy_wins(self):
+        self.change(intent.FollowShow(self.channel.pk, True, 1), self.anonymous)
+        self.change(intent.Preferences(False, False, 512), self.anonymous)
+        self.change(intent.Preferences(True, True, 128))
+        self.change(intent.Pin(self.first, True))
+        self.binding = replace(self.binding, owner=self.buyer)
+        self.assertTrue(merge(self.listener, self.guest))
+        self.assertEqual(selectors.policy(self.phone)[0]["storage_mb"], 128)
+        row = DownloadIntent.objects.get()
+        self.assertTrue(row.pinned and row.automatic)
+        self.assertEqual(Follow.objects.get().owner.user_id, self.buyer)
+        self.assertEqual(self.page("inbox").results[0]["episode_id"], self.first)
 
     def test_expiry_purge_and_changed_proof(self):
         self.change(Order("add_last", self.first), self.anonymous)
