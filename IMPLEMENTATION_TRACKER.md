@@ -1,6 +1,6 @@
 # Greenfield Django implementation tracker
 
-Nineteen of 41 concerns have human approval, covering DJ-00 through DJ-10 and DJ-06A through DJ-06H. DJ-11 is IN_PROGRESS. The other 21 concerns await their prerequisites.
+Nineteen of 41 concerns have human approval, covering DJ-00 through DJ-10 and DJ-06A through DJ-06H. DJ-11 is READY_FOR_REVIEW. The other 21 concerns await their prerequisites.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
@@ -23,7 +23,7 @@ Nineteen of 41 concerns have human approval, covering DJ-00 through DJ-10 and DJ
 | DJ-08 | Football taxonomy and sports metadata | DJ-07 | APPROVED | 2026-12-31 · [human approval](#approval-and-publication) · base 594efdc · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/3c3f822fc3aa1c71347a173001744e255ba3a326) · [review packet](docs/dj-08/REVIEW_PACKET.md) · [football contract](docs/dj-08/FOOTBALL.md) |
 | DJ-09 | Media asset ownership and storage | DJ-04, DJ-06, DJ-07 | APPROVED | 2026-12-31 to 2027-01-01 · [human approval](#approval-and-publication) · base fc01c07 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/8508dad13cc9f5db4dbc6a83168e04a51c4930f4) · [review packet](docs/dj-09/REVIEW_PACKET.md) · [storage contract](docs/dj-09/STORAGE.md) |
 | DJ-10 | Media processing orchestration | DJ-05, DJ-09 | APPROVED | 2027-01-01 · [human approval](#approval-and-publication) · base 6a421ec · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/4931da05f2c0e0c0297ce65f64edd3ee06c2a696) · [review packet](docs/dj-10/REVIEW_PACKET.md) · [operations](docs/dj-10/OPERATIONS.md) |
-| DJ-11 | Creator accounts, networks and publishing | DJ-06, DJ-07, DJ-08, DJ-09 | IN_PROGRESS | 2027-01-01 · base 623eeb0 |
+| DJ-11 | Creator accounts, networks and publishing | DJ-06, DJ-07, DJ-08, DJ-09 | READY_FOR_REVIEW | 2027-01-01 · base 623eeb0 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/8e42ae4db97a47e024c8abf918e735f3c80b509e) · [review packet](docs/dj-11/REVIEW_PACKET.md) · [Studio contract](docs/dj-11/STUDIO.md) |
 | DJ-12 | Plans, memberships, subscriptions and entitlements | DJ-06, DJ-07, DJ-11 | NOT_STARTED | — |
 | DJ-13 | Billing and payment integration | DJ-05, DJ-12 | NOT_STARTED | — |
 | DJ-14 | Playback progress and listening sessions | DJ-06, DJ-07, DJ-12 | NOT_STARTED | — |
@@ -122,6 +122,8 @@ DJ-10 reached READY_FOR_REVIEW on 1 January 2027. Django owns processing plans, 
 
 On 1 January 2027 the reviewer approved DJ-10. DJ-11 was the sole READY concern with DJ-06, DJ-07, DJ-08 and DJ-09 approved. DJ-11 started on `623eeb00ce55fb14841a44e133b2c2b5a37b24cd` for creator organizations, teams, stewardship and editorial publishing under GF-A4.
 
+DJ-11 reached READY_FOR_REVIEW on 1 January 2027. The Studio application contract, team roles, show transfers, editorial approvals and scheduling passed 336 application, issuer and staff tests, including 33 creator tests. The application suite reached 87% statement coverage. No concern is READY. Human approval of DJ-11 would make DJ-12 the sole eligible concern. DJ-12 has not started.
+
 ## Approval and publication
 
 - On 1 January 2027 the reviewer approved DJ-10 at [the reviewed checkpoint](https://github.com/Leydotpy/90-Nutmegs-db/commit/623eeb00ce55fb14841a44e133b2c2b5a37b24cd) with “i approve the just concluded task. can we move on to the next task”. Real processor and storage qualification remains mandatory.
@@ -154,6 +156,8 @@ On 1 January 2027 the reviewer approved DJ-10. DJ-11 was the sole READY concern 
 - On 1 December the reviewer directed DJ-06A to start and requested a list of completed and pending tasks in every subsequent handoff. DJ-06A starts at `4ad8ddb25d268a7d1c2a85b264753f56ae621d50` with independently approved prerequisites.
 
 ## Evidence
+- DJ-11 · [Review packet and reviewer steps](docs/dj-11/REVIEW_PACKET.md) · [Studio contract and permission matrix](docs/dj-11/STUDIO.md) · [Final application and images](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53130573560) · [Issuer](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53130093654) · [MFA, SSO and staff](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53130093676)
+
 - DJ-10 · [Review packet and reviewer steps](docs/dj-10/REVIEW_PACKET.md) · [Processing and recovery](docs/dj-10/OPERATIONS.md) · [Focused processing and regression](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53102004739) · [Final application and images](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53102210437) · [Issuer](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53101623281) · [MFA, SSO and staff](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53101623317)
 
 - DJ-09 · [Review packet and reviewer steps](docs/dj-09/REVIEW_PACKET.md) · [Storage, capability gaps and retention](docs/dj-09/STORAGE.md) · [Application and images](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53097565415) · [Issuer](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53056677084) · [Staff and media permissions](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53056677038)
@@ -188,6 +192,8 @@ On 1 January 2027 the reviewer approved DJ-10. DJ-11 was the sole READY concern 
 - [Dependency risks and gates by owner](docs/dj-00/RISKS.md)
 
 ## Risks, blockers and scope decisions for review
+DJ-11 verifies GF-A4 against local grant and storage fixtures. Public Studio routes remain disabled. Review the protected owner model, two-owner transfers, 48-hour invitations, rights attestation and scheduled delegation. DJ-12 owns commercial policy. DJ-24 must qualify actual Studio scopes, factor evidence, BFF and provider flows. DJ-25 owns privacy, retention, load and recovery drills. DJ-26 retains release control. No proposed ecosystem ADR was ratified.
+
 DJ-10 verifies the GF-A3 application boundary using the DJ-04/05 contracts and DJ-09 storage evidence. Production processing stays disabled. DJ-24 must qualify real processor builds, authenticated Broka routes, the secure output handoff, independent attestation and cleanup. DJ-25 owns capacity measurements, alarms and recovery drills. DJ-26 retains release control. The development limits and private single-output profiles are recorded for review. No supplementary ADR was ratified.
 
 
