@@ -54,7 +54,10 @@ class DeliveryTests(AccessFixture):
     def derive(self, *, source=None, role=Role.RENDITION, duration=1250):
         original = source or self.master
         spec = replace(
-            self.premium, source_id=original.pk, role=role, sha256="c" * 64,
+            self.premium,
+            source_id=original.pk,
+            role=role,
+            sha256="c" * 64,
             access=original.asset.access,
         )
         self.editor = editorial.media_editor(self.owner, self.tenant, self.channel.pk)
@@ -83,7 +86,9 @@ class DeliveryTests(AccessFixture):
         self.assertEqual(request.permit.actor, self.buyer)
         self.assertEqual(request.permit.audience, self.listener.audience)
         self.assertNotIn(result["url"], repr(Signed(request, result["url"])))
-        self.assertEqual(MediaAudit.objects.filter(action="delivery.stream", version=self.track).count(), 1)
+        self.assertEqual(
+            MediaAudit.objects.filter(action="delivery.stream", version=self.track).count(), 1
+        )
 
     def test_no_edge_no_grant_no_wrong_action_or_mass_assignment(self):
         with self.assertRaises(PermissionDenied):
@@ -91,8 +96,20 @@ class DeliveryTests(AccessFixture):
         apply_period(self.period())
         with self.assertRaises(PermissionDenied):
             commerce.delivery(self.listener, self.resource(self.item), self.body)
-        for action in ("download", "preview", "ad_free", "view_video", "programme", "clip",
-                       "image", "range", "hls", "segment", "key", "invalid"):
+        for action in (
+            "download",
+            "preview",
+            "ad_free",
+            "view_video",
+            "programme",
+            "clip",
+            "image",
+            "range",
+            "hls",
+            "segment",
+            "key",
+            "invalid",
+        ):
             with self.assertRaises(PermissionDenied):
                 self.deliver(action=action)
         for extra in ("plan", "user", "is_staff", "tenant", "allowed", "expires_at"):
@@ -108,8 +125,13 @@ class DeliveryTests(AccessFixture):
         with self.assertRaises(PermissionDenied):
             self.deliver()
         gate = self.permit(self.item, Action.DOWNLOAD)
-        commerce.delivery(self.listener, self.resource(self.item), dict(self.body, action="download"),
-                          gate=gate, edge=self.edge)
+        commerce.delivery(
+            self.listener,
+            self.resource(self.item),
+            dict(self.body, action="download"),
+            gate=gate,
+            edge=self.edge,
+        )
         self.assertEqual(self.edge.calls[0].permit.device, gate.target)
 
     def test_preview_is_separate_short_verified_asset_only(self):
@@ -134,8 +156,12 @@ class DeliveryTests(AccessFixture):
             with self.assertRaises(PermissionDenied):
                 self.deliver(version=str(obj.pk))
         with self.assertRaises(PermissionDenied):
-            commerce.delivery(self.listener, replace(self.resource(self.item), tenant=self.away.pk),
-                              self.body, edge=self.edge)
+            commerce.delivery(
+                self.listener,
+                replace(self.resource(self.item), tenant=self.away.pk),
+                self.body,
+                edge=self.edge,
+            )
         self.assertEqual(self.edge.calls, [])
 
     def test_revocation_while_signing_discards_result(self):
@@ -195,3 +221,27 @@ class DeliveryTests(AccessFixture):
         self.assertTrue(result["allowed"])
         with self.assertRaises(serializers.ValidationError):
             commerce.memberships(self.listener, limit=51)
+
+    def test_ad_free_variant_cannot_use_a_standard_stream_grant(self):
+        self.item = self.publish(self.draft("adfree"), replace(AUDIO, access=Access.AD_FREE))
+        cut = self.derive()
+        self.body["version"] = str(cut.pk)
+        apply_period(self.period())
+        with self.assertRaises(PermissionDenied):
+            self.deliver()
+        with self.assertRaises(PermissionDenied):
+            self.deliver(action="ad_free")
+        memberships.grant(self.admin, self.award(self.item, Action.AD_FREE), key=uuid4())
+        self.assertIn("/ad_free?", self.deliver(action="ad_free")["url"])
+        self.assertEqual(len(self.edge.calls), 1)
+
+    def test_expired_listener_proof_after_signing_is_not_returned(self):
+        apply_period(self.period())
+
+        def logout():
+            self.token = None
+
+        self.edge.after = logout
+        with self.assertRaises(PermissionDenied):
+            self.deliver()
+        self.assertFalse(MediaAudit.objects.filter(action="delivery.stream").exists())

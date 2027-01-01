@@ -289,7 +289,11 @@ class PolicyTests(AccessFixture):
         self.token = None
         self.assertFalse(self.access(item).allowed)
         self.token = proof
-        self.assertTrue(set_account_status(actor=status_operator(), user_id=self.buyer, action=StatusAction.SUSPEND))
+        self.assertTrue(
+            set_account_status(
+                actor=status_operator(), user_id=self.buyer, action=StatusAction.SUSPEND
+            )
+        )
         self.assertFalse(self.access(item).allowed)
 
     def test_creator_staff_and_category_have_no_implicit_paid_access(self):
@@ -361,3 +365,44 @@ class PolicyTests(AccessFixture):
         with CaptureQueriesContext(connection) as queries:
             self.assertTrue(self.access(item).allowed)
         self.assertLessEqual(len(queries), 10)
+
+    def test_multi_show_bundle_and_revoked_live_offer(self):
+        group = networks.create_network(self.owner, self.tenant, "Coverage", key=uuid4())
+        second = self.published_show_with_slug("second")
+        first_item = self.publish(self.draft("one"))
+        second_item = self.publish(self.episode(second, "two", visibility=Visibility.MEMBERS,
+            public_available_at=None, premium_available_at=self.start))
+        for show in (self.channel, second):
+            networks.associate(self.owner, self.tenant, group.pk, show.id, 1, include=True)
+        family = self.offer("channels", Action.STREAM, Action.CLIP, Action.LIVE, network=group.pk)
+        self.subscribe(family)
+        for item in (first_item, second_item):
+            target = Resource(self.tenant, item.show_id, item.pk)
+            self.assertTrue(AccessPolicy.evaluate(self.listener, target, Action.CLIP).allowed)
+            self.assertTrue(AccessPolicy.evaluate(self.listener, target, Action.STREAM).allowed)
+            self.assertFalse(AccessPolicy.evaluate(self.listener, target, Action.RSS).allowed)
+        for action in (Action.PARTICIPATE, Action.SPONSOR):
+            gate = self.permit(first_item, action)
+            self.assertFalse(self.access(first_item, action, gate=gate).allowed)
+            row = memberships.grant(self.admin, self.award(first_item, action), key=uuid4())
+            self.assertTrue(self.access(first_item, action, gate=gate).allowed)
+            memberships.revoke(self.admin, self.channel.id, row.id, "withdrawn", key=uuid4())
+            self.assertEqual(self.access(first_item, action, gate=gate).reason, "revoked")
+            self.assertTrue(self.access(first_item, Action.LIVE, gate=self.permit(first_item, Action.LIVE)).allowed)
+
+    def published_show_with_slug(self, slug):
+        show = self.show(slug)
+        review = self.approve(show, self.upload(show, ART))
+        return editorial.publish(self.publisher, self.tenant, Target.of(show), review.pk)
+
+    def test_schedule_publishes_once_and_admits_matching_member_only(self):
+        item = self.draft(policy=Visibility.PLAN)
+        self.bind(item, self.fan)
+        when = self.now + timedelta(minutes=1)
+        scheduled = self.publish(item, when=when)
+        with patch("django.utils.timezone.now", return_value=when):
+            self.assertEqual(run(), (1, 0))
+            self.assertEqual(run(), (0, 0))
+            self.assertFalse(self.access(scheduled).allowed)
+            apply_period(self.period())
+            self.assertTrue(self.access(scheduled).allowed)

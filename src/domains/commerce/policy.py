@@ -181,7 +181,7 @@ class AccessPolicy:
         viewer: Listener | None, resource: Resource, action: Action, *, gate: Gate | None = None
     ) -> AccessDecision:
         denied = AccessDecision(False, "unavailable", action)
-        if not isinstance(action, Action):
+        if not isinstance(action, Action) or (viewer is not None and not isinstance(viewer, Listener)):
             return denied
         at = timezone.now()
         item = released_episode(resource.episode, at)
@@ -194,6 +194,7 @@ class AccessPolicy:
             deadline = viewer.current("listener." + action.value) if viewer is not None else None
         except PermissionDenied:
             return denied
+        at = timezone.now()
         phase = release_window(item, at)
         if phase == "closed":
             return replace(denied, reason="not_yet_released")
@@ -225,9 +226,12 @@ class AccessPolicy:
         if viewer is None:
             return replace(base, reason="login_required")
         if action in EXTRA_GATE:
-            if not gate or not gate.target.int:
+            if not isinstance(gate, Gate) or not isinstance(gate.target, UUID) or not gate.target.int:
                 return replace(base, reason="eligibility_required")
-            proof = gate.reload(viewer.subject, gate.target, action)
+            try:
+                proof = gate.reload(viewer.subject, gate.target, action)
+            except PermissionDenied:
+                return replace(base, reason="ineligible")
             if (
                 not isinstance(proof, Eligibility)
                 or proof.subject != viewer.subject

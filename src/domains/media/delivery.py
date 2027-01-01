@@ -150,11 +150,15 @@ def _revision(version_id: UUID, permit: Permit) -> AssetVersion:
         .select_related("asset", "registration__variant", "location")
         .filter(
             ~Exists(newer),
-            pk=version_id, state=State.READY,
+            pk=version_id,
+            state=State.READY,
             asset__tenant_id=permit.show if permit.tenant else PLATFORM,
-            asset__show_id=permit.show, asset__episode_id=permit.episode,
-            registration__variant__isnull=False, location__resource__isnull=False,
-        ).first()
+            asset__show_id=permit.show,
+            asset__episode_id=permit.episode,
+            registration__variant__isnull=False,
+            location__resource__isnull=False,
+        )
+        .first()
     )
     if not row:
         raise PermissionDenied
@@ -168,8 +172,10 @@ def _representation(row: AssetVersion, permit: Permit) -> None:
         raise PermissionDenied
     source = _revision(asset.source_id, permit)
     if (
-        source.asset.source_id or source.registration.variant.role != Role.MASTER
-        or source.asset.access != asset.access or source.asset.kind != asset.kind
+        source.asset.source_id
+        or source.registration.variant.role != Role.MASTER
+        or source.asset.access != asset.access
+        or source.asset.kind != asset.kind
         or asset.access not in (Access.PREMIUM, Access.MEMBERS, Access.EARLY, Access.AD_FREE)
         or asset.kind not in (Kind.AUDIO, Kind.VIDEO)
         or not variant.duration_ms
@@ -177,7 +183,8 @@ def _representation(row: AssetVersion, permit: Permit) -> None:
         raise PermissionDenied
     if permit.action == "preview":
         if (
-            variant.role != Role.PREVIEW or variant.duration_ms > permit.preview_ms
+            variant.role != Role.PREVIEW
+            or variant.duration_ms > permit.preview_ms
             or not source.registration.variant.duration_ms
             or variant.duration_ms >= source.registration.variant.duration_ms
             or row.registration.sha256 == source.registration.sha256
@@ -185,7 +192,9 @@ def _representation(row: AssetVersion, permit: Permit) -> None:
             raise PermissionDenied
         return
     if (
-        not permit.actor or not permit.basis or variant.role != Role.RENDITION
+        not permit.actor
+        or not permit.basis
+        or variant.role != Role.RENDITION
         or (asset.access == Access.AD_FREE) != (permit.action == "ad_free")
         or (asset.access == Access.EARLY and not permit.early)
         or (asset.kind == Kind.VIDEO) != (permit.action == "view_video")
@@ -196,8 +205,12 @@ def _representation(row: AssetVersion, permit: Permit) -> None:
 
 @transaction.atomic
 def _request(
-    version_id: UUID, action: str, authorize: Callable[[], Permit],
-    show: UUID, *, previous: SigningRequest | None = None,
+    version_id: UUID,
+    action: str,
+    authorize: Callable[[], Permit],
+    show: UUID,
+    *,
+    previous: SigningRequest | None = None,
 ) -> SigningRequest:
     if not Show.objects.select_for_update().filter(pk=show).exists():
         raise PermissionDenied
@@ -216,7 +229,9 @@ def _request(
     request = SigningRequest(
         grant,
         Reference(row.asset.tenant_id, row.asset_id, row.revision, row.location.pk),
-        row.registration.variant.id, row.registration.sha256, expires_at
+        row.registration.variant.id,
+        row.registration.sha256,
+        expires_at,
     )
     if previous:
         if request != previous:
@@ -226,29 +241,41 @@ def _request(
 
 
 def protected_url(
-    version_id: UUID, action: str, *, show: UUID | None = None,
-    authorize: Callable[[], Permit] | None = None, edge: ProtectedEdge | None = None,
+    version_id: UUID,
+    action: str,
+    *,
+    show: UUID | None = None,
+    authorize: Callable[[], Permit] | None = None,
+    edge: ProtectedEdge | None = None,
 ) -> Signed:
     """Both authorization transactions run locally. Storage receives a single bounded request."""
-    if not edge or not authorize or not show or action not in (
-        "stream", "preview", "download", "ad_free", "view_video"
+    if (
+        not edge
+        or not authorize
+        or not show
+        or action not in ("stream", "preview", "download", "ad_free", "view_video")
     ):
         raise PermissionDenied
     outside_transaction()
     request = _request(version_id, action, authorize, show)
     origin = edge.origin
-    if not trusted_url(f"https://{origin}/check", origin) or origin.endswith(".cloudflarestorage.com"):
+    if not trusted_url(f"https://{origin}/check", origin) or origin.endswith(
+        ".cloudflarestorage.com"
+    ):
         raise PermissionDenied
     try:
         signed = edge.sign(request, timeout=TIMEOUT)
     except OSError, Unavailable:
         raise Unavailable("Protected delivery unavailable.") from None
-    if not isinstance(signed, Signed) or signed.request != request or not trusted_url(signed.url, origin):
+    if (
+        not isinstance(signed, Signed)
+        or signed.request != request
+        or not trusted_url(signed.url, origin)
+    ):
         raise PermissionDenied
     url = urlsplit(signed.url)
-    if (
-        url.path != f"/v1/{request.variant}/{action}"
-        or not re.fullmatch(r"token=[A-Za-z0-9._~-]{16,2048}", url.query)
+    if url.path != f"/v1/{request.variant}/{action}" or not re.fullmatch(
+        r"token=[A-Za-z0-9._~-]{16,2048}", url.query
     ):
         raise PermissionDenied
     _request(version_id, action, authorize, show, previous=request)

@@ -211,6 +211,17 @@ class CommercialTests(CommerceFixture):
             EntitlementGrant.objects.filter(pk=row.id).update(revoked_at=None, revoked_reason="")
         self.assertEqual(CommerceAudit.objects.filter(object_id=row.id).count(), 2)
 
+    def test_manual_grant_cannot_certify_settlement_or_reward_issuer(self):
+        item = self.episode(self.channel)
+        for changes in (
+            {"user": self.owner.subject},
+            {"source": Source.PURCHASE},
+            {"source": Source.MIGRATION},
+        ):
+            with self.assertRaises(PermissionDenied):
+                memberships.grant(self.admin, self.award(item, **changes), key=uuid4())
+        self.assertFalse(EntitlementGrant.objects.exists())
+
 
 class CommerceSchemaTests(TransactionTestCase):
     def test_empty_reverse_reapply_and_populated_refusal(self):

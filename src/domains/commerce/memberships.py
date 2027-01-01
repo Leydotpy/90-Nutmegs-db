@@ -132,6 +132,9 @@ def grant(operator: Operator, award: Award, *, key: UUID) -> EntitlementGrant:
         organization(operator.tenant)
     principal = operator.principal
     actor = principal.proof.user_id if isinstance(principal, Platform) else principal.subject
+    # A manual action cannot certify a settled purchase or an imported right.
+    if actor == award.user or award.source in (Source.PURCHASE, Source.MIGRATION):
+        raise PermissionDenied
     for user in sorted({actor, award.user}):
         account(user)
     receipt = Receipt(operator.check(), operator.tenant, key, "grant.issue")
