@@ -1,6 +1,6 @@
 # Greenfield Django implementation tracker
 
-Eighteen of 41 concerns have human approval, covering DJ-00 through DJ-09 and DJ-06A through DJ-06H. DJ-10 is READY_FOR_REVIEW. DJ-11 is READY. The other 21 concerns await their prerequisites.
+Nineteen of 41 concerns have human approval, covering DJ-00 through DJ-10 and DJ-06A through DJ-06H. DJ-11 is IN_PROGRESS. The other 21 concerns await their prerequisites.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
@@ -22,8 +22,8 @@ Eighteen of 41 concerns have human approval, covering DJ-00 through DJ-09 and DJ
 | DJ-07 | Podcast, season and episode domain | DJ-06 | APPROVED | 2026-12-31 · [human approval](#approval-and-publication) · base 4125193 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/6dbcea0cd3a2934a54f55d450d00be8382326178) · [review packet](docs/dj-07/REVIEW_PACKET.md) · [catalogue contract](docs/dj-07/CATALOGUE.md) |
 | DJ-08 | Football taxonomy and sports metadata | DJ-07 | APPROVED | 2026-12-31 · [human approval](#approval-and-publication) · base 594efdc · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/3c3f822fc3aa1c71347a173001744e255ba3a326) · [review packet](docs/dj-08/REVIEW_PACKET.md) · [football contract](docs/dj-08/FOOTBALL.md) |
 | DJ-09 | Media asset ownership and storage | DJ-04, DJ-06, DJ-07 | APPROVED | 2026-12-31 to 2027-01-01 · [human approval](#approval-and-publication) · base fc01c07 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/8508dad13cc9f5db4dbc6a83168e04a51c4930f4) · [review packet](docs/dj-09/REVIEW_PACKET.md) · [storage contract](docs/dj-09/STORAGE.md) |
-| DJ-10 | Media processing orchestration | DJ-05, DJ-09 | READY_FOR_REVIEW | 2027-01-01 · base 6a421ec · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/4931da05f2c0e0c0297ce65f64edd3ee06c2a696) · [review packet](docs/dj-10/REVIEW_PACKET.md) · [operations](docs/dj-10/OPERATIONS.md) |
-| DJ-11 | Creator accounts, networks and publishing | DJ-06, DJ-07, DJ-08, DJ-09 | READY | — |
+| DJ-10 | Media processing orchestration | DJ-05, DJ-09 | APPROVED | 2027-01-01 · [human approval](#approval-and-publication) · base 6a421ec · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/4931da05f2c0e0c0297ce65f64edd3ee06c2a696) · [review packet](docs/dj-10/REVIEW_PACKET.md) · [operations](docs/dj-10/OPERATIONS.md) |
+| DJ-11 | Creator accounts, networks and publishing | DJ-06, DJ-07, DJ-08, DJ-09 | IN_PROGRESS | 2027-01-01 · base 623eeb0 |
 | DJ-12 | Plans, memberships, subscriptions and entitlements | DJ-06, DJ-07, DJ-11 | NOT_STARTED | — |
 | DJ-13 | Billing and payment integration | DJ-05, DJ-12 | NOT_STARTED | — |
 | DJ-14 | Playback progress and listening sessions | DJ-06, DJ-07, DJ-12 | NOT_STARTED | — |
@@ -120,7 +120,11 @@ On 1 January 2027 human approval of DJ-09 made DJ-10 and DJ-11 eligible. DJ-10 s
 
 DJ-10 reached READY_FOR_REVIEW on 1 January 2027. Django owns processing plans, ordered dependencies, leased attempts and application of authenticated results to verified private derivatives. All 303 application, issuer and staff tests passed, including 33 processing cases. The tests used local worker and storage doubles. DJ-11 remains the sole READY concern and has not started.
 
+On 1 January 2027 the reviewer approved DJ-10. DJ-11 was the sole READY concern with DJ-06, DJ-07, DJ-08 and DJ-09 approved. DJ-11 started on `623eeb00ce55fb14841a44e133b2c2b5a37b24cd` for creator organizations, teams, stewardship and editorial publishing under GF-A4.
+
 ## Approval and publication
+
+- On 1 January 2027 the reviewer approved DJ-10 at [the reviewed checkpoint](https://github.com/Leydotpy/90-Nutmegs-db/commit/623eeb00ce55fb14841a44e133b2c2b5a37b24cd) with “i approve the just concluded task. can we move on to the next task”. Real processor and storage qualification remains mandatory.
 
 - On 1 January 2027 the reviewer approved DJ-09 at [the reviewed checkpoint](https://github.com/Leydotpy/90-Nutmegs-db/commit/6a421ecf3de4382dcac44dd344050b127ca7759a) with “i approve the just concluded task. can we move on to the next task”. The approval covers the local storage boundary. Real provider qualification remains mandatory.
 
