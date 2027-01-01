@@ -43,8 +43,10 @@ def compare_charge(http, token, expected):
         http_client=http, access_token=token, environment="sandbox", max_network_retries=0
     ) as client:
         result = client.v4.verification.verify_charge(
-            expected.charge, expected_reference=expected.reference,
-            expected_currency="NGN", expected_amount=Decimal(expected.kobo).scaleb(-2),
+            expected.charge,
+            expected_reference=expected.reference,
+            expected_currency="NGN",
+            expected_amount=Decimal(expected.kobo).scaleb(-2),
         )
     data = result.charge
     # These are qualification hypotheses. Fail closed on missing account evidence or
@@ -61,14 +63,22 @@ def compare_charge(http, token, expected):
 
 def sandbox():
     def guard(request):
-        if request.method != "GET" or request.url.scheme != "https" or request.url.host != HOST or request.url.port is not None:
+        if (
+            request.method != "GET"
+            or request.url.scheme != "https"
+            or request.url.host != HOST
+            or request.url.port is not None
+        ):
             raise ValueError
 
     logging.disable(logging.CRITICAL)
     try:
         expected = Expected(
-            os.environ["DJ13_CHARGE"], os.environ["DJ13_REFERENCE"],
-            os.environ["DJ13_MERCHANT"], os.environ["DJ13_CUSTOMER"], int(os.environ["DJ13_KOBO"]),
+            os.environ["DJ13_CHARGE"],
+            os.environ["DJ13_REFERENCE"],
+            os.environ["DJ13_MERCHANT"],
+            os.environ["DJ13_CUSTOMER"],
+            int(os.environ["DJ13_KOBO"]),
         )
         with httpx.Client(
             timeout=3.0, trust_env=False, follow_redirects=False, event_hooks={"request": [guard]}
@@ -87,7 +97,9 @@ class SDKTests(unittest.TestCase):
         body = b'{"fixture": true}'
         signature = base64.b64encode(hmac.digest(key.encode(), body, "sha256")).decode()
         headers = {"flutterwave-signature": signature}
-        self.assertTrue(Webhook.construct_event(payload=body, headers=headers, secret_hash=key)["fixture"])
+        self.assertTrue(
+            Webhook.construct_event(payload=body, headers=headers, secret_hash=key)["fixture"]
+        )
         for payload, supplied in ((body + b" ", headers), (body, {"verif-hash": key})):
             with self.assertRaises(WebhookSignatureError):
                 Webhook.construct_event(payload=payload, headers=supplied, secret_hash=key)
@@ -104,8 +116,13 @@ class SDKTests(unittest.TestCase):
                 self.assertEqual(request.method, "GET")
                 self.assertEqual(str(request.url), f"https://{HOST}/charges/charge")
                 data = dict(
-                    id="charge", merchant_id="shop", customer_id="alias", reference="reference",
-                    status="succeeded", currency="NGN", amount="125.00",
+                    id="charge",
+                    merchant_id="shop",
+                    customer_id="alias",
+                    reference="reference",
+                    status="succeeded",
+                    currency="NGN",
+                    amount="125.00",
                 )
                 data.update(changes)
                 return httpx.Response(200, json={"status": "success", "data": data})
@@ -115,8 +132,14 @@ class SDKTests(unittest.TestCase):
 
         self.assertTrue(match())
         for change in (
-            {"amount": 125.0}, {"amount": "125.01"}, {"currency": "USD"}, {"id": "other"},
-            {"customer_id": "other"}, {"merchant_id": None}, {"status": "pending"}, {"reference": "other"},
+            {"amount": 125.0},
+            {"amount": "125.01"},
+            {"currency": "USD"},
+            {"id": "other"},
+            {"customer_id": "other"},
+            {"merchant_id": None},
+            {"status": "pending"},
+            {"reference": "other"},
         ):
             self.assertFalse(match(**change))
 

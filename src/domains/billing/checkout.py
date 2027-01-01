@@ -37,7 +37,12 @@ def _reserve(listener: Listener, merchant: Merchant, price_id: UUID, key: UUID) 
         raise PermissionDenied
     plan = Plan.objects.select_for_update().get(pk=price.plan_id)
     price = Price.objects.select_for_update().get(pk=price_id)
-    if plan.organization_id != merchant.tenant or plan.retired_at or price.retired_at or not price.amount_minor:
+    if (
+        plan.organization_id != merchant.tenant
+        or plan.retired_at
+        or price.retired_at
+        or not price.amount_minor
+    ):
         raise PermissionDenied
     intents = CheckoutIntent.objects.filter(user_id=listener.subject)
     intent = intents.filter(key=key).first()
@@ -50,7 +55,10 @@ def _reserve(listener: Listener, merchant: Merchant, price_id: UUID, key: UUID) 
     if intents.filter(created_at__gt=cutoff).count() >= 5:
         raise ValidationError("Checkout limit.")
     return CheckoutIntent.objects.create(
-        user_id=listener.subject, price=price, key=key, provider=merchant.provider,
+        user_id=listener.subject,
+        price=price,
+        key=key,
+        provider=merchant.provider,
         merchant=merchant.account,
     )
 
@@ -64,14 +72,18 @@ def _valid(hosted: Hosted, order: Order, intent: CheckoutIntent, merchant: Merch
             and type(hosted.order.amount_minor) is int
             and len(url) <= 2048
             and re.fullmatch(r"[a-z0-9.-]+", merchant.checkout_host) is not None
-            and url.isascii() and url.isprintable() and " " not in url and "\\" not in url
+            and url.isascii()
+            and url.isprintable()
+            and " " not in url
+            and "\\" not in url
             and parts.scheme == "https"
             and parts.netloc == merchant.checkout_host
-            and parts.path.startswith("/") and not parts.path.startswith("//")
+            and parts.path.startswith("/")
+            and not parts.path.startswith("//")
             and not parts.fragment
             and timezone.now() < hosted.expires <= intent.created_at + LIFETIME
         )
-    except (AttributeError, TypeError, ValueError):
+    except AttributeError, TypeError, ValueError:
         return False
 
 

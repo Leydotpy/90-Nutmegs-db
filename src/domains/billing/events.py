@@ -14,22 +14,51 @@ from domains.commerce.authority import Operator
 from domains.commerce.records import identifier
 
 from . import settlement
-from .models import CheckoutIntent, Kind, LedgerEntry, ProviderBillingEvent, Reason, Reconciliation, State
-from .provider import Fact, Gateway, Merchant, Notice, Signed, Unavailable, order_of, outside_transaction, remote
+from .models import (
+    CheckoutIntent,
+    Kind,
+    LedgerEntry,
+    ProviderBillingEvent,
+    Reason,
+    Reconciliation,
+    State,
+)
+from .provider import (
+    Fact,
+    Gateway,
+    Merchant,
+    Notice,
+    Signed,
+    Unavailable,
+    order_of,
+    outside_transaction,
+    remote,
+)
 
 
 def _notice(merchant: Merchant, notice: Notice) -> None:
-    if not isinstance(notice, Notice) or notice.merchant != merchant.account or not isinstance(notice.kind, Kind):
+    if (
+        not isinstance(notice, Notice)
+        or notice.merchant != merchant.account
+        or not isinstance(notice.kind, Kind)
+    ):
         raise PermissionDenied
     identifier(notice.event)
     identifier(notice.reference)
 
 
 def _authenticate(gateway: Gateway, body: bytes, signature: str) -> Notice:
-    if type(body) is bytes and 0 < len(body) <= 65536 and type(signature) is str and 0 < len(signature) <= 512:
+    if (
+        type(body) is bytes
+        and 0 < len(body) <= 65536
+        and type(signature) is str
+        and 0 < len(signature) <= 512
+    ):
         try:
             signed = gateway.adapter.verify(body, signature)
-            if isinstance(signed, Signed) and abs(timezone.now() - signed.signed_at) <= timedelta(minutes=5):
+            if isinstance(signed, Signed) and abs(timezone.now() - signed.signed_at) <= timedelta(
+                minutes=5
+            ):
                 _notice(gateway.merchant, signed.notice)
                 return signed.notice
         except Exception:
@@ -51,17 +80,22 @@ def _intent(merchant: Merchant, notice: Notice) -> CheckoutIntent:
     return intent
 
 
-def _event(intent: CheckoutIntent, notice: Notice, payload_hash: str, *, recovered: bool) -> tuple[ProviderBillingEvent, bool]:
+def _event(
+    intent: CheckoutIntent, notice: Notice, payload_hash: str, *, recovered: bool
+) -> tuple[ProviderBillingEvent, bool]:
     event, created = ProviderBillingEvent.objects.select_for_update().get_or_create(
         provider=intent.provider,
         external_event_id=notice.event,
         defaults={
-            "checkout": intent, "event_type": notice.kind,
-            "payload_hash": payload_hash, "recovered": recovered,
+            "checkout": intent,
+            "event_type": notice.kind,
+            "payload_hash": payload_hash,
+            "recovered": recovered,
         },
     )
     if (
-        event.checkout_id != intent.pk or event.event_type != notice.kind
+        event.checkout_id != intent.pk
+        or event.event_type != notice.kind
         or (not recovered and not event.recovered and event.payload_hash != payload_hash)
     ):
         raise PermissionDenied
@@ -76,7 +110,13 @@ def _read(gateway: Gateway, notice: Notice) -> Fact | None:
     return result
 
 
-def _apply(intent: CheckoutIntent, event: ProviderBillingEvent, notice: Notice, merchant: Merchant, fact: Fact | None) -> State:
+def _apply(
+    intent: CheckoutIntent,
+    event: ProviderBillingEvent,
+    notice: Notice,
+    merchant: Merchant,
+    fact: Fact | None,
+) -> State:
     if event.processed_at:
         return State(event.status)
     event.attempt_count += 1
@@ -89,7 +129,7 @@ def _apply(intent: CheckoutIntent, event: ProviderBillingEvent, notice: Notice, 
             event.status = settlement.apply(intent, event, fact)
     except settlement.Hold as exc:
         event.last_error = exc.reason
-    except (ValidationError, memberships.Conflict, IntegrityError):
+    except ValidationError, memberships.Conflict, IntegrityError:
         event.last_error = Reason.TRANSITION
     else:
         event.last_error = ""
@@ -142,7 +182,7 @@ def reconcile(operator: Operator, gateway: Gateway, notice: Notice) -> State:
             raise Unavailable("Reconciliation unavailable.")
         try:
             settlement.validate(fact, notice, order_of(intent, merchant))
-        except (settlement.Hold, ValidationError):
+        except settlement.Hold, ValidationError:
             raise PermissionDenied from None
         event, _ = _event(intent, notice, settlement.digest(fact), recovered=True)
         Reconciliation.objects.create(event=event, actor_id=actor)
@@ -154,9 +194,13 @@ def totals(operator: Operator, merchant: Merchant) -> dict[str, tuple[int, int]]
     """At most one count and signed net per supported currency."""
     _authorize(operator, merchant)
     entries = LedgerEntry.objects.filter(
-        provider=merchant.provider, checkout__merchant=merchant.account,
-        checkout__price__plan__organization_id=merchant.tenant,
+        provider=merchant.provider,
+        checkout__merchant=merchant.account,
     ).exclude(amount_minor=0)
+    if merchant.tenant is None:
+        entries = entries.filter(checkout__price__plan__organization_id__isnull=True)
+    else:
+        entries = entries.filter(checkout__price__plan__organization_id=merchant.tenant)
     return {
         row["currency"]: (row["entries"], int(row["net"]))
         for row in entries.values("currency").annotate(entries=Count("id"), net=Sum("amount_minor"))

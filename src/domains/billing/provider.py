@@ -129,6 +129,11 @@ def order_of(intent: CheckoutIntent, merchant: Merchant) -> Order:
     ):
         raise PermissionDenied
     return Order(
-        intent.pk, intent.merchant, intent.customer, price.pk,
-        price.amount_minor, price.currency, price.interval,
+        intent.pk,
+        intent.merchant,
+        intent.customer,
+        price.pk,
+        price.amount_minor,
+        price.currency,
+        price.interval,
     )

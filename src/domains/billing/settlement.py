@@ -55,6 +55,8 @@ def validate(fact: Fact, notice: Notice, order: Order) -> None:
 
 def _reversal(entry: LedgerEntry, fact: Fact, row: Subscription | None) -> Status | None:
     payments = LedgerEntry.objects.filter(checkout=entry.checkout, kind=Kind.PAID)
+    if fact.original is None:
+        raise Hold(Reason.MISMATCH)
     payment = payments.filter(operation=fact.original).first()
     if not payment or row is None:
         raise Hold(Reason.MISMATCH)
@@ -95,7 +97,11 @@ def _transition(entry: LedgerEntry, fact: Fact, row: Subscription | None) -> Sta
     if kind == Kind.EXPIRE:
         require((row.grace_until or row.end) <= timezone.now(), Reason.TRANSITION)
         return Status.EXPIRED
-    require(kind in (Kind.CANCEL_AT_END, Kind.RESUME) and row.status in (Status.TRIALING, Status.ACTIVE), Reason.TRANSITION)
+    require(
+        kind in (Kind.CANCEL_AT_END, Kind.RESUME)
+        and row.status in (Status.TRIALING, Status.ACTIVE),
+        Reason.TRANSITION,
+    )
     require(row.cancel_at_end == (kind == Kind.RESUME), Reason.TRANSITION)
     return Status(row.status)
 
@@ -103,7 +109,9 @@ def _transition(entry: LedgerEntry, fact: Fact, row: Subscription | None) -> Sta
 def apply(intent: CheckoutIntent, event: ProviderBillingEvent, fact: Fact) -> State:
     """Caller holds the intent and event locks and a rollback savepoint."""
     fingerprint = digest(fact)
-    previous = LedgerEntry.objects.filter(provider=intent.provider, operation=fact.operation).first()
+    previous = LedgerEntry.objects.filter(
+        provider=intent.provider, operation=fact.operation
+    ).first()
     if previous:
         require(previous.checkout_id == intent.pk and previous.fingerprint == fingerprint)
         return State.DUPLICATE
@@ -111,9 +119,16 @@ def apply(intent: CheckoutIntent, event: ProviderBillingEvent, fact: Fact) -> St
     require(fact.sequence == (last.sequence + 1 if last else 1), Reason.SEQUENCE)
     require(last is None or last.agreement == fact.agreement)
     entry = LedgerEntry(
-        checkout=intent, event=event, provider=intent.provider, agreement=fact.agreement,
-        operation=fact.operation, sequence=fact.sequence, kind=event.event_type,
-        amount_minor=fact.amount_minor, currency=fact.order.currency, fingerprint=fingerprint,
+        checkout=intent,
+        event=event,
+        provider=intent.provider,
+        agreement=fact.agreement,
+        operation=fact.operation,
+        sequence=fact.sequence,
+        kind=event.event_type,
+        amount_minor=fact.amount_minor,
+        currency=fact.order.currency,
+        fingerprint=fingerprint,
     )
     row = Subscription.objects.filter(source_id=intent.pk).first()
     if row:
@@ -124,11 +139,16 @@ def apply(intent: CheckoutIntent, event: ProviderBillingEvent, fact: Fact) -> St
         closing = status in memberships.END and row is not None
         memberships.apply_period(
             memberships.VerifiedPeriod(
-                source=intent.pk, evidence=event.pk, sequence=row.version + 1 if row else 1,
-                user=intent.user_id, price=intent.price_id, status=status,
+                source=intent.pk,
+                evidence=event.pk,
+                sequence=row.version + 1 if row else 1,
+                user=intent.user_id,
+                price=intent.price_id,
+                status=status,
                 start=row.start if row and closing else fact.start,
                 end=row.end if row and closing else fact.end,
-                grace_until=fact.grace_until, cancel_at_end=entry.kind == Kind.CANCEL_AT_END,
+                grace_until=fact.grace_until,
+                cancel_at_end=entry.kind == Kind.CANCEL_AT_END,
             )
         )
     return State.APPLIED
