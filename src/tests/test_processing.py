@@ -20,6 +20,7 @@ from domains.media.intents import PLATFORM, ticket
 from domains.media.lifecycle import cleanup, withdraw
 from domains.media.models import Kind, Removal, Role
 from domains.media.models import State as MediaState
+from domains.media.ports import Conflict as UploadConflict
 from domains.media.ports import Evidence, Format
 from domains.processing.commands import Conflict, Step, cancel, plan, reserve_output
 from domains.processing.limits import Busy
@@ -466,13 +467,17 @@ class RecoveryTests(ProcessingFixture, TransactionTestCase):
         event = self.success(self.start())
         together(2, lambda _: deliver(event))
         self.assertEqual(self.status().state, "SUCCEEDED")
-        self.assertEqual(EventRecord.objects.filter(event_id=event.event_id, state="done").count(), 1)
+        self.assertEqual(
+            EventRecord.objects.filter(event_id=event.event_id, state="done").count(), 1
+        )
 
     def test_only_verified_result_can_finish_and_snapshots_never_regress(self):
         request = self.start()
         for control, expected in (
-            (w.ACCEPTED, State.ACCEPTED), (w.RUNNING, State.RUNNING),
-            (w.ACCEPTED, State.RUNNING), (w.SUCCEEDED, State.RUNNING),
+            (w.ACCEPTED, State.ACCEPTED),
+            (w.RUNNING, State.RUNNING),
+            (w.ACCEPTED, State.RUNNING),
+            (w.SUCCEEDED, State.RUNNING),
         ):
             self.port.state = control
             reconcile(self.flow.pk, self.port)
@@ -501,7 +506,9 @@ class RecoveryTests(ProcessingFixture, TransactionTestCase):
         self.assertEqual(first.job_submitted.idempotency_key, second.job_submitted.idempotency_key)
         self.assertEqual(second.aggregate_version, 2)
         self.assertEqual(second.job_submitted.attempt.number, 2)
-        self.assertNotEqual(first.job_submitted.attempt.attempt_id, second.job_submitted.attempt.attempt_id)
+        self.assertNotEqual(
+            first.job_submitted.attempt.attempt_id, second.job_submitted.attempt.attempt_id
+        )
         self.assertTrue(deliver(stale).quarantined)
         self.assertEqual(self.status().completed, 0)
         deliver(self.success(second))
@@ -600,8 +607,12 @@ class RecoveryTests(ProcessingFixture, TransactionTestCase):
 class VerificationTests(ProcessingFixture, TransactionTestCase):
     def test_invalid_manifests_are_never_attached(self):
         for field, value in (
-            ("size_bytes", 101), ("duration_ms", 99), ("kind", w.IMAGE),
-            ("revision", 2), ("object_id", str(uuid4())), ("asset_id", str(uuid4())),
+            ("size_bytes", 101),
+            ("duration_ms", 99),
+            ("kind", w.IMAGE),
+            ("revision", 2),
+            ("object_id", str(uuid4())),
+            ("asset_id", str(uuid4())),
         ):
             event = self.success(self.start())
             artifact = event.job_result.outputs[0]
@@ -614,7 +625,9 @@ class VerificationTests(ProcessingFixture, TransactionTestCase):
     def test_sibling_revision_with_valid_digest_and_parent_is_still_foreign(self):
         request = self.start()
         expected = self.finish(self.issue_destination(request))
-        sibling = self.finish(self.issued(replace(AUDIO, role=Role.RENDITION, source_id=self.source.pk)))
+        sibling = self.finish(
+            self.issued(replace(AUDIO, role=Role.RENDITION, source_id=self.source.pk))
+        )
         self.assertTrue(deliver(result(request, version=sibling)).quarantined)
         self.assertEqual(self.status().completed, 0)
         cancel(self.editor, self.target, self.flow.pk)
@@ -642,3 +655,42 @@ class VerificationTests(ProcessingFixture, TransactionTestCase):
         self.assertTrue(deliver(result(command, version=version)).quarantined)
         self.assertEqual(self.status().completed, 0)
         self.assertFalse(Removal.objects.filter(version=self.source).exists())
+
+    def test_cancellation_during_output_allocation_leaves_no_orphan(self):
+        request = self.start()
+        item = self.reserve_destination(request)
+        issue = self.store.issue
+
+        def during_issue(ticket, *, timeout):
+            cancel(self.editor, self.target, self.flow.pk)
+            deliver(result(request, state=w.CANCELLED))
+            return issue(ticket, timeout=timeout)
+
+        with patch.object(self.store, "issue", side_effect=during_issue):
+            self.issue(item)
+        self.assertEqual(self.status().state, "CANCELLED")
+        sweep(self.port)
+        sweep(self.port)
+        self.assertEqual(Removal.objects.filter(version=item.version).count(), 1)
+        self.assertFalse(Removal.objects.filter(version=self.source).exists())
+
+    def test_another_editor_cannot_bind_a_destination_or_change_its_manifest(self):
+        request = self.start()
+        actor = self.grant
+        self.grant = replace(actor, actor_id=uuid4())
+        with self.assertRaises(PermissionDenied):
+            self.reserve_destination(request)
+        self.grant = actor
+        destination = self.reserve_destination(request)
+        with self.assertRaisesRegex(UploadConflict, "retry_conflict"):
+            self.reserve_destination(request, replace(AUDIO, size=800))
+        self.assertEqual(ProcessingAttempt.objects.get().destination_id, destination.version_id)
+
+    def test_withdrawn_output_is_rejected_even_when_the_attempt_is_current(self):
+        command = self.start()
+        event = self.success(command)
+        output = ProcessingAttempt.objects.get().destination
+        withdraw(self.editor, self.target, output.pk)
+        self.assertTrue(deliver(event).quarantined)
+        self.assertIsNone(ProcessingAttempt.objects.get().result_id)
+        self.assertEqual(self.status().completed, 0)

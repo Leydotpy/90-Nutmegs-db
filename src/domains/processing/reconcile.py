@@ -3,7 +3,7 @@
 from uuid import UUID
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 
 from domains.content.commands import Editor
@@ -20,7 +20,7 @@ from .commands import scoped
 from .limits import ATTEMPT_TIME, POLL, capacity
 from .messages import append, inspect
 from .models import ACTIVE, TERMINAL, ProcessingAttempt, ProcessingJob, State, Workflow
-from .transitions import finish, locked, withdrawn
+from .transitions import finish, locked, retire_abandoned, withdrawn
 
 
 def _dispatched(lease: ProcessingAttempt) -> bool:
@@ -150,11 +150,12 @@ def sweep(port: ControlTransport, limit: int = 5) -> int:
     outside_transaction()
     if not 1 <= limit <= 10:
         raise ValueError("Invalid processing batch size")
+    retire_abandoned()
     due = Workflow.objects.filter(
         Q(check_at__lte=timezone.now()) | ~Q(source__state=MediaState.READY),
         tenant_id=PLATFORM,
         withdrawn_at=None,
-    ).order_by("check_at", "pk")
+    ).order_by(F("check_at").asc(nulls_first=True), "pk")
     keys = list(due.values_list("pk", flat=True)[:limit])
     for key in keys:
         reconcile(key, port)

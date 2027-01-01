@@ -43,10 +43,13 @@ def _output(
     if not lease.destination_id:
         raise ContractError(w.UNKNOWN_REFERENCE)
     version = (
-        AssetVersion.objects.select_for_update(of=("self",))
+        AssetVersion.objects.select_for_update(of=("self",), skip_locked=True)
         .select_related("asset", "location", "intent", "registration__variant")
-        .get(pk=lease.destination_id)
+        .filter(pk=lease.destination_id)
+        .first()
     )
+    if version is None:
+        raise ContractError(w.UNAVAILABLE)
     asset = version.asset
     require(
         asset.tenant_id == flow.tenant_id
@@ -101,7 +104,9 @@ def _apply(event: w.Event) -> None:
             "WITHDRAWN",
         )
         return
-    sent = EventRecord.objects.get(mailbox=OUTBOX, event_id=lease.submitted_id)
+    sent = EventRecord.objects.filter(mailbox=OUTBOX, event_id=lease.submitted_id).first()
+    if sent is None:
+        raise ContractError(w.UNKNOWN_REFERENCE)
     require(sent.state == "done", w.UNAVAILABLE)
     request = w.Event.FromString(sent.frame_bytes())
     require(list(request.job_submitted.inputs) == [ticket(flow.source).ref.message()], w.CONFLICT)
