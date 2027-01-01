@@ -32,7 +32,16 @@ from .models import (
 )
 from .ordering import playlist_for
 
-COLLECTIONS = ("queue", "folders", "playlists", "items", "follows", "bookmarks", "inbox", "downloads")
+COLLECTIONS = (
+    "queue",
+    "folders",
+    "playlists",
+    "items",
+    "follows",
+    "bookmarks",
+    "inbox",
+    "downloads",
+)
 SALT = "library.page.v1"
 
 
@@ -43,9 +52,7 @@ class Page:
     validator: str
 
 
-def _window(
-    cursor: str | None, scope: list, revision: list, field: str
-) -> tuple[datetime, Q]:
+def _window(cursor: str | None, scope: list, revision: list, field: str) -> tuple[datetime, Q]:
     if cursor is None:
         return timezone.now(), Q()
     try:
@@ -62,7 +69,7 @@ def _window(
         op = "lt" if field.startswith("-") else "gt"
         after = Q(**{f"{order}__{op}": value}) | Q(**{order: value, f"pk__{op}": UUID(key)})
         return at, after
-    except (ValueError, TypeError, signing.BadSignature):
+    except ValueError, TypeError, signing.BadSignature:
         raise ValidationError("invalid_cursor") from None
 
 
@@ -93,10 +100,14 @@ def page(
     scope = [str(owner.pk), collection, str(playlist), str(folder), state]
     field = "-created_at"
     history = None
+    rules = None
     if target and target.kind == Kind.SMART:
-        if "played" in target.rules or "completed" in target.rules:
+        rules = target.rules
+        if not isinstance(rules, dict):
+            raise ValidationError("Invalid smart query.")
+        if "played" in rules or "completed" in rules:
             history = readable(player)
-        field = "published_at" if target.rules.get("sort") == "oldest" else "-published_at"
+        field = "published_at" if rules.get("sort") == "oldest" else "-published_at"
     elif collection in ("queue", "items"):
         field = "position"
     revisions = [owner.version, history.revision if history else None]
@@ -104,8 +115,8 @@ def page(
     episodes = public_episodes(at).values("id")
     rows: QuerySet[Any]
     fields: tuple[str, ...]
-    if target and target.kind == Kind.SMART:
-        rows = matches(owner, target.rules, at, history).annotate(episode_id=F("id"))
+    if rules is not None:
+        rows = matches(owner, rules, at, history).annotate(episode_id=F("id"))
         fields = ("episode_id",)
     elif collection in ("queue", "items"):
         rows = (
@@ -124,15 +135,19 @@ def page(
             rows = rows.filter(folder_id=folder)
         fields = ("id", "name", "folder_id", "kind", "rules")
     elif collection == "follows":
-        rows = Follow.objects.filter(owner=owner).filter(
-            Q(entity__isnull=False) | Q(show_id__in=public_shows(at).values("id"))
-        ).annotate(entity_kind=F("entity__kind"))
+        rows = (
+            Follow.objects.filter(owner=owner)
+            .filter(Q(entity__isnull=False) | Q(show_id__in=public_shows(at).values("id")))
+            .annotate(entity_kind=F("entity__kind"))
+        )
         fields = ("show_id", "entity_id", "entity_kind", "newest")
     elif collection == "bookmarks":
         rows = Bookmark.objects.filter(owner=owner, episode_id__in=episodes)
         fields = ("id", "episode_id", "position_ms", "note")
     elif collection == "inbox":
-        rows = InboxItem.objects.filter(owner=owner, episode_id__in=episodes, state=state or Attention.NEW)
+        rows = InboxItem.objects.filter(
+            owner=owner, episode_id__in=episodes, state=state or Attention.NEW
+        )
         fields = ("episode_id", "state")
     else:
         rows = DownloadIntent.objects.filter(owner=owner, episode_id__in=episodes)
@@ -141,14 +156,22 @@ def page(
     order = field.lstrip("-")
     tie = "-pk" if field.startswith("-") else "pk"
     data = list(
-        rows.filter(after).order_by(field, tie).values(*dict.fromkeys((*fields, order, "pk")))[:size + 1]
+        rows.filter(after)
+        .order_by(field, tie)
+        .values(*dict.fromkeys((*fields, order, "pk")))[: size + 1]
     )
     next_cursor = None
     if len(data) > size:
         last = data[size - 1]
         anchor = last[order]
         next_cursor = signing.dumps(
-            [scope, revisions, at.isoformat(), anchor if isinstance(anchor, int) else anchor.isoformat(), str(last["pk"])],
+            [
+                scope,
+                revisions,
+                at.isoformat(),
+                anchor if isinstance(anchor, int) else anchor.isoformat(),
+                str(last["pk"]),
+            ],
             salt=SALT,
         )
     results = [
@@ -162,4 +185,8 @@ def page(
 def policy(player: Player) -> tuple[dict, str]:
     owner = owner_for(player)
     row = DownloadPolicy.objects.filter(owner=owner).first() or DownloadPolicy(owner=owner)
-    return {"wifi_only": row.wifi_only, "data_saver": row.data_saver, "storage_mb": row.storage_mb}, etag(owner)
+    return {
+        "wifi_only": row.wifi_only,
+        "data_saver": row.data_saver,
+        "storage_mb": row.storage_mb,
+    }, etag(owner)
