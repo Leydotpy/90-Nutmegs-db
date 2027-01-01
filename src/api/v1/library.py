@@ -31,7 +31,8 @@ class Private(Boundary):
             error = response.data["error"]
             error["message"] = "Library request declined."
             if isinstance(exc, ValidationError) and exc.messages in (
-                ["invalid_cursor"], ["invalid_page_size"]
+                ["invalid_cursor"],
+                ["invalid_page_size"],
             ):
                 error["code"] = exc.messages[0]
         return response
@@ -85,8 +86,8 @@ class ReviseRules(StrictInput):
 
 
 class Transfer(StrictInput):
-    source = serializers.UUIDField()
-    target = serializers.UUIDField()
+    source_playlist = serializers.UUIDField()
+    target_playlist = serializers.UUIDField()
     episode = serializers.UUIDField()
     position = serializers.IntegerField(min_value=0, max_value=499)
 
@@ -186,7 +187,10 @@ def mutate(request, command: Command, location: str | None = None) -> Response:
 
 
 def action(
-    route: str, body: type[StrictInput], command: Callable[..., Command], location: str | None = None
+    route: str,
+    body: type[StrictInput],
+    command: Callable[..., Command],
+    location: str | None = None,
 ):
     class Execute(Private):
         @extend_schema(
@@ -255,23 +259,35 @@ def listing(collection: str, serializer: type[serializers.Serializer]):
         @extend_schema(
             operation_id="library_list_" + collection,
             parameters=parameters,
-            responses={200: output, **{k: v for k, v in errors.items() if k in (400, 401, 404, 409)}},
+            responses={
+                200: output,
+                **{k: v for k, v in errors.items() if k in (400, 401, 404, 409)},
+            },
         )
         def get(self, request):
             params = request.query_params
-            if set(params) - {"cursor", "page_size", extra} or any(len(params.getlist(k)) != 1 for k in params):
+            if set(params) - {"cursor", "page_size", extra} or any(
+                len(params.getlist(k)) != 1 for k in params
+            ):
                 raise ValidationError("Invalid query.")
             size = params.get("page_size", "25")
             if not size.isascii() or not size.isdigit() or len(size) > 3:
                 raise ValidationError("invalid_page_size")
             filters = {}
             if extra and extra in params:
-                filters[extra] = params[extra] if extra == "state" else serializers.UUIDField().run_validation(params[extra])
+                filters[extra] = (
+                    params[extra]
+                    if extra == "state"
+                    else serializers.UUIDField().run_validation(params[extra])
+                )
             page = selectors.page(
                 request.auth, collection, size=int(size), cursor=params.get("cursor"), **filters
             )
             return Response(
-                {"results": serializer(page.results, many=True).data, "next_cursor": page.next_cursor},
+                {
+                    "results": serializer(page.results, many=True).data,
+                    "next_cursor": page.next_cursor,
+                },
                 headers={"ETag": page.validator},
             )
 
@@ -283,7 +299,10 @@ def detail(collection: str, serializer: type[serializers.Serializer]):
         @extend_schema(
             operation_id="library_read_" + collection,
             parameters=[etag],
-            responses={200: serializer, **{k: v for k, v in errors.items() if k in (400, 401, 404)}},
+            responses={
+                200: serializer,
+                **{k: v for k, v in errors.items() if k in (400, 401, 404)},
+            },
         )
         def get(self, request, resource: UUID):
             if request.query_params:

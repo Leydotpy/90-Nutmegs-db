@@ -157,14 +157,14 @@ class ReviseRules(Command):
 
 @dataclass(frozen=True)
 class Transfer(Command):
-    source: UUID
-    target: UUID
+    source_playlist: UUID
+    target_playlist: UUID
     episode: UUID
     position: int
 
     def apply(self, owner: Queue) -> Change:
-        source = manual(owner, self.source)
-        target = manual(owner, self.target)
+        source = manual(owner, self.source_playlist)
+        target = manual(owner, self.target_playlist)
         identifier(self.episode)
         left, right = ordered(source), ordered(target)
         if source == target or self.episode not in left or self.episode in right:
