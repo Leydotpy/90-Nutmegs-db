@@ -1,6 +1,6 @@
 # Greenfield Django implementation tracker
 
-Twenty-one of 41 concerns are APPROVED. The reviewer accepted the local DJ-13 work. Its mandatory sandbox gate remains BLOCKED. DJ-14 is IN_PROGRESS. DJ-16, DJ-17 and DJ-21 are READY. Fifteen concerns await prerequisites.
+Twenty-one of 41 concerns are APPROVED. DJ-14 is READY_FOR_REVIEW. DJ-13 has local review acceptance and sandbox authorization but remains BLOCKED on real provider evidence. DJ-16, DJ-17 and DJ-21 are READY. Fifteen concerns await prerequisites.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
@@ -26,7 +26,7 @@ Twenty-one of 41 concerns are APPROVED. The reviewer accepted the local DJ-13 wo
 | DJ-11 | Creator accounts, networks and publishing | DJ-06, DJ-07, DJ-08, DJ-09 | APPROVED | 2027-01-01 · [human approval](#approval-and-publication) · base 623eeb0 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/8e42ae4db97a47e024c8abf918e735f3c80b509e) · [review packet](docs/dj-11/REVIEW_PACKET.md) · [Studio contract](docs/dj-11/STUDIO.md) |
 | DJ-12 | Plans, memberships, subscriptions and entitlements | DJ-06, DJ-07, DJ-11 | APPROVED | 2027-01-01 · [human approval](#approval-and-publication) · base ddce52a · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/6e378409f4dc788ab5775f8f129ead8f2f00f8b0) · [review packet](docs/dj-12/REVIEW_PACKET.md) · [access contract](docs/dj-12/ACCESS.md) |
 | DJ-13 | Billing and payment integration | DJ-05, DJ-12 | BLOCKED | 2027-01-01 · base 02cc393 · [local implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/90b7bbb52e5428f8b9b3e0e5936c40cefe400837) · [review packet](docs/dj-13/REVIEW_PACKET.md) · [approved ADR 0010](docs/adr/0010-flutterwave-evaluation.md) · [local work accepted](#approval-and-publication) · [incomplete sandbox inputs](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53202345174) |
-| DJ-14 | Playback progress and listening sessions | DJ-06, DJ-07, DJ-12 | IN_PROGRESS | 2027-01-01 · base 096b25e |
+| DJ-14 | Playback progress and listening sessions | DJ-06, DJ-07, DJ-12 | READY_FOR_REVIEW | 2027-01-01 · base 096b25e · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/d378621375d232d11bdf16bf5525116382236e21) · [review packet](docs/dj-14/REVIEW_PACKET.md) · [playback contract](docs/dj-14/PLAYBACK.md) |
 | DJ-15 | Queues, library and listening intent | DJ-14 | NOT_STARTED | — |
 | DJ-16 | Transcripts, chapters and accessibility | DJ-10, DJ-12 | READY | 2027-01-01 · prerequisites approved |
 | DJ-17 | Community and moderation | DJ-05, DJ-06, DJ-07, DJ-08, DJ-12 | READY | 2027-01-01 · prerequisites approved |
@@ -139,6 +139,10 @@ On 1 January 2027 the reviewer accepted the published local DJ-13 work and reque
 During DJ-14 on 1 January 2027 the reviewer approved [ADR 0010](docs/adr/0010-flutterwave-evaluation.md) and authorized real Flutterwave sandbox qualification. No further permission is required to run that check. The [sandbox procedure](docs/dj-13/BILLING.md#real-sandbox-handoff) requires an accessible test merchant, a known test charge and actual reconciliation evidence. DJ-13 remains BLOCKED on that evidence. The original review packet preserves the state at the earlier checkpoint.
 
 The [authorized charge comparison](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53202345174) passed four SDK fixture tests and then stopped at the six-input preflight. The payment owner needs to supply the [sandbox bindings](docs/dj-13/BILLING.md#real-sandbox-handoff) through the protected runner. No external charge lookup or reconciliation took place. Retry the check with the sandbox bindings and retain the full provider lifecycle gate.
+
+DJ-14 reached READY_FOR_REVIEW on 1 January 2027. All 351 application tests and 78 issuer, MFA, BFF and staff tests passed. The 27 playback tests covered concurrent devices, stale and repeated writes, expiry, bounded progress, private continuation, guest ownership, programme discontinuities and the isolated OpenAPI profile. The public API and production identity wiring remain unchanged. [Review and verification](docs/dj-14/REVIEW_PACKET.md)
+
+DJ-16, DJ-17 and DJ-21 remain READY. Approval of DJ-14 would also make DJ-15 and DJ-19 eligible. No subsequent concern has started.
 
 ## Approval and publication
 
