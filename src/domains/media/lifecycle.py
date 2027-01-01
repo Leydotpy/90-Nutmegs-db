@@ -45,6 +45,8 @@ def notify_stream(verifier: Verifier, body: bytes, header: str) -> bool:
             raise PermissionDenied
         if expire(version) or version.state != State.ISSUED:
             return False
+        if version.notices.filter(handled_at=None).exists():
+            return False
         _, created = Notification.objects.get_or_create(version=version, digest=digest)
         return created
 
@@ -77,10 +79,6 @@ def reconcile(editor: Editor, target: Target, intent_id: UUID, store: Storage) -
 
     if version.state == State.ISSUED:
         version = finalise(editor, target, intent_id, store)
-    if version.state not in ACTIVE:
-        version.notices.filter(handled_at=None, received_at__lte=started).update(
-            handled_at=timezone.now()
-        )
     return version
 
 

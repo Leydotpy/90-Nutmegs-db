@@ -11,13 +11,14 @@ from uuid import UUID
 
 from django.core.exceptions import PermissionDenied
 from django.utils import timezone
-from pycflare.media import ImagesClient, StreamClient, StreamWebhookVerifier
+from pycflare.media import ImagesClient, ImagesURLBuilder, StreamClient, StreamWebhookVerifier
 from pycflare.media.stream import BASIC_UPLOAD_MAX_BYTES
 from pycflare.storage import R2Client
 
-from domains.media.models import Product
+from domains.media.delivery import PublicCopy, PublicVariant
+from domains.media.models import Product, Role
 from domains.media.ports import Allocation, Evidence, Mismatch, Ticket, Transfer, Unavailable
-from domains.media.services import TIMEOUT, outside_transaction, trusted_url
+from domains.media.services import OPAQUE, TIMEOUT, outside_transaction, trusted_url
 
 
 class Safeguards(Protocol):
@@ -150,7 +151,10 @@ class Cloudflare:
             resource, url, method = session.video_id, session.upload_url, "TUS"
         else:
             video = self.videos.create_direct_upload(
-                max_duration_seconds=14400, creator=creator, expiry=expires, require_signed_urls=True
+                max_duration_seconds=14400,
+                creator=creator,
+                expiry=expires,
+                require_signed_urls=True,
             )
             resource, url, method = video.video_id, video.upload_url, "POST"
         if not trusted_url(url, self.origin(request.product)) or expires > request.expires_at:
@@ -238,3 +242,47 @@ class StreamCallbacks:
         except KeyError, AttributeError, ValueError, TypeError, RecursionError:
             raise PermissionDenied from None
         return creator, resource, hashlib.sha256(body).hexdigest()
+
+
+class PublicObjects:
+    """Resolve only a separately promoted object on the configured public R2 domain."""
+
+    def __init__(self, client: R2Client, approved: Callable[[PublicVariant], bool]) -> None:
+        base = client.settings.public_base_url
+        host = urlsplit(base).hostname if base else None
+        if (
+            not base
+            or not host
+            or not trusted_url(base.rstrip("/") + "/check", host)
+            or base.rstrip("/") != f"https://{host}"
+            or host.endswith(".cloudflarestorage.com")
+        ):
+            raise ValueError("A public custom domain is required.")
+        self.origin = host
+        self.client = client
+        self.approved = approved
+
+    def resolve(self, variant: PublicVariant, *, timeout: float) -> PublicCopy:
+        if variant.role == Role.ARTWORK or _call(timeout, lambda: self.approved(variant)) is not True:
+            raise PermissionDenied
+        url = self.client.url(f"published/{variant.variant_id}")
+        return PublicCopy(variant, url)
+
+
+class PublicArtwork:
+    """Resolve a named public copy, never an upload or private image identifier."""
+
+    origin = "imagedelivery.net"
+
+    def __init__(self, account_hash: str, lookup: Callable[[PublicVariant], str | None]) -> None:
+        self.account_hash = account_hash
+        self.lookup = lookup
+
+    def resolve(self, variant: PublicVariant, *, timeout: float) -> PublicCopy:
+        if variant.role != Role.ARTWORK:
+            raise PermissionDenied
+        image_id = _call(timeout, lambda: self.lookup(variant))
+        if not image_id or not OPAQUE.fullmatch(image_id):
+            raise PermissionDenied
+        url = ImagesURLBuilder.delivery(self.account_hash, image_id, "cover")
+        return PublicCopy(variant, url)

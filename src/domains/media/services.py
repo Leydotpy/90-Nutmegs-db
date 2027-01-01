@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 from uuid import UUID
 
 from django.core.exceptions import PermissionDenied
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
 from domains.content.commands import Editor
@@ -94,7 +94,13 @@ def bind(version: AssetVersion, resource: str) -> None:
         if not OPAQUE.fullmatch(resource):
             raise Mismatch
         location.resource = resource
-        location.save(update_fields=["resource"])
+        try:
+            with transaction.atomic():
+                location.save(update_fields=["resource"])
+        except IntegrityError as exc:
+            if getattr(exc.__cause__, "sqlstate", None) == "23505":
+                raise Mismatch from None
+            raise
 
 
 def _check_grant(store: Storage, request: Ticket, reply: Allocation) -> None:
@@ -238,5 +244,17 @@ def finalise(editor: Editor, target: Target, intent_id: UUID, store: Storage) ->
         if mismatch:
             retire(version, State.QUARANTINED, "evidence_mismatch", actor)
         elif result is not None:
-            _register(version, actor, result)
+            parent = version.asset.source_id
+            if parent and not AssetVersion.objects.select_for_update().filter(
+                pk=parent, state=State.READY
+            ).exists():
+                retire(version, State.QUARANTINED, "withdrawn_parent", actor)
+                return version
+            try:
+                with transaction.atomic():
+                    _register(version, actor, result)
+            except IntegrityError as exc:
+                if getattr(exc.__cause__, "sqlstate", None) != "23505":
+                    raise
+                retire(version, State.QUARANTINED, "reused_evidence", actor)
         return version

@@ -18,11 +18,18 @@ from django.utils import timezone
 from pycflare.media import ImagesClient, StreamClient
 from pycflare.storage import R2Client, R2Settings
 
+from domains.media.delivery import PublicVariant
 from domains.media.intents import ticket
 from domains.media.lifecycle import notify_stream, reconcile
-from domains.media.models import Notification, Registration, State
+from domains.media.models import Notification, Registration, Role, State
 from domains.media.ports import Mismatch, Unavailable
-from integrations.cloudflare import Cloudflare, Safeguards, StreamCallbacks
+from integrations.cloudflare import (
+    Cloudflare,
+    PublicArtwork,
+    PublicObjects,
+    Safeguards,
+    StreamCallbacks,
+)
 from integrations.commands import validate_command
 from integrations.validation import ContractError, MachinePeer
 from integrations.wiring import production_adapter
@@ -46,8 +53,11 @@ class StorageTests(MediaFixture, TransactionTestCase):
         self.controls = Mock(spec=Safeguards)
         self.controls.admit.return_value = True
         self.adapter = Cloudflare(
-            self.store.namespace, R2Client(self.settings, s3_client=self.s3),
-            ImagesClient(self.remote), StreamClient(self.remote), self.controls
+            self.store.namespace,
+            R2Client(self.settings, s3_client=self.s3),
+            ImagesClient(self.remote),
+            StreamClient(self.remote),
+            self.controls,
         )
 
     def test_real_local_r2_signing_exact_key_mime_ceiling_and_gaps(self):
@@ -76,7 +86,9 @@ class StorageTests(MediaFixture, TransactionTestCase):
         item = self.issued()
         request = ticket(item.version)
         self.s3.head_object.return_value = {
-            "ContentLength": request.size, "ETag": AUDIO.sha256, "Metadata": {"sha256": AUDIO.sha256}
+            "ContentLength": request.size,
+            "ETag": AUDIO.sha256,
+            "Metadata": {"sha256": AUDIO.sha256},
         }
         self.controls.attest.return_value = None
         self.assertIsNone(self.adapter.inspect(request, timeout=2))
@@ -97,7 +109,8 @@ class StorageTests(MediaFixture, TransactionTestCase):
     def test_images_one_use_private_and_stream_creator_uploads(self):
         image = ticket(self.reserve(ART).version)
         self.remote.request.return_value = {
-            "id": "image-1", "uploadURL": "https://upload.imagedelivery.net/one"
+            "id": "image-1",
+            "uploadURL": "https://upload.imagedelivery.net/one",
         }
         allocation = self.adapter.issue(image, timeout=2)
         self.assertEqual(allocation.resource, "image-1")
@@ -106,7 +119,10 @@ class StorageTests(MediaFixture, TransactionTestCase):
         self.assertNotIn("image-1", str(options["files"]))
         self.assertFalse(options["idempotent"])
         self.remote.request.return_value = {
-            "id": "image-1", "creator": str(image.id), "requireSignedURLs": False, "draft": False
+            "id": "image-1",
+            "creator": str(image.id),
+            "requireSignedURLs": False,
+            "draft": False,
         }
         with self.assertRaises(Mismatch):
             self.adapter.inspect(replace(image, resource="image-1"), timeout=2)
@@ -114,7 +130,8 @@ class StorageTests(MediaFixture, TransactionTestCase):
 
         video = ticket(self.reserve(replace(VIDEO, size=12000)).version)
         self.remote.request.return_value = {
-            "uid": "small", "uploadURL": "https://upload.videodelivery.net/one"
+            "uid": "small",
+            "uploadURL": "https://upload.videodelivery.net/one",
         }
         reply = self.adapter.issue(video, timeout=2)
         body = self.remote.request.call_args.kwargs["json"]
@@ -154,8 +171,11 @@ class StorageTests(MediaFixture, TransactionTestCase):
 
         bad = json.dumps({"uid": "foreign", "creator": str(item.pk)}).encode()
         for body, header in [
-            (raw, "forged"), (raw + b" ", signature(raw)), (raw, signature(raw, 301)),
-            (bad, signature(bad)), (b"[]", signature(b"[]"))
+            (raw, "forged"),
+            (raw + b" ", signature(raw)),
+            (raw, signature(raw, 301)),
+            (bad, signature(bad)),
+            (b"[]", signature(b"[]")),
         ]:
             with self.assertRaises(PermissionDenied):
                 notify_stream(verifier, body, header)
@@ -163,22 +183,49 @@ class StorageTests(MediaFixture, TransactionTestCase):
         self.assertTrue(notify_stream(verifier, raw, signature(raw)))
         self.assertFalse(notify_stream(verifier, raw, signature(raw)))
         self.assertFalse(Registration.objects.exists())
-        self.assertEqual(reconcile(self.editor, self.target, item.pk, self.store).state, State.READY)
+        self.assertEqual(
+            reconcile(self.editor, self.target, item.pk, self.store).state, State.READY
+        )
         self.assertIsNotNone(Notification.objects.get().handled_at)
         self.assertFalse(notify_stream(verifier, raw, signature(raw)))
         self.assertEqual(Notification.objects.count(), 1)
+
+    def test_public_copies_require_separate_approval_and_an_approved_origin(self):
+        ref = ticket(self.reserve().version).ref
+        variant = PublicVariant(ref, uuid4(), Role.RENDITION, AUDIO.sha256)
+        public = replace(self.settings, public_base_url="https://media.example.invalid")
+        client = R2Client(public)
+        objects = PublicObjects(client, lambda item: item == variant)
+        url = objects.resolve(variant, timeout=2).url
+        self.assertEqual(url, f"https://media.example.invalid/published/{variant.variant_id}")
+        with self.assertRaises(PermissionDenied):
+            objects.resolve(replace(variant, variant_id=uuid4()), timeout=2)
+        with self.assertRaises(ValueError):
+            PublicObjects(R2Client(self.settings), lambda _: True)
+        art = replace(variant, role=Role.ARTWORK)
+        public_art = PublicArtwork("account", lambda _: "public-copy")
+        self.assertEqual(
+            public_art.resolve(art, timeout=2).url,
+            "https://imagedelivery.net/account/public-copy/cover",
+        )
+        with self.assertRaises(PermissionDenied):
+            PublicArtwork("account", lambda _: None).resolve(art, timeout=2)
 
     def test_wire_reference_reuses_dj04_scope_and_grant_ceiling(self):
         request = ticket(self.reserve().version)
         tenant = str(request.ref.tenant_id)
         now = timezone.now()
         command = wire.ControlCommand(
-            schema_version=1, request_id=str(request.id), tenant_id=tenant,
+            schema_version=1,
+            request_id=str(request.id),
+            tenant_id=tenant,
             capability=wire.Capability(operation=wire.STORAGE_UPLOAD, profile_version=1),
             storage=request.upload(),
         )
         command.deadline.FromDatetime(now + timedelta(seconds=1))
-        peer = MachinePeer("django.media", "storage", frozenset({"apply.storage_upload"}), frozenset({tenant}))
+        peer = MachinePeer(
+            "django.media", "storage", frozenset({"apply.storage_upload"}), frozenset({tenant})
+        )
         validate_command(command, peer, "storage", now=now)
         self.assertEqual(command.storage.object.object_id, str(request.ref.object_id))
         self.assertNotIn(request.resource.encode(), command.SerializeToString())

@@ -99,6 +99,8 @@ def change(version: AssetVersion, state: State, action: str, actor: UUID | None 
     version.changed_at = timezone.now()
     version.save(update_fields=["state", "changed_at"])
     audit(version, action, actor)
+    if state not in ACTIVE:
+        version.notices.filter(handled_at=None).update(handled_at=version.changed_at)
 
 
 def _asset(target: Target, spec: Upload) -> tuple[MediaAsset, int]:

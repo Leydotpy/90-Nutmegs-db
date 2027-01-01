@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 from uuid import UUID
 
 from django.core.exceptions import PermissionDenied
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 
 from domains.content.selectors import Feed, detail
 
@@ -44,9 +44,17 @@ def select(show_id: UUID, episode_id: UUID | None, role: Role) -> PublicVariant 
     feed = Feed("episode", show_id) if episode_id else Feed("show")
     if detail(feed, episode_id or show_id) is None:
         return None
+    # Withdrawing a replacement must not resurrect an older public revision.
+    newer = AssetVersion.objects.filter(
+        asset_id=OuterRef("asset_id"),
+        revision__gt=OuterRef("revision"),
+        registration__isnull=False,
+    )
     row = (
         AssetVersion.objects.filter(
-            Q(asset__source=None) | Q(asset__source__state=State.READY),
+            ~Exists(newer),
+            Q(asset__source=None)
+            | Q(asset__source__state=State.READY, asset__source__asset__source=None),
             Q(asset__episode_id=episode_id) if episode_id else Q(asset__episode__isnull=True),
             asset__show_id=show_id,
             asset__tenant_id=PLATFORM,

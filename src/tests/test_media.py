@@ -270,6 +270,27 @@ class IngressTests(MediaFixture, TransactionTestCase):
         item.version.refresh_from_db()
         self.assertEqual(item.version.state, State.QUARANTINED)
 
+    def test_reused_managed_id_or_byte_evidence_cannot_register_a_second_asset(self):
+        first = self.issued(ART)
+        evidence_id = self.store.answer.evidence_id
+        self.finish(first)
+        second = self.reserve(ART)
+        with self.assertRaises(Unavailable):
+            self.issue(second)
+        second.version.refresh_from_db()
+        self.assertEqual(second.version.state, State.QUARANTINED)
+        third = self.issued()
+        self.store.answer = replace(self.store.answer, evidence_id=evidence_id)
+        self.assertEqual(self.finish(third).state, State.QUARANTINED)
+        self.assertEqual(Registration.objects.count(), 1)
+
+    def test_parent_withdrawal_during_inspection_blocks_derivative(self):
+        source = self.finish(self.issued())
+        item = self.issued(replace(AUDIO, role=Role.PREVIEW, source_id=source.pk))
+        self.store.after_read = lambda: withdraw(self.editor, self.target, source.pk)
+        self.assertEqual(self.finish(item).state, State.QUARANTINED)
+        self.assertEqual(Registration.objects.count(), 1)
+
     def test_immutable_history_and_ready_transition(self):
         item = self.issued()
         with self.assertRaises(IntegrityError), transaction.atomic():
@@ -369,6 +390,17 @@ class LifecycleTests(MediaFixture, TransactionTestCase):
         archived = Target.of(Show.objects.get())
         self.assertEqual(withdraw(self.editor, archived, private.pk).state, State.WITHDRAWN)
 
+    def test_withdrawing_a_replacement_does_not_republish_an_old_revision(self):
+        self.show = release(self.editor, self.target, rights_ticket=uuid4())
+        self.target = Target.of(self.show)
+        first = self.finish(self.issued(ART))
+        self.store.resource = "next-image"
+        replacement = replace(ART, replace_id=first.asset_id, expected_revision=1)
+        second = self.finish(self.issued(replacement))
+        self.assertEqual(select(self.show.pk, None, Role.ARTWORK).ref.revision, 2)
+        withdraw(self.editor, self.target, second.pk)
+        self.assertIsNone(select(self.show.pk, None, Role.ARTWORK))
+
     def test_withdrawal_grace_hold_retry_and_verified_deletion(self):
         old = timezone.now() - timedelta(days=3)
         with patch("django.utils.timezone.now", return_value=old):
@@ -376,6 +408,8 @@ class LifecycleTests(MediaFixture, TransactionTestCase):
             row = withdraw(self.editor, self.target, result.pk)
             removal = row.removal
             self.assertFalse(cleanup(self.store, removal.pk))
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Removal.objects.filter(pk=removal.pk).update(not_before=old)
         AssetVersion.objects.filter(pk=row.pk).update(hold=True)
         self.assertFalse(cleanup(self.store, removal.pk))
         AssetVersion.objects.filter(pk=row.pk).update(hold=False)
@@ -414,7 +448,7 @@ class MediaSchemaTests(TransactionTestCase):
         def migrate(target):
             MigrationExecutor(connection).migrate([("media", target)])
 
-        tip = "0002_guards"
+        tip = "0003_retention"
         self.addCleanup(migrate, tip)
         migrate(None)
         self.assertNotIn(MediaAsset._meta.db_table, connection.introspection.table_names())
