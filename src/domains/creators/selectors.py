@@ -4,11 +4,12 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from django.core.exceptions import PermissionDenied
+from django.utils import timezone
 
 from domains.content.models import Episode
 
 from .authority import Capability, Studio, authorize, operation, organization, steward
-from .models import Network, Stewardship
+from .models import Invitation, Network, Stewardship, Transfer
 
 
 @dataclass(frozen=True)
@@ -63,3 +64,29 @@ def episode(studio: Studio, tenant: UUID, show_id: UUID, episode_id: UUID) -> Ep
     if not row:
         raise PermissionDenied
     return row
+
+
+@operation()
+def invitations(studio: Studio, *, after: UUID | None = None) -> list[Invitation]:
+    """Pending offers belong to an authenticated recipient, before team authorization."""
+    studio.check(Capability.READ)
+    rows = Invitation.objects.select_related("organization").filter(
+        recipient_id=studio.subject,
+        accepted_at=None,
+        revoked_at=None,
+        expires_at__gt=timezone.now(),
+    )
+    if after:
+        rows = rows.filter(pk__gt=after)
+    return list(rows.order_by("pk")[:25])
+
+
+@operation()
+def transfers(studio: Studio, tenant: UUID, *, after: UUID | None = None) -> list[Transfer]:
+    authorize(studio, organization(tenant), Capability.TRANSFER)
+    rows = Transfer.objects.select_related("origin").filter(
+        destination_id=tenant, accepted_at=None, revoked_at=None, expires_at__gt=timezone.now()
+    )
+    if after:
+        rows = rows.filter(pk__gt=after)
+    return list(rows.order_by("pk")[:25])

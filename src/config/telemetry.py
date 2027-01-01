@@ -33,6 +33,7 @@ class SafeFormatter(logging.Formatter):
                 "dependency_failure",
                 "account_status_denied",
                 "catalogue_denied",
+                "studio_denied",
                 "account_erasure_denied",
                 "staff_access_denied",
                 "account_mail_delivery_failed",

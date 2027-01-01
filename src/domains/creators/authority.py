@@ -8,13 +8,14 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from config.telemetry import correlation_id
 from domains.content.commands import Conflict, Mandate
 from domains.content.models import Ownership, Show
 from domains.identity.account_state import verified_owner
@@ -187,7 +188,9 @@ def log(
     key: UUID | None = None,
     fingerprint: str = "",
 ) -> None:
+    request = correlation_id.get()
     CreatorAudit.objects.create(
+        correlation_id=UUID(request) if request else uuid4(),
         actor_id=actor,
         organization_id=tenant,
         previous_organization_id=previous,

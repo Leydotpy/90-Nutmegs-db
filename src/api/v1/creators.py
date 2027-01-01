@@ -153,3 +153,29 @@ def publish(
             raise ValidationError("Supply an offset timestamp and its zone.") from None
     item = editorial.publish(studio, tenant, target, values["review"], schedule=schedule)
     return {"id": item.pk, "status": item.status, "etag": etag(item.pk, item.version)}
+
+
+def invitations(studio: Studio, *, after: UUID | None = None) -> list[dict]:
+    return [
+        {
+            "id": row.id,
+            "organization": row.organization_id,
+            "name": row.organization.name,
+            "role": row.role,
+            "expires_at": row.expires_at,
+        }
+        for row in selectors.invitations(studio, after=after)
+    ]
+
+
+def transfers(studio: Studio, tenant: UUID, *, after: UUID | None = None) -> list[dict]:
+    return [
+        {
+            "id": row.id,
+            "source": row.origin.name,
+            "show": row.show_id,
+            "stewardship_etag": etag(row.show_id, row.version),
+            "expires_at": row.expires_at,
+        }
+        for row in selectors.transfers(studio, tenant, after=after)
+    ]

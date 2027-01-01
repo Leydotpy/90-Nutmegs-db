@@ -426,8 +426,9 @@ class GuardTests(CreatorFixture):
         with self.assertRaises(Conflict):
             editorial.decide(self.publisher, self.tenant, target, row.pk, 1, Decision.APPROVED)
         with self.assertRaises(PermissionDenied):
-            editorial.decide(self.owner, self.tenant, target, row.pk, 1,
-                             Decision.APPROVED, rights_ticket=uuid4())
+            editorial.decide(
+                self.owner, self.tenant, target, row.pk, 1, Decision.APPROVED, rights_ticket=uuid4()
+            )
         with self.assertRaises(PermissionDenied):
             editorial.publish(self.publisher, self.tenant, target, row.pk)
         editorial.decide(self.publisher, self.tenant, target, row.pk, 1, Decision.REJECTED)
@@ -442,12 +443,21 @@ class GuardTests(CreatorFixture):
         show = self.show()
         target = Target.of(show)
         review = self.approve(show, self.upload(show, ART))
-        for header, reason in ((None, "precondition_required"), ("*", "stale_version"),
-                               (api.etag(uuid4(), 1), "stale_version")):
+        for header, reason in (
+            (None, "precondition_required"),
+            ("*", "stale_version"),
+            (api.etag(uuid4(), 1), "stale_version"),
+        ):
             with self.assertRaisesRegex(Conflict, reason):
-                api.publish(self.publisher, self.tenant, target, {"review": review.id}, if_match=header)
-        fresh = editorial.edit(self.owner, self.tenant, target,
-            ShowDraft(show.slug, "Changed", "en", description="A different description"))
+                api.publish(
+                    self.publisher, self.tenant, target, {"review": review.id}, if_match=header
+                )
+        fresh = editorial.edit(
+            self.owner,
+            self.tenant,
+            target,
+            ShowDraft(show.slug, "Changed", "en", description="A different description"),
+        )
         with self.assertRaisesRegex(Conflict, "stale_version"):
             editorial.publish(self.publisher, self.tenant, target, review.pk)
         with self.assertRaises(PermissionDenied):
@@ -461,7 +471,9 @@ class GuardTests(CreatorFixture):
         with self.assertRaisesRegex(Conflict, "asset_not_ready"):
             self.submit(other, artwork)
         with self.assertRaises(PermissionDenied):
-            editorial.submit(self.other, self.away.pk, Target.of(show), asset_version=artwork.pk, key=uuid4())
+            editorial.submit(
+                self.other, self.away.pk, Target.of(show), asset_version=artwork.pk, key=uuid4()
+            )
         episode = self.episode(show)
         with self.assertRaises(PermissionDenied):
             api.episode(self.owner, self.tenant, other.pk, episode.pk)
@@ -479,18 +491,28 @@ class GuardTests(CreatorFixture):
         with self.assertRaises(PermissionDenied):
             editorial.publish(producer, self.tenant, Target.of(show), review.id)
         with self.assertRaises(PermissionDenied):
-            editorial.submit(producer, self.tenant, Target.of(show), asset_version=art.id, key=uuid4())
+            editorial.submit(
+                producer, self.tenant, Target.of(show), asset_version=art.id, key=uuid4()
+            )
         with self.assertRaises(PermissionDenied):
             editorial.create(producer, self.tenant, ShowDraft("h", "Host", "en"), key=uuid4())
         with self.assertRaises(PermissionDenied):
-            release(editorial.media_editor(producer, self.tenant, show.id), Target.of(show), rights_ticket=uuid4())
+            release(
+                editorial.media_editor(producer, self.tenant, show.id),
+                Target.of(show),
+                rights_ticket=uuid4(),
+            )
 
     def test_episode_metadata_duration_commercial_and_parent_gates(self):
         show = self.show()
         for slug, changes, error in (
             ("no-description", {"description": ""}, "incomplete_metadata"),
             ("duration", {"duration_ms": 50}, "master_mismatch"),
-            ("members", {"visibility": Visibility.MEMBERS, "public_available_at": None}, "commercial_policy_unavailable"),
+            (
+                "members",
+                {"visibility": Visibility.MEMBERS, "public_available_at": None},
+                "commercial_policy_unavailable",
+            ),
         ):
             item = self.episode(show, slug, **changes)
             media = self.upload(item)
@@ -506,7 +528,9 @@ class GuardTests(CreatorFixture):
         row = self.approve(show, self.upload(show, ART))
         when = timezone.now() + timedelta(hours=2)
         payload = {"review": row.pk, "when": when.isoformat(), "zone": "UTC"}
-        api.publish(self.publisher, self.tenant, Target.of(show), payload, if_match=api.etag(show.pk, 1))
+        api.publish(
+            self.publisher, self.tenant, Target.of(show), payload, if_match=api.etag(show.pk, 1)
+        )
         self.assertEqual(run(), (0, 0))
         with patch("django.utils.timezone.now", return_value=when):
             self.assertEqual(run(), (1, 0))
@@ -519,7 +543,9 @@ class GuardTests(CreatorFixture):
         art = self.upload(show, ART)
         row = self.approve(show, art)
         when = timezone.now() + timedelta(hours=1)
-        scheduled = editorial.publish(self.publisher, self.tenant, Target.of(show), row.pk, schedule=Schedule(when, "UTC"))
+        scheduled = editorial.publish(
+            self.publisher, self.tenant, Target.of(show), row.pk, schedule=Schedule(when, "UTC")
+        )
         withdraw(self.editor, Target.of(scheduled), art.pk)
         with patch("django.utils.timezone.now", return_value=when):
             self.assertEqual(run(), (0, 1))
@@ -558,7 +584,9 @@ class GuardTests(CreatorFixture):
             editorial.publish(self.other, self.away.pk, Target.of(show), review.id)
         with self.assertRaises(PermissionDenied):
             withdraw(self.editor, Target.of(show), art.pk)
-        next_review = editorial.submit(self.other, self.away.pk, Target.of(show), asset_version=art.pk, key=uuid4())
+        next_review = editorial.submit(
+            self.other, self.away.pk, Target.of(show), asset_version=art.pk, key=uuid4()
+        )
         self.assertEqual(next_review.stewardship_version, 2)
 
     def test_cannot_reassign_by_update_or_delete_and_rollback_on_audit_error(self):
@@ -609,3 +637,56 @@ class GuardTests(CreatorFixture):
         reserve(editor, Target.of(show), ART, key=uuid4(), store=self.store)
         with self.assertRaisesRegex(Conflict, "resolve_pending_work"):
             networks.propose(self.owner, self.tenant, show.pk, 1, self.away.pk, key=uuid4())
+
+
+class AccessBoundaryTests(CreatorFixture):
+    def test_pending_offers_only_reach_the_named_recipient(self):
+        invited = self.actor()
+        receipt = teams.invite(self.owner, self.tenant, invited.subject, Role.VIEWER, key=uuid4())
+        self.assertEqual(api.invitations(self.other), [])
+        page = api.invitations(invited)
+        self.assertEqual(page[0]["id"], receipt.pk)
+        self.assertEqual(set(page[0]), {"id", "name", "organization", "role", "expires_at"})
+        with self.assertRaises(PermissionDenied):
+            api.shows(invited, self.tenant)
+        teams.accept(invited, self.tenant, receipt.pk)
+        self.assertEqual(api.invitations(invited), [])
+        show = self.show()
+        proposal = networks.propose(self.owner, self.tenant, show.id, 1, self.away.pk, key=uuid4())
+        self.assertEqual(api.transfers(self.other, self.away.pk)[0]["id"], proposal.id)
+        with self.assertRaises(PermissionDenied):
+            api.transfers(invited, self.away.pk)
+        networks.accept_transfer(self.other, self.away.pk, proposal.pk, show.pk, 1)
+        self.assertEqual(api.transfers(self.other, self.away.pk), [])
+
+    def test_staff_scope_denial_logs_no_actor_tenant_or_session(self):
+        from config.telemetry import SafeFormatter
+
+        proof = self.proofs[self.owner.grant_id]
+        self.proofs[proof.grant_id] = replace(proof, scopes=frozenset({"staff.action"}))
+        with self.assertLogs("domains.creators.authority", level="WARNING") as captured:
+            with self.assertRaises(PermissionDenied):
+                selectors.shows(self.owner, self.tenant)
+        message = SafeFormatter().format(captured.records[0])
+        self.assertIn("studio_denied", message)
+        self.assertNotIn(str(self.owner.subject), message)
+        self.assertNotIn(str(self.owner.grant_id), message)
+        self.assertNotIn(str(self.tenant), message)
+
+    def test_creator_actor_revoked_mid_upload_cannot_bind_a_grant(self):
+        actor, member = self.member(Role.PRODUCER)
+        show = self.show()
+        editor = editorial.media_editor(actor, self.tenant, show.id)
+        target = Target.of(show)
+        intent = reserve(editor, target, ART, key=uuid4(), store=self.store)
+        original = self.store.issue
+
+        def revoke_during_issue(request, *, timeout):
+            teams.change_member(self.owner, self.tenant, member.pk, 1, role=None)
+            return original(request, timeout=timeout)
+
+        with patch.object(self.store, "issue", side_effect=revoke_during_issue):
+            with self.assertRaises(PermissionDenied):
+                issue(editor, target, intent.pk, self.store)
+        intent.version.refresh_from_db()
+        self.assertEqual(intent.version.state, "unknown")
