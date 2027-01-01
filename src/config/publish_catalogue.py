@@ -16,8 +16,12 @@ def run() -> tuple[int, int]:
     published = held = 0
     for target in due():
         try:
-            studio = Show.objects.filter(pk=target.show_id, ownership=Ownership.ORGANIZATION).exists()
-            released = release_studio(target) if studio else release_due(target, recheck_publication)
+            studio = Show.objects.filter(
+                pk=target.show_id, ownership=Ownership.ORGANIZATION
+            ).exists()
+            released = (
+                release_studio(target) if studio else release_due(target, recheck_publication)
+            )
             if released:
                 published += 1
         except Conflict, PermissionDenied:

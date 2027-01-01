@@ -89,10 +89,8 @@ class Show(Entry):
         permissions = [("publish_catalogue", "Manage platform editorial publications")]
         constraints = Entry.Meta.constraints + [
             models.CheckConstraint(
-                condition=Q(ownership=Ownership.PLATFORM)
-                | Q(
-                    ownership__in=[Ownership.UNASSIGNED, Ownership.ORGANIZATION], status=State.DRAFT
-                ),
+                condition=Q(ownership__in=[Ownership.PLATFORM, Ownership.ORGANIZATION])
+                | Q(ownership=Ownership.UNASSIGNED, status=State.DRAFT),
                 name="show_steward",
             )
         ]

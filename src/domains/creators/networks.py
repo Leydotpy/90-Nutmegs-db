@@ -63,7 +63,9 @@ def associate(
         NetworkShow.objects.create(network_id=network_id, stewardship=assignment)
     else:
         links.delete()
-    log(studio.subject, tenant, "network.include" if include else "network.remove", show_id, version)
+    log(
+        studio.subject, tenant, "network.include" if include else "network.remove", show_id, version
+    )
 
 
 def _parties(source: UUID, destination: UUID) -> tuple[Organization, Organization]:
@@ -106,8 +108,12 @@ def propose(
     if pending.exists():
         raise Conflict("transfer_pending")
     row = Transfer.objects.create(
-        show=assignment, version=version, origin=origin, destination=target,
-        proposed_by_id=studio.subject, expires_at=min(grant.expires_at, grant.proved_at + FRESH)
+        show=assignment,
+        version=version,
+        origin=origin,
+        destination=target,
+        proposed_by_id=studio.subject,
+        expires_at=min(grant.expires_at, grant.proved_at + FRESH),
     )
     log(studio.subject, tenant, "transfer.propose", row.id, version, key=key, fingerprint=digest)
     return row
@@ -129,9 +135,11 @@ def rescind(studio: Studio, tenant: UUID, show_id: UUID, transfer_id: UUID) -> N
 def accept_transfer(
     studio: Studio, tenant: UUID, transfer_id: UUID, show_id: UUID, version: int
 ) -> Stewardship:
-    origin_id = Transfer.objects.filter(
-        pk=transfer_id, destination_id=tenant, show_id=show_id
-    ).values_list("origin_id", flat=True).first()
+    origin_id = (
+        Transfer.objects.filter(pk=transfer_id, destination_id=tenant, show_id=show_id)
+        .values_list("origin_id", flat=True)
+        .first()
+    )
     if not origin_id:
         raise PermissionDenied
     assignment = steward(origin_id, show_id)
@@ -146,8 +154,11 @@ def accept_transfer(
     proposal = Transfer.objects.select_for_update().get(pk=transfer_id)
     now = timezone.now()
     if (
-        proposal.accepted_at or proposal.revoked_at or now >= proposal.expires_at
-        or proposal.version != version or source.owner_id != proposal.proposed_by_id
+        proposal.accepted_at
+        or proposal.revoked_at
+        or now >= proposal.expires_at
+        or proposal.version != version
+        or source.owner_id != proposal.proposed_by_id
     ):
         raise Conflict("transfer_unavailable")
     proposal.accepted_at = now
@@ -156,6 +167,13 @@ def accept_transfer(
     assignment.organization = destination
     assignment.version += 1
     assignment.save()
-    log(studio.subject, tenant, "transfer.accept", transfer_id, assignment.version, previous=origin_id)
+    log(
+        studio.subject,
+        tenant,
+        "transfer.accept",
+        transfer_id,
+        assignment.version,
+        previous=origin_id,
+    )
     log(studio.subject, tenant, "show.transfer", show_id, assignment.version, previous=origin_id)
     return assignment

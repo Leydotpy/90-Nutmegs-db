@@ -224,7 +224,9 @@ def _create(editor: Editor, draft: Draft, key: UUID) -> Item:
     return item
 
 
-def _edit(editor: Editor, target: Target, state: State, purpose: str = "publish") -> tuple[Show, Item, Mandate]:
+def _edit(
+    editor: Editor, target: Target, state: State, purpose: str = "publish"
+) -> tuple[Show, Item, Mandate]:
     show = _show(target.show_id, _scope(editor, target.show_id, purpose))
     grant = editor()
     item = lock_item(show, target)

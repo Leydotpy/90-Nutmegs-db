@@ -4,10 +4,18 @@ from dataclasses import asdict
 from uuid import UUID
 
 from django.core.exceptions import PermissionDenied
+from django.db.models import Q
 from django.utils import timezone
 
 from domains.content import services as catalogue
-from domains.content.commands import Conflict, Draft, Mandate, OrganizationEditor, Schedule, ShowDraft
+from domains.content.commands import (
+    Conflict,
+    Draft,
+    Mandate,
+    OrganizationEditor,
+    Schedule,
+    ShowDraft,
+)
 from domains.content.models import Episode, PublicationRevision, Season, Show, Visibility
 from domains.content.services import Item, Target
 from domains.media.models import AssetVersion, Kind, Registration, Role, State
@@ -46,7 +54,9 @@ def create(studio: Studio, tenant: UUID, draft: Draft, *, key: UUID) -> Item:
     generation = steward(tenant, show_id).version if show_id else None
     org = organization(tenant)
     grant = authorize(studio, org, Capability.EDIT)
-    previous, digest = retry(studio, tenant, "draft.create", key, type(draft).__name__, asdict(draft), generation)
+    previous, digest = retry(
+        studio, tenant, "draft.create", key, type(draft).__name__, asdict(draft), generation
+    )
     if previous and not show_id:
         if not Stewardship.objects.filter(pk=previous, organization=org).exists():
             raise PermissionDenied
@@ -80,29 +90,42 @@ def _ready(item: Item, version_id: UUID | None) -> Registration | None:
             raise Conflict("commercial_policy_unavailable")
         if not item.public_available_at or not item.duration_ms:
             raise Conflict("incomplete_metadata")
+    if not version_id:
+        raise Conflict("asset_not_ready")
     show_id = item.show_id if isinstance(item, Episode) else item.pk
     version = (
         AssetVersion.objects.select_for_update(of=("self",))
         .select_related("asset", "registration__variant")
         .filter(
-            pk=version_id, state=State.READY, asset__source=None,
-            asset__tenant_id=show_id, asset__show_id=show_id,
-            asset__episode_id=item.pk if isinstance(item, Episode) else None,
+            Q(asset__episode_id=item.pk) if isinstance(item, Episode) else Q(asset__episode__isnull=True),
+            pk=version_id,
+            state=State.READY,
+            asset__source=None,
+            asset__tenant_id=show_id,
+            asset__show_id=show_id,
             registration__variant__isnull=False,
-        ).first()
+        )
+        .first()
     )
     if not version:
         raise Conflict("asset_not_ready")
     variant = version.registration.variant
     if isinstance(item, Show):
-        if not item.language.strip() or version.asset.kind != Kind.IMAGE or variant.role != Role.ARTWORK:
+        if (
+            not item.language.strip()
+            or version.asset.kind != Kind.IMAGE
+            or variant.role != Role.ARTWORK
+        ):
             raise Conflict("artwork_required")
     elif (
-        version.asset.kind not in (Kind.AUDIO, Kind.VIDEO) or variant.role != Role.MASTER
+        version.asset.kind not in (Kind.AUDIO, Kind.VIDEO)
+        or variant.role != Role.MASTER
         or variant.duration_ms != item.duration_ms
     ):
         raise Conflict("master_mismatch")
-    if version.asset.versions.filter(revision__gt=version.revision, registration__isnull=False).exists():
+    if version.asset.versions.filter(
+        revision__gt=version.revision, registration__isnull=False
+    ).exists():
         raise Conflict("superseded_asset")
     return version.registration
 
@@ -117,29 +140,41 @@ def submit(
 ) -> Review:
     assignment = steward(tenant, target.show_id)
     authorize(studio, organization(tenant), Capability.EDIT)
-    previous, digest = retry(studio, tenant, "review.submit", key, asdict(target), asset_version, assignment.version)
+    previous, digest = retry(
+        studio, tenant, "review.submit", key, asdict(target), asset_version, assignment.version
+    )
     if previous:
         return Review.objects.get(pk=previous, organization_id=tenant)
     item, revision = _draft(assignment, target)
     registration = _ready(item, asset_version)
     if Review.objects.filter(
-        draft=revision, stewardship_version=assignment.version,
-        decision__in=(Decision.PENDING, Decision.APPROVED)
+        draft=revision,
+        stewardship_version=assignment.version,
+        decision__in=(Decision.PENDING, Decision.APPROVED),
     ).exists():
         raise Conflict("open_review")
     row = Review.objects.create(
-        draft=revision, registration=registration, organization_id=tenant,
-        stewardship_version=assignment.version, submitted_by_id=studio.subject,
+        draft=revision,
+        registration=registration,
+        organization_id=tenant,
+        stewardship_version=assignment.version,
+        submitted_by_id=studio.subject,
     )
     log(studio.subject, tenant, "review.submit", row.id, key=key, fingerprint=digest)
     return row
 
 
 def _review(assignment: Stewardship, review_id: UUID, draft: PublicationRevision) -> Review:
-    review = Review.objects.select_for_update().filter(
-        pk=review_id, organization_id=assignment.organization_id, draft=draft,
-        stewardship_version=assignment.version,
-    ).first()
+    review = (
+        Review.objects.select_for_update()
+        .filter(
+            pk=review_id,
+            organization_id=assignment.organization_id,
+            draft=draft,
+            stewardship_version=assignment.version,
+        )
+        .first()
+    )
     if not review:
         raise PermissionDenied
     return review
@@ -147,8 +182,14 @@ def _review(assignment: Stewardship, review_id: UUID, draft: PublicationRevision
 
 @operation()
 def decide(
-    studio: Studio, tenant: UUID, target: Target, review_id: UUID, version: int,
-    decision: Decision, *, rights_ticket: UUID | None = None,
+    studio: Studio,
+    tenant: UUID,
+    target: Target,
+    review_id: UUID,
+    version: int,
+    decision: Decision,
+    *,
+    rights_ticket: UUID | None = None,
 ) -> Review:
     assignment = steward(tenant, target.show_id)
     grant = authorize(studio, organization(tenant), Capability.PUBLISH)
@@ -179,8 +220,10 @@ def decide(
 
 def _approval(row: Review, grant: Mandate) -> UUID:
     if (
-        row.decision != Decision.APPROVED or not row.rights_ticket
-        or row.decided_by_id != grant.actor_id or row.grant_version != grant.grant_id
+        row.decision != Decision.APPROVED
+        or not row.rights_ticket
+        or row.decided_by_id != grant.actor_id
+        or row.grant_version != grant.grant_id
     ):
         raise PermissionDenied
     return row.rights_ticket
@@ -188,7 +231,12 @@ def _approval(row: Review, grant: Mandate) -> UUID:
 
 @operation()
 def publish(
-    studio: Studio, tenant: UUID, target: Target, review_id: UUID, *, schedule: Schedule | None = None
+    studio: Studio,
+    tenant: UUID,
+    target: Target,
+    review_id: UUID,
+    *,
+    schedule: Schedule | None = None,
 ) -> Item:
     assignment = steward(tenant, target.show_id)
     grant = authorize(studio, organization(tenant), Capability.PUBLISH)
@@ -198,7 +246,13 @@ def publish(
     _ready(item, row.registration_id)
     editor = OrganizationEditor(tenant, target.show_id, "publish", lambda: grant)
     item = catalogue.release(editor, target, rights_ticket=ticket, schedule=schedule)
-    log(studio.subject, tenant, "draft.schedule" if schedule else "draft.publish", item.pk, item.version)
+    log(
+        studio.subject,
+        tenant,
+        "draft.schedule" if schedule else "draft.publish",
+        item.pk,
+        item.version,
+    )
     return item
 
 
@@ -227,9 +281,13 @@ def release_due(target: Target) -> bool:
             raise PermissionDenied
         revision = PublicationRevision.objects.get(**asdict(target))
         review = Review.objects.filter(
-            organization=org, stewardship_version=current.version, decision=Decision.APPROVED,
-            draft__show_id=target.show_id, draft__kind=target.kind,
-            draft__object_id=target.object_id, draft__version=target.version - 1,
+            organization=org,
+            stewardship_version=current.version,
+            decision=Decision.APPROVED,
+            draft__show_id=target.show_id,
+            draft__kind=target.kind,
+            draft__object_id=target.object_id,
+            draft__version=target.version - 1,
         ).first()
         if not review or _approval(review, grant) != revision.publicationaudit.rights_ticket:
             raise PermissionDenied
