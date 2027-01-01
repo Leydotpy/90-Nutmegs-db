@@ -83,8 +83,18 @@ class ProviderBillingEvent(models.Model):
                 condition=Q(event_type__in=Kind.values, payload_hash__regex="^[0-9a-f]{64}$")
                 & (
                     Q(status=State.RECEIVED, processed_at=None, attempt_count=0, last_error="")
-                    | Q(status=State.HELD, processed_at=None, attempt_count__gt=0, last_error__in=Reason.values)
-                    | Q(status__in=[State.APPLIED, State.DUPLICATE], processed_at__isnull=False, attempt_count__gt=0, last_error="")
+                    | Q(
+                        status=State.HELD,
+                        processed_at=None,
+                        attempt_count__gt=0,
+                        last_error__in=Reason.values,
+                    )
+                    | Q(
+                        status__in=[State.APPLIED, State.DUPLICATE],
+                        processed_at__isnull=False,
+                        attempt_count__gt=0,
+                        last_error="",
+                    )
                 ),
                 name="billing_outcome",
             ),
@@ -112,13 +122,22 @@ class LedgerEntry(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["provider", "operation"], name="billing_effect_once"),
             models.UniqueConstraint(fields=["checkout", "sequence"], name="billing_next_effect"),
-            models.UniqueConstraint(fields=["provider", "agreement", "sequence"], name="billing_agreement"),
+            models.UniqueConstraint(
+                fields=["provider", "agreement", "sequence"], name="billing_agreement"
+            ),
             models.CheckConstraint(
                 condition=Q(sequence__gt=0, currency__in=list(EXPONENTS), kind__in=Kind.values)
                 & (
                     Q(kind=Kind.PAID, amount_minor__gt=0, original=None)
-                    | Q(kind__in=[Kind.REFUND, Kind.CHARGEBACK], amount_minor__lt=0, original__isnull=False)
-                    | (~Q(kind__in=[Kind.PAID, Kind.REFUND, Kind.CHARGEBACK]) & Q(amount_minor=0, original=None))
+                    | Q(
+                        kind__in=[Kind.REFUND, Kind.CHARGEBACK],
+                        amount_minor__lt=0,
+                        original__isnull=False,
+                    )
+                    | (
+                        ~Q(kind__in=[Kind.PAID, Kind.REFUND, Kind.CHARGEBACK])
+                        & Q(amount_minor=0, original=None)
+                    )
                 ),
                 name="billing_effect_kind",
             ),
