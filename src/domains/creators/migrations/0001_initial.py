@@ -13,7 +13,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('content', '0003_season_namespace'),
-        ('identity', '0006_account_lifecycle'),
+        # Only the swappable user is referenced. Identity upgrades are independent.
         ('media', '0003_retention'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
