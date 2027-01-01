@@ -32,6 +32,7 @@ class Capability(StrEnum):
     TEAM = "studio.team"
     NETWORK = "studio.network"
     TRANSFER = "studio.transfer"
+    COMMERCE = "studio.commerce"
 
 
 CAPABILITIES = {
@@ -47,7 +48,7 @@ CAPABILITIES = {
     Role.PRODUCER: {Capability.READ, Capability.MEDIA},
     Role.VIEWER: {Capability.READ},
 }
-STEP_UP = {Capability.TEAM, Capability.PUBLISH, Capability.TRANSFER}
+STEP_UP = {Capability.TEAM, Capability.PUBLISH, Capability.TRANSFER, Capability.COMMERCE}
 FRESH = timedelta(minutes=5)
 
 

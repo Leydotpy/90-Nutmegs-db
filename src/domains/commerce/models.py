@@ -26,7 +26,17 @@ class Action(models.TextChoices):
 
 
 # Explicit product allowlist. Adding a currency needs a reviewed minor-unit exponent.
-EXPONENTS = {"NGN": 2, "USD": 2, "GBP": 2, "EUR": 2, "GHS": 2, "KES": 2, "ZAR": 2, "JPY": 0, "KWD": 3}
+EXPONENTS = {
+    "NGN": 2,
+    "USD": 2,
+    "GBP": 2,
+    "EUR": 2,
+    "GHS": 2,
+    "KES": 2,
+    "ZAR": 2,
+    "JPY": 0,
+    "KWD": 3,
+}
 CODE = "^[a-z][a-z0-9_]{0,47}$"
 
 
@@ -89,7 +99,8 @@ class PlanBenefit(Record):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition=Q(action__in=Action.values) & (
+                condition=Q(action__in=Action.values)
+                & (
                     Q(show__isnull=False, network__isnull=True)
                     | Q(show__isnull=True, network__isnull=False, stewardship_version__isnull=True)
                 ),
@@ -166,7 +177,9 @@ class EntitlementGrant(Record):
 
     class Meta:
         indexes = [
-            models.Index(fields=["user", "episode", "action", "valid_until"], name="commerce_direct")
+            models.Index(
+                fields=["user", "episode", "action", "valid_until"], name="commerce_direct"
+            )
         ]
         constraints = [
             models.UniqueConstraint(
@@ -174,7 +187,11 @@ class EntitlementGrant(Record):
                 name="commerce_grant_source",
             ),
             models.CheckConstraint(
-                condition=Q(action__in=Action.values, source__in=Source.values, valid_from__lt=F("valid_until"))
+                condition=Q(
+                    action__in=Action.values,
+                    source__in=Source.values,
+                    valid_from__lt=F("valid_until"),
+                )
                 & (
                     Q(revoked_at=None, revoked_reason="")
                     | Q(revoked_at__isnull=False, revoked_reason__regex=CODE)
@@ -202,7 +219,5 @@ class CommerceAudit(Record):
     cancel_at_end = models.BooleanField(default=False)
 
     class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=["actor_id", "key"], name="commerce_receipt")
-        ]
+        constraints = [models.UniqueConstraint(fields=["actor_id", "key"], name="commerce_receipt")]
         indexes = [models.Index(fields=["object_id", "version"], name="commerce_history")]

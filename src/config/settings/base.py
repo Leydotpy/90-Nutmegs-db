@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "domains.football",
     "domains.media",
     "domains.creators",
+    "domains.commerce",
     "domains.processing",  # State only. Worker activation requires a qualified processing port.
 ]
 MIDDLEWARE = [
