@@ -343,9 +343,8 @@ def checkpoint(
     if session.expires_at <= now:
         raise Conflict("session_expired")
     command = (expected.version, sequence, event, position_ms)
-    if (
-        session.version == expected.version + 1
-        and session.last_hash == _hash(*command, session.progress.version)
+    if session.version == expected.version + 1 and session.last_hash == _hash(
+        *command, session.progress.version
     ):
         return _snapshot(session)
     if session.version != expected.version or session.sequence + 1 != sequence:
