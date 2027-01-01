@@ -19,6 +19,7 @@ from domains.media.lifecycle import withdraw
 from domains.media.models import Access, MediaAudit, Role
 from domains.media.ports import Unavailable
 from domains.media.services import finalise
+from nutmegs.contracts.v1 import services_pb2 as wire
 from tests.test_access import AccessFixture
 from tests.test_media import AUDIO, MediaFixture
 
@@ -34,6 +35,12 @@ class Edge:
     def sign(self, request, *, timeout):
         if connection.in_atomic_block or not 0 < timeout <= 2:
             raise AssertionError("Remote signing inside a transaction or without a deadline")
+        command = request.command()
+        if (
+            command.capability.operation != wire.STORAGE_DELIVER
+            or command.storage.object != request.ref.message()
+        ):
+            raise AssertionError("Unexpected v1 operation or object")
         self.calls.append(request)
         if self.after:
             self.after()
@@ -81,6 +88,9 @@ class DeliveryTests(AccessFixture):
         self.assertEqual(result["headers"]["Cache-Control"], "private, no-store")
         request = self.edge.calls[0]
         self.assertEqual(request.permit.basis, evidence.id)
+        self.assertEqual(request.command().storage.use, wire.READ_STREAM)
+        self.assertEqual(request.command().request_id, str(request.request_id))
+        self.assertEqual(request.command().storage.grant_until.ToDatetime(tzinfo=end.tzinfo), end)
         self.assertEqual(request.ref.asset_id, self.track.asset_id)
         self.assertEqual(request.permit.tenant, self.tenant)
         self.assertEqual(request.permit.actor, self.buyer)
@@ -133,6 +143,7 @@ class DeliveryTests(AccessFixture):
             edge=self.edge,
         )
         self.assertEqual(self.edge.calls[0].permit.device, gate.target)
+        self.assertEqual(self.edge.calls[0].command().storage.use, wire.READ_DOWNLOAD)
 
     def test_preview_is_separate_short_verified_asset_only(self):
         short = self.derive(role=Role.PREVIEW, duration=500)
@@ -144,6 +155,7 @@ class DeliveryTests(AccessFixture):
         result = commerce.delivery(None, self.resource(self.item), payload, edge=self.edge)
         self.assertLessEqual(result["expires_at"], timezone.now() + timedelta(seconds=60))
         self.assertIsNone(self.edge.calls[0].permit.actor)
+        self.assertEqual(self.edge.calls[0].command().storage.use, wire.READ_PREVIEW)
         apply_period(self.period())
         with self.assertRaises(PermissionDenied):
             self.deliver(version=str(short.id))

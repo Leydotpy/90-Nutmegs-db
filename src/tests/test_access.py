@@ -370,8 +370,15 @@ class PolicyTests(AccessFixture):
         group = networks.create_network(self.owner, self.tenant, "Coverage", key=uuid4())
         second = self.published_show_with_slug("second")
         first_item = self.publish(self.draft("one"))
-        second_item = self.publish(self.episode(second, "two", visibility=Visibility.MEMBERS,
-            public_available_at=None, premium_available_at=self.start))
+        second_item = self.publish(
+            self.episode(
+                second,
+                "two",
+                visibility=Visibility.MEMBERS,
+                public_available_at=None,
+                premium_available_at=self.start,
+            )
+        )
         for show in (self.channel, second):
             networks.associate(self.owner, self.tenant, group.pk, show.id, 1, include=True)
         family = self.offer("channels", Action.STREAM, Action.CLIP, Action.LIVE, network=group.pk)
@@ -388,7 +395,11 @@ class PolicyTests(AccessFixture):
             self.assertTrue(self.access(first_item, action, gate=gate).allowed)
             memberships.revoke(self.admin, self.channel.id, row.id, "withdrawn", key=uuid4())
             self.assertEqual(self.access(first_item, action, gate=gate).reason, "revoked")
-            self.assertTrue(self.access(first_item, Action.LIVE, gate=self.permit(first_item, Action.LIVE)).allowed)
+            self.assertTrue(
+                self.access(
+                    first_item, Action.LIVE, gate=self.permit(first_item, Action.LIVE)
+                ).allowed
+            )
 
     def published_show_with_slug(self, slug):
         show = self.show(slug)

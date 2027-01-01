@@ -29,7 +29,10 @@ class PlatformTests(AccessFixture):
         group.permissions.add(Permission.objects.get(codename="staff_billing"))
         self.operator.groups.add(group)
         row = StaffAppointment.objects.create(
-            user=self.operator, role=StaffRole.BILLING, factor_id=1, ticket=uuid4(),
+            user=self.operator,
+            role=StaffRole.BILLING,
+            factor_id=1,
+            ticket=uuid4(),
             starts_at=self.start,
         )
         self.proof = StaffProof(
@@ -38,21 +41,27 @@ class PlatformTests(AccessFixture):
         self.platform = Operator(None, Platform(self.proof, lambda pk: self.proof))
         self.mandate = Mandate(uuid4(), uuid4(), 1)
 
-    def editor(self):
+    def platform_editor(self):
         return self.mandate
 
     def create(self, draft):
-        return create_platform(self.editor, draft, key=uuid4())
+        return create_platform(self.platform_editor, draft, key=uuid4())
 
     def test_platform_has_its_own_billing_authority_and_release_path(self):
         show = self.create(ShowDraft("official", "Official", "en"))
-        release(self.editor, Target.of(show), rights_ticket=uuid4())
+        release(self.platform_editor, Target.of(show), rights_ticket=uuid4())
         benefits = (Benefit(Action.STREAM, show.pk),)
         with self.assertRaises(PermissionDenied):
             products.offer(self.platform, "premier", "Premier", benefits, key=uuid4())
-        item = self.create(EpisodeDraft(
-            show.pk, "highlights", "Highlights", Visibility.PLAN, premium_available_at=self.start
-        ))
+        item = self.create(
+            EpisodeDraft(
+                show.pk,
+                "highlights",
+                "Highlights",
+                Visibility.PLAN,
+                premium_available_at=self.start,
+            )
+        )
         # The normal app suite has no MFA store. Simulate only the reviewed device lookup.
         with patch("domains.identity.staff.reviewed_factor", return_value=True):
             with self.assertRaises(PermissionDenied):
@@ -64,7 +73,7 @@ class PlatformTests(AccessFixture):
             products.require_plan(self.platform, Target.of(item), plan.pk, key=uuid4())
             self.admin = self.platform
             self.subscribe(plan)
-        release_platform(self.editor, Target.of(item), rights_ticket=uuid4())
+        release_platform(self.platform_editor, Target.of(item), rights_ticket=uuid4())
         resource = Resource(None, show.pk, item.pk)
         self.assertTrue(AccessPolicy.evaluate(self.listener, resource, Action.STREAM).allowed)
         self.proof = None

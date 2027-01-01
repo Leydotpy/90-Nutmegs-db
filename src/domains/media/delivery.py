@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Protocol
 from urllib.parse import urlsplit
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from domains.content.models import Show
 from domains.content.selectors import Feed, detail
+from nutmegs.contracts.v1 import services_pb2 as wire
 
 from .intents import PLATFORM, audit
 from .models import Access, AssetVersion, Kind, Role, State
@@ -125,6 +126,28 @@ class SigningRequest:
     variant: UUID
     sha256: str
     expires_at: datetime
+    request_id: UUID
+    deadline: datetime
+
+    def command(self) -> wire.ControlCommand:
+        """DJ-04 transport projection. The trusted signer retains the finer product scope."""
+        use = {
+            "preview": wire.READ_PREVIEW,
+            "download": wire.READ_DOWNLOAD,
+            "stream": wire.READ_STREAM,
+            "ad_free": wire.READ_STREAM,
+            "view_video": wire.READ_STREAM,
+        }[self.permit.action]
+        command = wire.ControlCommand(
+            schema_version=1,
+            request_id=str(self.request_id),
+            tenant_id=str(self.ref.tenant_id),
+            capability=wire.Capability(operation=wire.STORAGE_DELIVER, profile_version=1),
+            storage=wire.StorageIntent(object=self.ref.message(), use=use),
+        )
+        command.storage.grant_until.FromDatetime(self.expires_at)
+        command.deadline.FromDatetime(self.deadline)
+        return command
 
 
 @dataclass(frozen=True)
@@ -224,7 +247,8 @@ def _request(
     expires_at = min(ceiling, grant.expires_at or ceiling)
     if previous:
         expires_at = min(expires_at, previous.expires_at)
-    if expires_at <= now:
+    deadline = previous.deadline if previous else min(expires_at, now + timedelta(seconds=TIMEOUT))
+    if expires_at <= now or deadline <= now:
         raise PermissionDenied
     request = SigningRequest(
         grant,
@@ -232,6 +256,8 @@ def _request(
         row.registration.variant.id,
         row.registration.sha256,
         expires_at,
+        previous.request_id if previous else uuid4(),
+        deadline,
     )
     if previous:
         if request != previous:
@@ -264,7 +290,10 @@ def protected_url(
     ):
         raise PermissionDenied
     try:
-        signed = edge.sign(request, timeout=TIMEOUT)
+        remaining = (request.deadline - timezone.now()).total_seconds()
+        if remaining <= 0:
+            raise Unavailable
+        signed = edge.sign(request, timeout=min(TIMEOUT, remaining))
     except OSError, Unavailable:
         raise Unavailable("Protected delivery unavailable.") from None
     if (
