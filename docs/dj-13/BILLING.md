@@ -1,6 +1,6 @@
 # DJ-13 · Billing contract and recovery
 
-**Restricted internal v1.** The [provider port](../../src/domains/billing/provider.py) and Django services are available for review. No payment route, webhook registration, commercial OAuth scope activation, secret, production adapter or deployment is enabled. The [Flutterwave proposal](../adr/0010-flutterwave-evaluation.md) still requires a decision. Local SDK fixtures cannot qualify a merchant.
+**Restricted internal v1.** The [provider port](../../src/domains/billing/provider.py) and Django services are available for review. No payment route, webhook registration, commercial OAuth scope activation, secret, production adapter or deployment is enabled. The reviewer approved [ADR 0010](../adr/0010-flutterwave-evaluation.md) and real sandbox testing on 1 January 2027. Local SDK fixtures cannot qualify a merchant.
 
 ## Trust and ownership
 
@@ -54,6 +54,14 @@ cd src
 uv run --no-project scripts/qualify_flutterwave.py
 uv run --no-project scripts/qualify_flutterwave.py --sandbox
 ```
+
+### Running the approved comparison on GitHub
+
+The [dedicated job](../../.github/workflows/flutterwave-sandbox.yml) checks out the tested evaluator at `90b7bbb52e5428f8b9b3e0e5936c40cefe400837`. It runs the four isolated tests without credentials. Its final step checks for all six inputs before running the SDK in an offline uv environment. This restricts package resolution. The approved HTTPS charge read still requires network access.
+
+Configure all six variables above as environment secrets in `flutterwave-sandbox` for the rewrite branch. Restrict environment access to the intended testers. Use provider-issued sandbox identifiers and a short-lived sandbox token. The expected amount is an integer number of kobo. Re-run the failed job on the reviewed revision after provisioning the inputs. For a later run outside the GitHub retry window use the protected runner commands above. Never substitute production credentials.
+
+The [first authorized run](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53202345174) completed the four local SDK tests. The final step exited 1 with incomplete sandbox inputs before it could contact Flutterwave. The real charge and broader merchant reconciliation remain unverified.
 
 The optional mode allows a single SDK GET for an existing NGN charge at `developersandbox-api.flutterwave.com`. It disables retries, redirects and environment proxies. Missing inputs and unexpected account, ID, customer, amount representation, reference, currency or status fail closed. The script checks a candidate response shape. Verify it against provider evidence. It neither creates a payment nor writes Django data.
 
