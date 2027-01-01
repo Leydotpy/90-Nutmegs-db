@@ -9,12 +9,16 @@ from django.core.exceptions import PermissionDenied
 def run() -> tuple[int, int]:
     from config.catalogue import recheck_publication
     from domains.content.commands import Conflict
+    from domains.content.models import Ownership, Show
     from domains.content.services import due, release_due
+    from domains.creators.editorial import release_due as release_studio
 
     published = held = 0
     for target in due():
         try:
-            if release_due(target, recheck_publication):
+            studio = Show.objects.filter(pk=target.show_id, ownership=Ownership.ORGANIZATION).exists()
+            released = release_studio(target) if studio else release_due(target, recheck_publication)
+            if released:
                 published += 1
         except Conflict, PermissionDenied:
             # Retain the schedule for authorized cancellation and a new editorial decision.

@@ -47,9 +47,9 @@ class Page:
 def _live_episodes(at: datetime) -> QuerySet[Episode]:
     return Episode.objects.filter(
         Q(season_id=None) | Q(season__status=State.PUBLISHED, season__published_at__lte=at),
+        Q(show__ownership=Ownership.PLATFORM) | Q(show__ownership=Ownership.ORGANIZATION, show__stewardship__isnull=False),
         status=State.PUBLISHED,
         published_at__lte=at,
-        show__ownership=Ownership.PLATFORM,
         show__status=State.PUBLISHED,
         show__published_at__lte=at,
     )
@@ -71,16 +71,17 @@ def window(episode_id: UUID) -> Literal["public", "premium", "closed"]:
 def _visible(feed: Feed, at: datetime) -> QuerySet[Item]:
     if feed.kind == "show":
         return Show.objects.filter(
-            status=State.PUBLISHED, ownership=Ownership.PLATFORM, published_at__lte=at
+            Q(ownership=Ownership.PLATFORM) | Q(ownership=Ownership.ORGANIZATION, stewardship__isnull=False),
+            status=State.PUBLISHED, published_at__lte=at
         ).select_related("topic")
     if feed.show_id is None:
         raise InvalidPage("invalid_filter")
     if feed.kind == "season":
         return Season.objects.filter(
+            Q(show__ownership=Ownership.PLATFORM) | Q(show__ownership=Ownership.ORGANIZATION, show__stewardship__isnull=False),
             status=State.PUBLISHED,
             published_at__lte=at,
             show_id=feed.show_id,
-            show__ownership=Ownership.PLATFORM,
             show__status=State.PUBLISHED,
             show__published_at__lte=at,
         )

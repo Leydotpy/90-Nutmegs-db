@@ -34,7 +34,13 @@ class Capability(StrEnum):
 
 
 CAPABILITIES = {
-    Role.ADMIN: {Capability.READ, Capability.EDIT, Capability.MEDIA, Capability.TEAM, Capability.NETWORK},
+    Role.ADMIN: {
+        Capability.READ,
+        Capability.EDIT,
+        Capability.MEDIA,
+        Capability.TEAM,
+        Capability.NETWORK,
+    },
     Role.PUBLISHER: {Capability.READ, Capability.PUBLISH},
     Role.EDITOR: {Capability.READ, Capability.EDIT, Capability.MEDIA},
     Role.PRODUCER: {Capability.READ, Capability.MEDIA},
@@ -75,15 +81,22 @@ class Studio:
         grant = self.reload(self.grant_id)
         now = timezone.now()
         if (
-            not grant or grant.subject != self.subject or not self.grant_id.int
-            or grant.grant_id != self.grant_id or grant.issuer != settings.AUTH_ISSUER
-            or grant.client != "90nutmegs-studio" or not self.resource
-            or grant.resource != self.resource or capability not in grant.scopes
-            or timezone.is_naive(grant.expires_at) or grant.expires_at <= now
+            not grant
+            or grant.subject != self.subject
+            or not self.grant_id.int
+            or grant.grant_id != self.grant_id
+            or grant.issuer != settings.AUTH_ISSUER
+            or grant.client != "90nutmegs-studio"
+            or not self.resource
+            or grant.resource != self.resource
+            or capability not in grant.scopes
+            or timezone.is_naive(grant.expires_at)
+            or grant.expires_at <= now
         ):
             raise PermissionDenied
         if capability in STEP_UP and (
-            grant.method not in ("totp", "webauthn") or grant.proved_at is None
+            grant.method not in ("totp", "webauthn")
+            or grant.proved_at is None
             or timezone.is_naive(grant.proved_at)
             or not grant.proved_at <= now < grant.proved_at + FRESH
         ):
@@ -117,9 +130,17 @@ def organization(tenant: UUID) -> Organization:
 
 
 def steward(tenant: UUID, show_id: UUID) -> Stewardship:
-    if not Show.objects.select_for_update().filter(pk=show_id, ownership=Ownership.ORGANIZATION).exists():
+    if (
+        not Show.objects.select_for_update()
+        .filter(pk=show_id, ownership=Ownership.ORGANIZATION)
+        .exists()
+    ):
         raise PermissionDenied
-    row = Stewardship.objects.select_for_update().filter(show_id=show_id, organization_id=tenant).first()
+    row = (
+        Stewardship.objects.select_for_update()
+        .filter(show_id=show_id, organization_id=tenant)
+        .first()
+    )
     if row is None:
         raise PermissionDenied
     return row
@@ -129,9 +150,11 @@ def permission(org: Organization, subject: UUID, capability: Capability) -> Mand
     """Also used by scheduled work after locking the organization and current account."""
     if subject == org.owner_id:
         return Mandate(subject, org.id, 1)
-    member = Membership.objects.select_for_update().filter(
-        organization=org, profile_id=subject, active=True
-    ).first()
+    member = (
+        Membership.objects.select_for_update()
+        .filter(organization=org, profile_id=subject, active=True)
+        .first()
+    )
     if not member or capability not in CAPABILITIES[Role(member.role)]:
         raise PermissionDenied
     return Mandate(subject, member.id, member.version)
@@ -154,12 +177,25 @@ def label(value: str, maximum: int = 120) -> str:
 
 
 def log(
-    actor: UUID, tenant: UUID | None, action: str, resource: UUID, version: int = 1,
-    *, previous: UUID | None = None, key: UUID | None = None, fingerprint: str = "",
+    actor: UUID,
+    tenant: UUID | None,
+    action: str,
+    resource: UUID,
+    version: int = 1,
+    *,
+    previous: UUID | None = None,
+    key: UUID | None = None,
+    fingerprint: str = "",
 ) -> None:
     CreatorAudit.objects.create(
-        actor_id=actor, organization_id=tenant, previous_organization_id=previous,
-        action=action, object_id=resource, version=version, retry_key=key, fingerprint=fingerprint,
+        actor_id=actor,
+        organization_id=tenant,
+        previous_organization_id=previous,
+        action=action,
+        object_id=resource,
+        version=version,
+        retry_key=key,
+        fingerprint=fingerprint,
     )
 
 
@@ -168,9 +204,9 @@ def retry(
 ) -> tuple[UUID | None, str]:
     if not isinstance(key, UUID) or not key.int:
         raise ValidationError("A retry UUID is required.")
-    digest = hashlib.sha256(json.dumps(
-        [tenant, action, *intent], default=str, sort_keys=True
-    ).encode()).hexdigest()
+    digest = hashlib.sha256(
+        json.dumps([tenant, action, *intent], default=str, sort_keys=True).encode()
+    ).hexdigest()
     found = CreatorAudit.objects.filter(actor_id=studio.subject, retry_key=key).first()
     if found and found.fingerprint != digest:
         raise Conflict("idempotency_conflict")

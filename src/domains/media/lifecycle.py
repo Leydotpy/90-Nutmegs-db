@@ -87,7 +87,7 @@ def withdraw(editor: Editor, target: Target, version_id: UUID) -> AssetVersion:
     actor = lock_retirement(target, editor)
     version = (
         AssetVersion.objects.select_for_update()
-        .filter(pk=version_id, asset__in=MediaAsset.objects.filter(**scope(target)))
+        .filter(pk=version_id, asset__in=MediaAsset.objects.filter(**scope(target, editor)))
         .first()
     )
     if version is None:

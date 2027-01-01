@@ -54,16 +54,12 @@ def create_organization(studio: Studio, name: str, *, key: UUID) -> Organization
 
 
 def _delegable(org: Organization, actor: UUID, role: str) -> None:
-    if role not in Role.values or (
-        org.owner_id != actor and role in (Role.ADMIN, Role.PUBLISHER)
-    ):
+    if role not in Role.values or (org.owner_id != actor and role in (Role.ADMIN, Role.PUBLISHER)):
         raise PermissionDenied
 
 
 @operation()
-def invite(
-    studio: Studio, tenant: UUID, recipient: UUID, role: Role, *, key: UUID
-) -> Invitation:
+def invite(studio: Studio, tenant: UUID, recipient: UUID, role: Role, *, key: UUID) -> Invitation:
     org = organization(tenant)
     if recipient in (studio.subject, org.owner_id):
         raise PermissionDenied
@@ -84,8 +80,12 @@ def invite(
     if pending.exists():
         raise Conflict("invitation_pending")
     invitation = Invitation.objects.create(
-        organization=org, invited_by_id=studio.subject, inviter_version=grant.grant_id,
-        recipient_id=recipient, role=role, expires_at=now + timedelta(hours=48),
+        organization=org,
+        invited_by_id=studio.subject,
+        inviter_version=grant.grant_id,
+        recipient_id=recipient,
+        role=role,
+        expires_at=now + timedelta(hours=48),
     )
     log(studio.subject, tenant, "team.invite", invitation.id, key=key, fingerprint=digest)
     return invitation
@@ -151,9 +151,11 @@ def change_member(
 ) -> Membership:
     org = organization(tenant)
     authorize(studio, org, Capability.TEAM)
-    row = Membership.objects.select_for_update().filter(
-        pk=membership_id, organization=org, active=True
-    ).first()
+    row = (
+        Membership.objects.select_for_update()
+        .filter(pk=membership_id, organization=org, active=True)
+        .first()
+    )
     if not row or row.profile_id in (studio.subject, org.owner_id):
         raise PermissionDenied
     _delegable(org, studio.subject, row.role)

@@ -29,6 +29,19 @@ type Editor = Callable[[], Mandate]
 type Recheck = Callable[[Mandate], None]
 
 
+@dataclass(frozen=True)
+class OrganizationEditor:
+    """A scoped resolver supplied only by the creator application layer."""
+
+    tenant: UUID
+    show_id: UUID | None
+    purpose: str
+    resolve: Editor
+
+    def __call__(self) -> Mandate:
+        return self.resolve()
+
+
 @contextmanager
 def authorize() -> Iterator[None]:
     try:

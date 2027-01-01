@@ -17,6 +17,7 @@ from .commands import (
     Editor,
     EpisodeDraft,
     Mandate,
+    OrganizationEditor,
     Recheck,
     Schedule,
     SeasonDraft,
@@ -60,14 +61,24 @@ def _snapshot(item: Item) -> str:
     return _digest({f.attname: f.value_from_object(item) for f in item._meta.concrete_fields})
 
 
-def _show(pk: UUID) -> Show:
-    show = Show.objects.select_for_update().filter(pk=pk, ownership=Ownership.PLATFORM).first()
+def _scope(editor: Editor, show_id: UUID | None, purpose: str) -> Ownership:
+    if not isinstance(editor, OrganizationEditor):
+        return Ownership.PLATFORM
+    if editor.show_id != show_id or editor.purpose != purpose:
+        raise PermissionDenied
+    return Ownership.ORGANIZATION
+
+
+def _show(pk: UUID, ownership: Ownership = Ownership.PLATFORM) -> Show:
+    show = Show.objects.select_for_update().filter(pk=pk, ownership=ownership).first()
     if not show:
         raise PermissionDenied
     return show
 
 
-def _load(show: Show, target: Target) -> Item:
+def lock_item(show: Show, target: Target) -> Item:
+    if show.pk != target.show_id:
+        raise PermissionDenied
     if target.kind == "show" and show.pk == target.object_id:
         return show
     if target.kind == "season":
@@ -82,11 +93,13 @@ def _load(show: Show, target: Target) -> Item:
 
 
 @authorize()
-def lock_link_target(target: Target, editor: Editor) -> UUID:
+def lock_link_target(target: Target, editor: Editor, *, media: bool = False) -> UUID:
     """Validate a related record inside its writer's transaction, including the parent."""
-    show = _show(target.show_id)
+    if isinstance(editor, OrganizationEditor) and not media:
+        raise PermissionDenied
+    show = _show(target.show_id, _scope(editor, target.show_id, "media"))
     grant = editor()
-    item = _load(show, target)
+    item = lock_item(show, target)
     if isinstance(item, Season) or State.ARCHIVED in (show.status, item.status):
         raise PermissionDenied
     if item.version != target.version:
@@ -97,9 +110,9 @@ def lock_link_target(target: Target, editor: Editor) -> UUID:
 @authorize()
 def lock_retirement(target: Target, editor: Editor) -> UUID:
     """Permit withdrawal even after archival. No grant issuance uses this path."""
-    show = _show(target.show_id)
+    show = _show(target.show_id, _scope(editor, target.show_id, "media"))
     grant = editor()
-    item = _load(show, target)
+    item = lock_item(show, target)
     if isinstance(item, Season):
         raise PermissionDenied
     if item.version != target.version:
@@ -156,13 +169,30 @@ def _validate(draft: Draft) -> None:
 @transaction.atomic
 def create_platform(editor: Editor, draft: Draft, *, key: UUID) -> Item:
     """Create only in explicit platform scope. The editor resolver serializes actor retries."""
-    if not isinstance(key, UUID):
+    if isinstance(editor, OrganizationEditor):
+        raise PermissionDenied
+    return _create(editor, draft, key)
+
+
+@authorize()
+@transaction.atomic
+def create_organization(editor: OrganizationEditor, draft: Draft, *, key: UUID) -> Item:
+    if not isinstance(editor, OrganizationEditor):
+        raise PermissionDenied
+    return _create(editor, draft, key)
+
+
+def _create(editor: Editor, draft: Draft, key: UUID) -> Item:
+    if not isinstance(key, UUID) or not key.int:
         raise ValidationError("Idempotency key required.")
+    ownership = _scope(editor, None if isinstance(draft, ShowDraft) else draft.show_id, "create")
     if not isinstance(draft, ShowDraft):
-        _show(draft.show_id)
+        _show(draft.show_id, ownership)
     grant = editor()
     fields = asdict(draft)
     intent = _digest([type(draft).__name__, fields])
+    if isinstance(editor, OrganizationEditor):
+        intent = _digest([editor.tenant, intent])
     previous = (
         PublicationAudit.objects.select_related("revision")
         .filter(actor_id=grant.actor_id, retry_key=key)
@@ -173,14 +203,14 @@ def create_platform(editor: Editor, draft: Draft, *, key: UUID) -> Item:
             raise Conflict("idempotency_conflict")
         rev = previous.revision
         if rev.kind == "show":
-            return Show.objects.get(pk=rev.show_id, ownership=Ownership.PLATFORM)
+            return Show.objects.get(pk=rev.show_id, ownership=ownership)
         target = Target(rev.show_id, rev.kind, rev.object_id, rev.version)
-        return _load(_show(rev.show_id), target)
+        return lock_item(_show(rev.show_id, ownership), target)
 
     _validate(draft)
     item: Item
     if isinstance(draft, ShowDraft):
-        item = Show(ownership=Ownership.PLATFORM, **fields)
+        item = Show(ownership=ownership, **fields)
     elif isinstance(draft, SeasonDraft):
         item = Season(**fields)
     else:
@@ -194,10 +224,10 @@ def create_platform(editor: Editor, draft: Draft, *, key: UUID) -> Item:
     return item
 
 
-def _edit(editor: Editor, target: Target, state: State) -> tuple[Show, Item, Mandate]:
-    show = _show(target.show_id)
+def _edit(editor: Editor, target: Target, state: State, purpose: str = "publish") -> tuple[Show, Item, Mandate]:
+    show = _show(target.show_id, _scope(editor, target.show_id, purpose))
     grant = editor()
-    item = _load(show, target)
+    item = lock_item(show, target)
     if item.version != target.version:
         raise Conflict("stale_version")
     if item.status != state:
@@ -208,7 +238,7 @@ def _edit(editor: Editor, target: Target, state: State) -> tuple[Show, Item, Man
 @authorize()
 @transaction.atomic
 def replace_draft(editor: Editor, target: Target, draft: Draft) -> Item:
-    _, item, grant = _edit(editor, target, State.DRAFT)
+    _, item, grant = _edit(editor, target, State.DRAFT, "edit")
     if not (
         (isinstance(item, Show) and isinstance(draft, ShowDraft))
         or (isinstance(item, Season) and isinstance(draft, SeasonDraft))
@@ -222,6 +252,23 @@ def replace_draft(editor: Editor, target: Target, draft: Draft) -> Item:
         setattr(item, field, value)
     _record(item, grant, "edit")
     return item
+
+
+def review_draft(show: Show, target: Target) -> tuple[Item, PublicationRevision]:
+    """Load an exact draft snapshot after the caller has locked and authorized the show."""
+    if show.pk != target.show_id:
+        raise PermissionDenied
+    item = lock_item(show, target)
+    if item.version != target.version:
+        raise Conflict("stale_version")
+    if item.status != State.DRAFT:
+        raise Conflict("invalid_transition")
+    revision = PublicationRevision.objects.filter(
+        **asdict(target), status=State.DRAFT, digest=_snapshot(item)
+    ).first()
+    if not revision:
+        raise Conflict("revision_changed")
+    return item, revision
 
 
 def _eligible(show: Show, item: Item) -> None:
@@ -329,8 +376,8 @@ def due(batch_size: int = 50) -> Iterator[Target]:
 
 @authorize()
 @transaction.atomic
-def release_due(target: Target, recheck: Recheck) -> bool:
-    show = _show(target.show_id)
+def release_due(target: Target, recheck: Recheck, *, organization: bool = False) -> bool:
+    show = _show(target.show_id, Ownership.ORGANIZATION if organization else Ownership.PLATFORM)
     revision = (
         PublicationRevision.objects.select_related("publicationaudit")
         .filter(**asdict(target), status=State.SCHEDULED)
@@ -351,7 +398,7 @@ def release_due(target: Target, recheck: Recheck) -> bool:
     if current_version != target.version:
         return False
     recheck(grant)
-    item = _load(show, target)
+    item = lock_item(show, target)
     if (
         item.version != target.version
         or item.status != State.SCHEDULED

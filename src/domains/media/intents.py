@@ -12,7 +12,7 @@ from django.db import transaction
 from django.db.models import Count, Sum
 from django.utils import timezone
 
-from domains.content.commands import Editor
+from domains.content.commands import Editor, OrganizationEditor
 from domains.content.services import Target, lock_link_target
 
 from .models import (
@@ -82,9 +82,10 @@ def _validate(spec: Upload, key: UUID) -> Product:
     return product
 
 
-def scope(target: Target) -> dict:
+def scope(target: Target, editor: Editor | None = None) -> dict:
+    # The immutable media partition follows the show across audited organization transfers.
     return {
-        "tenant_id": PLATFORM,
+        "tenant_id": target.show_id if isinstance(editor, OrganizationEditor) else PLATFORM,
         "show_id": target.show_id,
         "episode_id": target.object_id if target.kind == "episode" else None,
     }
@@ -103,8 +104,8 @@ def change(version: AssetVersion, state: State, action: str, actor: UUID | None 
         version.notices.filter(handled_at=None).update(handled_at=version.changed_at)
 
 
-def _asset(target: Target, spec: Upload) -> tuple[MediaAsset, int]:
-    owner = scope(target)
+def _asset(target: Target, spec: Upload, editor: Editor) -> tuple[MediaAsset, int]:
+    owner = scope(target, editor)
     if spec.source_id:
         source = (
             AssetVersion.objects.select_for_update(of=("self",))
@@ -134,7 +135,7 @@ def _asset(target: Target, spec: Upload) -> tuple[MediaAsset, int]:
 def reserve(
     editor: Editor, target: Target, spec: Upload, *, key: UUID, store: Storage
 ) -> UploadIntent:
-    actor = lock_link_target(target, editor)
+    actor = lock_link_target(target, editor, media=True)
     product = _validate(spec, key)
     if not re.fullmatch(r"[a-z0-9-]{1,64}", store.namespace):
         raise ValidationError("Missing storage namespace.")
@@ -154,7 +155,7 @@ def reserve(
     ).aggregate(total=Sum("expected_bytes"), count=Count("id"))
     if active["count"] >= 8 or (active["total"] or 0) + spec.size > 2048 * MIB:
         raise Conflict("ingress_quota")
-    asset, number = _asset(target, spec)
+    asset, number = _asset(target, spec, editor)
     version = AssetVersion.objects.create(asset=asset, revision=number)
     location = StorageLocation(version=version, product=product, namespace=store.namespace)
     if product == Product.OBJECT:
@@ -180,7 +181,7 @@ def reserve(
 def locked(
     editor: Editor, target: Target, intent_id: UUID, store: Storage
 ) -> tuple[AssetVersion, UUID]:
-    actor = lock_link_target(target, editor)
+    actor = lock_link_target(target, editor, media=True)
     row = (
         AssetVersion.objects.select_related("asset", "intent", "location")
         .select_for_update(of=("self",))
@@ -189,7 +190,7 @@ def locked(
             intent__actor_id=actor,
             intent__target_version=target.version,
             location__namespace=store.namespace,
-            asset__in=MediaAsset.objects.filter(**scope(target)),
+            asset__in=MediaAsset.objects.filter(**scope(target, editor)),
         )
         .first()
     )
