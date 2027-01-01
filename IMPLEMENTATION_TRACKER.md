@@ -1,6 +1,6 @@
 # Greenfield Django implementation tracker
 
-Twenty-two of 41 concerns are APPROVED. DJ-15 is IN_PROGRESS. DJ-13 has local review acceptance and sandbox authorization but remains BLOCKED on real provider evidence. DJ-16, DJ-17, DJ-19 and DJ-21 are READY. Thirteen concerns await prerequisites.
+Twenty-two of 41 concerns are APPROVED. DJ-15 is READY_FOR_REVIEW. DJ-13 has local review acceptance and sandbox authorization but remains BLOCKED on real provider evidence. DJ-16, DJ-17, DJ-19 and DJ-21 are READY. Thirteen concerns await prerequisites.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
@@ -27,7 +27,7 @@ Twenty-two of 41 concerns are APPROVED. DJ-15 is IN_PROGRESS. DJ-13 has local re
 | DJ-12 | Plans, memberships, subscriptions and entitlements | DJ-06, DJ-07, DJ-11 | APPROVED | 2027-01-01 · [human approval](#approval-and-publication) · base ddce52a · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/6e378409f4dc788ab5775f8f129ead8f2f00f8b0) · [review packet](docs/dj-12/REVIEW_PACKET.md) · [access contract](docs/dj-12/ACCESS.md) |
 | DJ-13 | Billing and payment integration | DJ-05, DJ-12 | BLOCKED | 2027-01-01 · base 02cc393 · [local implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/90b7bbb52e5428f8b9b3e0e5936c40cefe400837) · [review packet](docs/dj-13/REVIEW_PACKET.md) · [approved ADR 0010](docs/adr/0010-flutterwave-evaluation.md) · [local work accepted](#approval-and-publication) · [incomplete sandbox inputs](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53202345174) |
 | DJ-14 | Playback progress and listening sessions | DJ-06, DJ-07, DJ-12 | APPROVED | 2027-01-01 · [human approval](#approval-and-publication) · base 096b25e · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/d378621375d232d11bdf16bf5525116382236e21) · [review packet](docs/dj-14/REVIEW_PACKET.md) · [playback contract](docs/dj-14/PLAYBACK.md) |
-| DJ-15 | Queues, library and listening intent | DJ-14 | IN_PROGRESS | 2027-01-01 · base 4fd9976 |
+| DJ-15 | Queues, library and listening intent | DJ-14 | READY_FOR_REVIEW | 2027-01-01 · base 4fd9976 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/6fdea52ba911763723b4f3578342bb66b421b1e3) · [review packet](docs/dj-15/REVIEW_PACKET.md) · [Listener guide](docs/dj-15/LIBRARY.md) |
 | DJ-16 | Transcripts, chapters and accessibility | DJ-10, DJ-12 | READY | 2027-01-01 · prerequisites approved |
 | DJ-17 | Community and moderation | DJ-05, DJ-06, DJ-07, DJ-08, DJ-12 | READY | 2027-01-01 · prerequisites approved |
 | DJ-18 | Discovery, search and recommendations | DJ-04, DJ-05, DJ-08, DJ-12, DJ-15, DJ-16 | NOT_STARTED | — |
@@ -143,6 +143,10 @@ The [authorized charge comparison](https://github.com/Leydotpy/90-Nutmegs-db/act
 DJ-14 reached READY_FOR_REVIEW on 1 January 2027. All 351 application tests and 78 issuer, MFA, BFF and staff tests passed. The 27 playback tests covered concurrent devices, stale and repeated writes, expiry, bounded progress, private continuation, guest ownership, programme discontinuities and the isolated OpenAPI profile. The public API and production identity wiring remain unchanged. [Review and verification](docs/dj-14/REVIEW_PACKET.md)
 
 DJ-16, DJ-17 and DJ-21 remain READY. Approval of DJ-14 would also make DJ-15 and DJ-19 eligible. No subsequent concern has started.
+
+DJ-14 was approved on 1 January 2027. DJ-15 reached READY_FOR_REVIEW from the approved DJ-14 checkpoint. The [application checks](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53207866618) passed 376 tests, including 25 library domain and API cases. The [issuer](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53205452262) and [MFA, BFF and staff checks](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53206011942) passed 79 cases including the DJ-06F guest handoff. [Review packet and verification](docs/dj-15/REVIEW_PACKET.md) · [Private library contract](docs/dj-15/LIBRARY.md)
+
+DJ-16 is next in tracker order. DJ-17, DJ-19 and DJ-21 are also READY. Approval of DJ-15 would make DJ-20 and DJ-22A eligible. DJ-13 still requires real merchant evidence before DJ-23. No subsequent concern has started.
 
 ## Approval and publication
 
