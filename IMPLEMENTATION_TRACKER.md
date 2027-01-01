@@ -1,6 +1,6 @@
 # Greenfield Django implementation tracker
 
-Seventeen of 41 concerns have human approval, covering DJ-00 through DJ-08 and DJ-06A through DJ-06H. DJ-09 is IN_PROGRESS. The other 23 concerns await their prerequisites.
+Seventeen of 41 concerns have human approval, covering DJ-00 through DJ-08 and DJ-06A through DJ-06H. DJ-09 is READY_FOR_REVIEW. The other 23 concerns await their prerequisites.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@ Seventeen of 41 concerns have human approval, covering DJ-00 through DJ-08 and D
 | DJ-06 | Identity and authentication acceptance gate | DJ-06A, DJ-06B, DJ-06C, DJ-06D, DJ-06E, DJ-06F, DJ-06G, DJ-06H | APPROVED | 2026-12-31 · [human approval](#approval-and-publication) · base 85d53a3 · [tested candidate](https://github.com/Leydotpy/90-Nutmegs-db/commit/ffac8db2a3cea19c456ab3e5ddaa7cdfd066ccb7) · [201 tests and reviewer steps](docs/dj-06/REVIEW_PACKET.md) |
 | DJ-07 | Podcast, season and episode domain | DJ-06 | APPROVED | 2026-12-31 · [human approval](#approval-and-publication) · base 4125193 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/6dbcea0cd3a2934a54f55d450d00be8382326178) · [review packet](docs/dj-07/REVIEW_PACKET.md) · [catalogue contract](docs/dj-07/CATALOGUE.md) |
 | DJ-08 | Football taxonomy and sports metadata | DJ-07 | APPROVED | 2026-12-31 · [human approval](#approval-and-publication) · base 594efdc · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/3c3f822fc3aa1c71347a173001744e255ba3a326) · [review packet](docs/dj-08/REVIEW_PACKET.md) · [football contract](docs/dj-08/FOOTBALL.md) |
-| DJ-09 | Media asset ownership and storage | DJ-04, DJ-06, DJ-07 | IN_PROGRESS | 2026-12-31 · base fc01c07 |
+| DJ-09 | Media asset ownership and storage | DJ-04, DJ-06, DJ-07 | READY_FOR_REVIEW | 2026-12-31 to 2027-01-01 · base fc01c07 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/8508dad13cc9f5db4dbc6a83168e04a51c4930f4) · [review packet](docs/dj-09/REVIEW_PACKET.md) · [storage contract](docs/dj-09/STORAGE.md) |
 | DJ-10 | Media processing orchestration | DJ-05, DJ-09 | NOT_STARTED | — |
 | DJ-11 | Creator accounts, networks and publishing | DJ-06, DJ-07, DJ-08, DJ-09 | NOT_STARTED | — |
 | DJ-12 | Plans, memberships, subscriptions and entitlements | DJ-06, DJ-07, DJ-11 | NOT_STARTED | — |
@@ -114,6 +114,8 @@ DJ-08 reached READY_FOR_REVIEW on 31 December 2026. Football owns accepted provi
 
 On 31 December 2026 the reviewer approved DJ-08. DJ-09 was the only READY concern, with DJ-04, DJ-06 and DJ-07 approved. DJ-09 started on `fc01c0756adecb30ddfdab8fc4dbdfcc1d299e4a` for scoped storage, verified asset registration and the GF-A2 media boundary. Protected delivery stays disabled pending DJ-12 and qualification.
 
+DJ-09 reached READY_FOR_REVIEW on 1 January 2027. Django owns scoped asset revisions, upload reservations, verified registration, presentation selection and staged removal. The Git-pinned pycflare profile passed local SDK tests. All 270 application, issuer and staff tests passed, including 25 media cases and the live local authority check. No further concern is READY. Human approval of DJ-09 would unlock DJ-10 and DJ-11. Neither has started.
+
 ## Approval and publication
 
 - 2026-12-31 · DJ-08 · The reviewer wrote “i approve the just concluded task. can we move on to the next task” after the [published football review](https://github.com/Leydotpy/90-Nutmegs-db/commit/fc01c0756adecb30ddfdab8fc4dbdfcc1d299e4a). Approval covers the DJ-08 implementation and local evidence.
@@ -142,6 +144,8 @@ On 31 December 2026 the reviewer approved DJ-08. DJ-09 was the only READY concer
 - On 1 December the reviewer directed DJ-06A to start and requested a list of completed and pending tasks in every subsequent handoff. DJ-06A starts at `4ad8ddb25d268a7d1c2a85b264753f56ae621d50` with independently approved prerequisites.
 
 ## Evidence
+
+- DJ-09 · [Review packet and reviewer steps](docs/dj-09/REVIEW_PACKET.md) · [Storage, capability gaps and retention](docs/dj-09/STORAGE.md) · [Application and images](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53097565415) · [Issuer](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53056677084) · [Staff and media permissions](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53056677038)
 
 - DJ-08 · [Review packet and reviewer steps](docs/dj-08/REVIEW_PACKET.md) · [Authority, selectors and migration map](docs/dj-08/FOOTBALL.md) · [Application and images](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53053554770) · [Issuer](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53052577686) · [Staff and football curation](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53053172876)
 
@@ -173,6 +177,8 @@ On 31 December 2026 the reviewer approved DJ-08. DJ-09 was the only READY concer
 - [Dependency risks and gates by owner](docs/dj-00/RISKS.md)
 
 ## Risks, blockers and scope decisions for review
+
+DJ-09 verifies the GF-A2 Django boundary with synthetic provider I/O. Production storage and protected signing are disabled. A presigned R2 PUT cannot by itself guarantee size or immutable storage, and an ETag cannot establish SHA-256. DJ-10 owns processing handoff, DJ-11 tenant stewardship and DJ-12 entitlements. DJ-24 must verify enforced limits, independent byte evidence, managed upload expiry and resume, private delivery and confirmed deletion against real providers. DJ-25/26 retain operational, restore and release gates. EC-ADR-15 is pending.
 
 DJ-08 uses local v1 representations and durable repair intents. No product HTTP route, external feed or football transport is active. Actual feed identity, ordering, licensing, retention and any DJ-04/05 contract extension need verification before use. DJ-09 owns media-specific GF-A2 work, DJ-22C enrichment, DJ-23 historical mapping and DJ-24 through DJ-26 real integration, operational and release gates.
 
