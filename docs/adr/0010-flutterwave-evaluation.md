@@ -1,6 +1,6 @@
 # ADR 0010 · Evaluate Flutterwave v4 for DJ-13
 
-**Proposed on 1 January 2027.** The reviewer requested evaluation of the existing Flutterwave SDK. Provider adoption, runtime wiring and production use remain undecided. This local billing proposal is separate from EC-ADR-10 and has no effect on the ecosystem proposals.
+**Approved by the reviewer on 1 January 2027.** The reviewer authorized real Flutterwave v4 sandbox qualification using the existing SDK. This approval covers the isolated evaluation decision. Actual merchant verification, runtime wiring and production activation remain separate gates. This local decision is independent of EC-ADR-10 and has no effect on the ecosystem proposals.
 
 ## Context
 
@@ -18,7 +18,7 @@ The reviewed [Python SDK 0.1.0](https://github.com/Leydotpy/flutterwave_sdk/tree
 | Refund retrieval and a generic chargeback service are present. The reviewed v4 service list lacks a first-class hosted subscription lifecycle. | Verify orders, agreement changes, partial reversals, disputes, authoritative history, signed retries and ordering. A callback arrival time cannot establish a subscription sequence. |
 | Instance-level environment, HTTP client and retry settings are available. | Pin endpoints and egress, impose a total request deadline, handle throttling and ambiguous responses, bound response sizes and keep diagnostics private. Qualify credential rotation and separation of sandbox and live accounts. |
 
-## Proposed decision
+## Decision
 
 Keep the v1 billing port independent. Evaluate Flutterwave in isolation with the pinned SDK and a dedicated sandbox merchant. Adopt it only after human ratification and demonstrated support for the [billing contract](../dj-13/BILLING.md). A read-only NGN comparison can establish one component of reconciliation. The live sandbox must also establish the full sequence, webhook authenticity and recovery before DJ-13 can close.
 
