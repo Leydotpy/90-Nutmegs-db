@@ -8,7 +8,7 @@ from uuid import UUID
 from django.core.exceptions import ValidationError
 from rest_framework import serializers
 
-from domains.content.commands import Conflict, Schedule
+from domains.content.commands import Conflict, Draft, Schedule
 from domains.content.services import Target
 from domains.creators import editorial, networks, selectors, teams
 from domains.creators.authority import Studio
@@ -19,10 +19,15 @@ def etag(resource: UUID, version: int) -> str:
     return f'"{resource}.{version}"'
 
 
-def version(resource: UUID, if_match: str | None) -> int:
+def stewardship_etag(show: UUID, version: int) -> str:
+    return f'"steward-{show}.{version}"'
+
+
+def version(resource: UUID, if_match: str | None, *, stewardship: bool = False) -> int:
     if not if_match:
         raise Conflict("precondition_required")
-    match = re.fullmatch(rf'"{resource}\.([1-9][0-9]{{0,18}})"', if_match)
+    prefix = "steward-" if stewardship else ""
+    match = re.fullmatch(rf'"{prefix}{resource}\.([1-9][0-9]{{0,18}})"', if_match)
     if not match:
         raise Conflict("stale_version")
     return int(match.group(1))
@@ -68,15 +73,17 @@ def accept(studio: Studio, tenant: UUID, invitation: UUID) -> dict:
 def transfer(
     studio: Studio, tenant: UUID, show: UUID, destination: UUID, *, if_match: str | None, key: UUID
 ) -> dict:
-    request = networks.propose(studio, tenant, show, version(show, if_match), destination, key=key)
+    generation = version(show, if_match, stewardship=True)
+    request = networks.propose(studio, tenant, show, generation, destination, key=key)
     return {"id": request.pk, "show": show, "expires_at": request.expires_at}
 
 
 def accept_transfer(
     studio: Studio, tenant: UUID, request: UUID, show: UUID, *, if_match: str | None
 ) -> dict:
-    owner = networks.accept_transfer(studio, tenant, request, show, version(show, if_match))
-    return {"id": show, "stewardship_etag": etag(show, owner.version)}
+    generation = version(show, if_match, stewardship=True)
+    owner = networks.accept_transfer(studio, tenant, request, show, generation)
+    return {"id": show, "stewardship_etag": stewardship_etag(show, owner.version)}
 
 
 def shows(
@@ -90,7 +97,7 @@ def shows(
     page = selectors.shows(studio, tenant, network=network, after=after, limit=limit)
     return {
         "results": [
-            {**asdict(row), "stewardship_etag": etag(row.id, row.stewardship_version)}
+            {**asdict(row), "stewardship_etag": stewardship_etag(row.id, row.stewardship_version)}
             for row in page.results
         ],
         "after": page.after,
@@ -174,8 +181,70 @@ def transfers(studio: Studio, tenant: UUID, *, after: UUID | None = None) -> lis
             "id": row.id,
             "source": row.origin.name,
             "show": row.show_id,
-            "stewardship_etag": etag(row.show_id, row.version),
+            "stewardship_etag": stewardship_etag(row.show_id, row.version),
             "expires_at": row.expires_at,
         }
         for row in selectors.transfers(studio, tenant, after=after)
     ]
+
+
+def save_profile(
+    studio: Studio, name: str, *, bio: str = "", if_match: str | None = None
+) -> dict:
+    expected = version(studio.subject, if_match) if if_match is not None else 0
+    row = teams.profile(studio, name, bio=bio, version=expected)
+    return {"name": row.name, "bio": row.bio, "etag": etag(row.pk, row.version)}
+
+
+def organization(studio: Studio, name: str, *, key: UUID) -> dict:
+    org = teams.create_organization(studio, name, key=key)
+    return {"id": org.pk, "name": org.name}
+
+
+def change_member(
+    studio: Studio,
+    tenant: UUID,
+    membership: UUID,
+    *,
+    role: Role | None,
+    if_match: str | None,
+) -> dict:
+    row = teams.change_member(studio, tenant, membership, version(membership, if_match), role=role)
+    return {"id": row.pk, "role": row.role, "active": row.active, "etag": etag(row.pk, row.version)}
+
+
+def network(studio: Studio, tenant: UUID, name: str, *, description: str, key: UUID) -> dict:
+    row = networks.create_network(studio, tenant, name, description=description, key=key)
+    return {"id": row.pk, "name": row.name, "description": row.description}
+
+
+def associate(
+    studio: Studio,
+    tenant: UUID,
+    network_id: UUID,
+    show: UUID,
+    *,
+    include: bool,
+    if_match: str | None,
+) -> None:
+    generation = version(show, if_match, stewardship=True)
+    networks.associate(studio, tenant, network_id, show, generation, include=include)
+
+
+def create(studio: Studio, tenant: UUID, draft: Draft, *, key: UUID) -> dict:
+    item = editorial.create(studio, tenant, draft, key=key)
+    return {"id": item.pk, "status": item.status, "etag": etag(item.pk, item.version)}
+
+
+def edit(
+    studio: Studio, tenant: UUID, target: Target, draft: Draft, *, if_match: str | None
+) -> dict:
+    _check_target(target, if_match)
+    item = editorial.edit(studio, tenant, target, draft)
+    return {"id": item.pk, "status": item.status, "etag": etag(item.pk, item.version)}
+
+
+def cancel(studio: Studio, tenant: UUID, target: Target, *, if_match: str | None) -> dict:
+    _check_target(target, if_match)
+    item = editorial.cancel(studio, tenant, target)
+    return {"id": item.pk, "status": item.status, "etag": etag(item.pk, item.version)}

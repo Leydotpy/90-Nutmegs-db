@@ -30,7 +30,7 @@ from .models import (
 )
 from .ports import Conflict, Reference, Storage, Ticket, Upload
 
-# Platform-owned catalogue only. Organization stewardship is not yet authorized.
+# Platform scope stays distinct from each creator show's immutable storage partition.
 PLATFORM = uuid5(NAMESPACE_URL, "urn:90nutmegs:catalogue:platform")
 ACTIVE = (State.PENDING, State.ISSUING, State.UNKNOWN, State.ISSUED)
 TTL = timedelta(minutes=5)

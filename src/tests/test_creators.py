@@ -377,7 +377,7 @@ class TransferTests(CreatorFixture):
         accepted = api.accept_transfer(
             self.other, self.away.pk, proposal["id"], show.id, if_match=tag
         )
-        self.assertEqual(accepted["stewardship_etag"], api.etag(show.id, 2))
+        self.assertEqual(accepted["stewardship_etag"], api.stewardship_etag(show.id, 2))
         self.assertFalse(NetworkShow.objects.exists())
         self.assertEqual(api.shows(self.owner, self.tenant)["results"], [])
         self.assertEqual(len(api.shows(self.other, self.away.pk)["results"]), 1)
@@ -690,3 +690,50 @@ class AccessBoundaryTests(CreatorFixture):
                 issue(editor, target, intent.pk, self.store)
         intent.version.refresh_from_db()
         self.assertEqual(intent.version.state, "unknown")
+
+    def test_v1_team_network_and_draft_versions(self):
+        updated = api.save_profile(self.owner, "Host", if_match=api.etag(self.owner.subject, 1))
+        self.assertEqual(updated["name"], "Host")
+        tenant = api.organization(self.owner, "League", key=uuid4())["id"]
+        brand = api.network(self.owner, tenant, "Channel", description="League", key=uuid4())
+        draft = ShowDraft("weekend", "Weekend", "en")
+        show = api.create(self.owner, tenant, draft, key=uuid4())
+        target = Target(show["id"], "show", show["id"], 1)
+        edited = api.edit(
+            self.owner, tenant, target, replace(draft, title="Updated"), if_match=show["etag"]
+        )
+        self.assertEqual(edited["etag"], api.etag(show["id"], 2))
+        with self.assertRaises(Conflict):
+            api.associate(
+                self.owner, tenant, brand["id"], show["id"], include=True, if_match=show["etag"]
+            )
+        tag = api.shows(self.owner, tenant)["results"][0]["stewardship_etag"]
+        api.associate(self.owner, tenant, brand["id"], show["id"], include=True, if_match=tag)
+        page = api.shows(self.owner, tenant, network=brand["id"])
+        self.assertEqual(page["results"][0]["title"], "Updated")
+        viewer, row = self.member(Role.VIEWER)
+        result = api.change_member(
+            self.owner, self.tenant, row.id, role=Role.EDITOR, if_match=api.etag(row.id, 1)
+        )
+        self.assertEqual(result["role"], "editor")
+        with self.assertRaisesRegex(Conflict, "stale_version"):
+            api.change_member(
+                self.owner, self.tenant, row.id, role=None, if_match=api.etag(row.id, 1)
+            )
+        with self.assertRaises(PermissionDenied):
+            api.shows(viewer, tenant)
+
+    def test_concurrent_transfer_replay_cannot_leave_two_stewards(self):
+        show = self.show()
+        offered = networks.propose(self.owner, self.tenant, show.pk, 1, self.away.pk, key=uuid4())
+
+        def accept():
+            try:
+                networks.accept_transfer(self.other, self.away.pk, offered.id, show.pk, 1)
+                return True
+            except (PermissionDenied, Conflict):
+                return False
+
+        self.assertCountEqual(parallel(accept, accept), [True, False])
+        self.assertEqual(Stewardship.objects.get(pk=show.pk).organization, self.away)
+        self.assertEqual(CreatorAudit.objects.filter(action="show.transfer").count(), 1)
