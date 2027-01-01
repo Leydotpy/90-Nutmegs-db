@@ -145,7 +145,7 @@ def cleanup(store: Storage, removal_id: UUID) -> bool:
     try:
         if store.remove(request, generation, removal_id, timeout=TIMEOUT) is not True:
             return False
-    except (Unavailable, OSError):
+    except Unavailable, OSError:
         return False
 
     with transaction.atomic():

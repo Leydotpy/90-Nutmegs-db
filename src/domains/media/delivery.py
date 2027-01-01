@@ -47,8 +47,8 @@ def select(show_id: UUID, episode_id: UUID | None, role: Role) -> PublicVariant 
     row = (
         AssetVersion.objects.filter(
             Q(asset__source=None) | Q(asset__source__state=State.READY),
+            Q(asset__episode_id=episode_id) if episode_id else Q(asset__episode__isnull=True),
             asset__show_id=show_id,
-            asset__episode_id=episode_id,
             asset__tenant_id=PLATFORM,
             asset__access=Access.PUBLIC,
             state=State.READY,

@@ -18,7 +18,10 @@ def upload(intent: UploadIntent, grant: Transfer | None) -> Response:
         "size_bytes": intent.expected_bytes,
     }
     if grant is not None:
-        if grant.intent_id != intent.pk or not timezone.now() < grant.expires_at <= intent.expires_at:
+        if (
+            grant.intent_id != intent.pk
+            or not timezone.now() < grant.expires_at <= intent.expires_at
+        ):
             raise PermissionDenied
         body["transfer"] = {
             "method": grant.method,
