@@ -33,6 +33,7 @@ class IsolationTests(TestCase):
                 "football",
                 "media",
                 "processing",
+                "creators",
             },
         )
         catalogue = apps.get_app_config("content")
@@ -55,6 +56,12 @@ class IsolationTests(TestCase):
         for migration in loader.graph.leaf_nodes("processing"):
             ancestors = loader.graph.forwards_plan(migration)
             self.assertEqual({app for app, _ in ancestors}, {"processing", "media", "content"})
+        creators = apps.get_app_config("creators")
+        self.assertEqual(Path(creators.path).resolve(), root / "domains" / "creators")
+        for migration in loader.graph.leaf_nodes("creators"):
+            parents = {app for app, _ in loader.graph.forwards_plan(migration)}
+            self.assertTrue({"identity", "content", "media", "creators"} <= parents)
+            self.assertFalse({"processing", "events", "football"} & parents)
         plan = loader.graph.forwards_plan(("admin", "0001_initial"))
         self.assertLess(
             plan.index(("identity", "0001_initial")), plan.index(("admin", "0001_initial"))

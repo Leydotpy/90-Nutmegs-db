@@ -23,7 +23,9 @@ class Record(models.Model):
 
 
 class CreatorProfile(models.Model):
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, primary_key=True, on_delete=models.PROTECT)
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, primary_key=True, on_delete=models.PROTECT
+    )
     name = models.CharField(max_length=100)
     bio = models.CharField(max_length=1000, blank=True)
     version = models.PositiveBigIntegerField(default=1)
@@ -70,9 +72,14 @@ class Invitation(Record):
             ),
             models.CheckConstraint(
                 condition=Q(role__in=Role.values, expires_at__gt=F("created_at"))
-                & (Q(accepted_at=None) | Q(
-                    accepted_at__gte=F("created_at"), accepted_at__lt=F("expires_at"), revoked_at=None
-                )),
+                & (
+                    Q(accepted_at=None)
+                    | Q(
+                        accepted_at__gte=F("created_at"),
+                        accepted_at__lt=F("expires_at"),
+                        revoked_at=None,
+                    )
+                ),
                 name="creator_invitation_window",
             ),
         ]
@@ -97,14 +104,21 @@ class Transfer(Record):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=("show",), condition=Q(accepted_at=None, revoked_at=None),
+                fields=("show",),
+                condition=Q(accepted_at=None, revoked_at=None),
                 name="creator_pending_transfer",
             ),
             models.CheckConstraint(
-                condition=~Q(origin=F("destination")) & Q(expires_at__gt=F("created_at"))
-                & (Q(accepted_at=None) | Q(
-                    accepted_at__gte=F("created_at"), accepted_at__lt=F("expires_at"), revoked_at=None
-                )),
+                condition=~Q(origin=F("destination"))
+                & Q(expires_at__gt=F("created_at"))
+                & (
+                    Q(accepted_at=None)
+                    | Q(
+                        accepted_at__gte=F("created_at"),
+                        accepted_at__lt=F("expires_at"),
+                        revoked_at=None,
+                    )
+                ),
                 name="creator_transfer_window",
             ),
         ]
@@ -165,8 +179,12 @@ class Review(Record):
                 & (
                     ~Q(decision=Decision.APPROVED)
                     | (
-                        Q(decided_by__isnull=False, decided_at__isnull=False,
-                          grant_version__gt=0, rights_ticket__isnull=False)
+                        Q(
+                            decided_by__isnull=False,
+                            decided_at__isnull=False,
+                            grant_version__gt=0,
+                            rights_ticket__isnull=False,
+                        )
                         & Q(grant_version__isnull=False)
                         & ~Q(decided_by=F("submitted_by"))
                     )
