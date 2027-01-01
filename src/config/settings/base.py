@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "domains.commerce",
     "domains.billing",
     "domains.playback",
+    "domains.library",
     "domains.processing",  # State only. Worker activation requires a qualified processing port.
 ]
 MIDDLEWARE = [

@@ -37,6 +37,7 @@ class IsolationTests(TestCase):
                 "commerce",
                 "billing",
                 "playback",
+                "library",
             },
         )
         catalogue = apps.get_app_config("content")
@@ -91,6 +92,17 @@ class IsolationTests(TestCase):
             self.assertIn(("identity", "0001_initial"), ancestors)
             self.assertFalse(
                 {"billing", "events", "processing", "football"} & {app for app, _ in ancestors}
+            )
+        library = apps.get_app_config("library")
+        self.assertEqual(Path(library.path).resolve(), root / "domains" / "library")
+        for migration in loader.graph.leaf_nodes("library"):
+            ancestors = loader.graph.forwards_plan(migration)
+            self.assertIn(("content", "0004_organization_publication"), ancestors)
+            self.assertIn(("identity", "0001_initial"), ancestors)
+            self.assertIn(("football", "0001_initial"), ancestors)
+            self.assertFalse(
+                {"billing", "events", "processing", "playback", "commerce"}
+                & {app for app, _ in ancestors}
             )
         plan = loader.graph.forwards_plan(("admin", "0001_initial"))
         self.assertLess(

@@ -97,7 +97,7 @@ class Playlist(Owned):
         constraints = [
             models.CheckConstraint(condition=~Q(name=""), name="playlist_name"),
             models.CheckConstraint(
-                condition=Q(kind=Kind.MANUAL, rules=None) | Q(kind=Kind.SMART, rules__isnull=False),
+                condition=Q(kind=Kind.MANUAL, rules__isnull=True) | Q(kind=Kind.SMART, rules__isnull=False),
                 name="playlist_mode",
             ),
         ]
@@ -113,7 +113,9 @@ class PlaylistItem(Record):
         constraints = [
             models.UniqueConstraint(fields=["playlist", "episode"], name="playlist_episode"),
             models.UniqueConstraint(
-                fields=["playlist", "position"], name="playlist_order", deferrable=Deferrable.DEFERRED
+                fields=["playlist", "position"],
+                name="playlist_order",
+                deferrable=Deferrable.DEFERRED,
             ),
         ]
 
@@ -154,7 +156,9 @@ class InboxItem(Owned):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["owner", "episode"], name="library_inbox"),
-            models.CheckConstraint(condition=Q(state__in=Attention.values), name="library_attention"),
+            models.CheckConstraint(
+                condition=Q(state__in=Attention.values), name="library_attention"
+            ),
         ]
 
 
@@ -180,5 +184,7 @@ class DownloadIntent(Owned):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["owner", "episode"], name="library_download"),
-            models.CheckConstraint(condition=Q(pinned=True) | Q(automatic=True), name="library_intent"),
+            models.CheckConstraint(
+                condition=Q(pinned=True) | Q(automatic=True), name="library_intent"
+            ),
         ]
