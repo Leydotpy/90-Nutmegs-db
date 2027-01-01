@@ -263,7 +263,10 @@ class PublicObjects:
         self.approved = approved
 
     def resolve(self, variant: PublicVariant, *, timeout: float) -> PublicCopy:
-        if variant.role == Role.ARTWORK or _call(timeout, lambda: self.approved(variant)) is not True:
+        if (
+            variant.role == Role.ARTWORK
+            or _call(timeout, lambda: self.approved(variant)) is not True
+        ):
             raise PermissionDenied
         url = self.client.url(f"published/{variant.variant_id}")
         return PublicCopy(variant, url)

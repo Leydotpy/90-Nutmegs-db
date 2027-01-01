@@ -245,9 +245,12 @@ def finalise(editor: Editor, target: Target, intent_id: UUID, store: Storage) ->
             retire(version, State.QUARANTINED, "evidence_mismatch", actor)
         elif result is not None:
             parent = version.asset.source_id
-            if parent and not AssetVersion.objects.select_for_update().filter(
-                pk=parent, state=State.READY
-            ).exists():
+            if (
+                parent
+                and not AssetVersion.objects.select_for_update()
+                .filter(pk=parent, state=State.READY)
+                .exists()
+            ):
                 retire(version, State.QUARANTINED, "withdrawn_parent", actor)
                 return version
             try:
