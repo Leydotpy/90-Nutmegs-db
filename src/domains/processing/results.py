@@ -21,6 +21,12 @@ from .models import ACTIVE, ProcessingAttempt, ProcessingJob, State, Workflow
 from .profiles import PROFILES
 from .transitions import finish, locked, withdrawn
 
+ACTIVE_STATES: dict[str, w.JobState] = {
+    State.DISPATCHED: w.DISPATCHED,
+    State.ACCEPTED: w.ACCEPTED,
+    State.RUNNING: w.RUNNING,
+    State.CANCEL_REQUESTED: w.CANCEL_REQUESTED,
+}
 SUBSCRIPTION = "processing-results"
 SERVICES = frozenset(capability_owner(operation) for operation in PROFILES)
 
@@ -64,7 +70,9 @@ def _output(
         record.variant.role == profile.role
         and output.sha256 == record.sha256
         and output.size_bytes == record.size
-        and (not output.HasField("duration_ms") or output.duration_ms == record.variant.duration_ms),
+        and (
+            not output.HasField("duration_ms") or output.duration_ms == record.variant.duration_ms
+        ),
         w.CONFLICT,
     )
 
@@ -99,15 +107,19 @@ def _apply(event: w.Event) -> None:
     require(list(request.job_submitted.inputs) == [ticket(flow.source).ref.message()], w.CONFLICT)
     if result.state == w.SUCCEEDED:
         _output(flow, job, lease, result)
-    match_result(request, event, state=w.JobState.Value(job.state), now=timezone.now())
+    match_result(request, event, state=ACTIVE_STATES[job.state], now=timezone.now())
     lease.result_id = UUID(event.event_id)
     lease.build_id = UUID(result.build_id)
     lease.completed_at = instant(result.completed_at)
     reason = w.Failure.Name(result.failure) if result.failure else ""
-    finish(flow, job, lease, State(w.JobState.Name(result.state)), reason, retryable=result.retryable)
+    finish(
+        flow, job, lease, State(w.JobState.Name(result.state)), reason, retryable=result.retryable
+    )
 
 
 async def consume(service: str, port: EventConsumer) -> bool:
     if service not in SERVICES:
         raise ValueError("Unsupported processing route")
-    return await consume_one(SUBSCRIPTION, EventRoute(service, "django.jobs", PLATFORM), port, _apply)
+    return await consume_one(
+        SUBSCRIPTION, EventRoute(service, "django.jobs", PLATFORM), port, _apply
+    )

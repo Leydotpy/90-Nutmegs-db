@@ -23,19 +23,18 @@ def capability(job: ProcessingJob) -> w.Capability:
 
 def identity(job: ProcessingJob, lease: ProcessingAttempt) -> w.Attempt:
     return w.Attempt(
-        job_id=str(job.pk), attempt_id=str(lease.pk), number=lease.number, capability=capability(job)
+        job_id=str(job.pk),
+        attempt_id=str(lease.pk),
+        number=lease.number,
+        capability=capability(job),
     )
 
 
-def inspect(
-    port: ControlTransport, job: ProcessingJob, lease: ProcessingAttempt | None
-) -> str:
+def inspect(port: ControlTransport, job: ProcessingJob, lease: ProcessingAttempt | None) -> str:
     """A negotiated capability permits submission. A snapshot only advances progress."""
     outside_transaction()
     service = capability_owner(job.operation)
-    query = w.ControlQuery(
-        schema_version=VERSION, tenant_id=str(PLATFORM), request_id=str(uuid4())
-    )
+    query = w.ControlQuery(schema_version=VERSION, tenant_id=str(PLATFORM), request_id=str(uuid4()))
     if lease is None:
         query.capabilities.SetInParent()
         scope = "inspect.capabilities"

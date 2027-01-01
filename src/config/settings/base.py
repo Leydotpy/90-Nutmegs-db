@@ -31,7 +31,7 @@ INSTALLED_APPS = [
     "domains.content",
     "domains.football",
     "domains.media",
-    "domains.processing",
+    "domains.processing",  # State only. Worker activation requires a qualified processing port.
 ]
 MIDDLEWARE = [
     "config.http.RequestContext",

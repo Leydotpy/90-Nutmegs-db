@@ -23,7 +23,7 @@ class Migration(migrations.Migration):
                 ON processing_processingjob_requires
                 FOR EACH ROW EXECUTE FUNCTION processing_guard_edge();
 
-            CREATE FUNCTION processing_guard_job() RETURNS trigger LANGUAGE plpgsql AS $
+            CREATE FUNCTION processing_guard_job() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
                 IF TG_OP = 'DELETE' OR OLD.state IN ('SUCCEEDED', 'FAILED', 'CANCELLED', 'EXPIRED')
                     OR (OLD.id, OLD.workflow_id, OLD.operation, OLD.profile, OLD.position, OLD.optional)
@@ -37,7 +37,7 @@ class Migration(migrations.Migration):
                     RAISE EXCEPTION 'Preserve processing job' USING ERRCODE = '23514';
                 END IF;
                 RETURN NEW;
-            END $;
+            END $$;
             CREATE TRIGGER processing_step BEFORE UPDATE OR DELETE ON processing_processingjob
                 FOR EACH ROW EXECUTE FUNCTION processing_guard_job();
 

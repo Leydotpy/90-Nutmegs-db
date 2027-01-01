@@ -59,7 +59,12 @@ def finish(
     lease.save()
     job.reason = reason
     job.state = state
-    if retryable and not flow.cancelled_at and not flow.withdrawn_at and lease.number < MAX_ATTEMPTS:
+    if (
+        retryable
+        and not flow.cancelled_at
+        and not flow.withdrawn_at
+        and lease.number < MAX_ATTEMPTS
+    ):
         delay = timedelta(seconds=jitter.uniform(1, 2**lease.number))
         if now + delay < flow.deadline:
             job.state = State.QUEUED

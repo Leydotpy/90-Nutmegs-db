@@ -23,6 +23,7 @@ uv run --locked --group jobs python manage.py makemigrations --check --dry-run
 uv run --locked --group jobs python manage.py migrate --noinput
 uv run --locked --group jobs python manage.py migrate --check
 git -C .. diff --check 6a421ecf3de4382dcac44dd344050b127ca7759a HEAD
+uv run --locked --group jobs python manage.py test tests.test_processing --noinput
 [ "$checks_failed" = 0 ] || exit 1
 uv run --locked --group jobs coverage run manage.py test
 uv run --locked --group jobs coverage report --show-missing

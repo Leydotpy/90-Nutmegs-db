@@ -81,7 +81,9 @@ def plan(
         raise PermissionDenied
     _validate(steps, source)
     payload = [asdict(target), source_id, [asdict(step) for step in steps], budget]
-    fingerprint = hashlib.sha256(json.dumps(payload, default=str, sort_keys=True).encode()).hexdigest()
+    fingerprint = hashlib.sha256(
+        json.dumps(payload, default=str, sort_keys=True).encode()
+    ).hexdigest()
     prior = Workflow.objects.filter(tenant_id=PLATFORM, actor_id=actor, retry_key=key).first()
     if prior:
         if prior.fingerprint != fingerprint:
@@ -152,9 +154,9 @@ def reserve_output(
         or flow.cancelled_at
         or flow.withdrawn_at
         or lease.expires_at <= timezone.now()
-        or not AssetVersion.objects.select_for_update().filter(
-            pk=flow.source_id, state=MediaState.READY
-        ).exists()
+        or not AssetVersion.objects.select_for_update()
+        .filter(pk=flow.source_id, state=MediaState.READY)
+        .exists()
     ):
         raise Conflict("inactive_attempt")
     profile = PROFILES[job.operation]

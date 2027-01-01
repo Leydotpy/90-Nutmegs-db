@@ -122,9 +122,8 @@ def _advance(workflow_id: UUID, job_id: UUID, port: ControlTransport) -> None:
         job.reason = failure
         if snapshot in TERMINAL:
             job.reason = "AWAITING_RESULT"
-        if (
-            (job.state == State.DISPATCHED and snapshot == State.ACCEPTED)
-            or (job.state in (State.DISPATCHED, State.ACCEPTED) and snapshot == State.RUNNING)
+        if (job.state == State.DISPATCHED and snapshot == State.ACCEPTED) or (
+            job.state in (State.DISPATCHED, State.ACCEPTED) and snapshot == State.RUNNING
         ):
             current.state = job.state = snapshot
             current.save(update_fields=["state"])
@@ -138,7 +137,9 @@ def reconcile(workflow_id: UUID, port: ControlTransport) -> None:
         flow = locked(workflow_id)
         if withdrawn(flow):
             return
-        jobs = list(flow.jobs.exclude(state__in=TERMINAL).order_by("position").values_list("pk", flat=True))
+        jobs = list(
+            flow.jobs.exclude(state__in=TERMINAL).order_by("position").values_list("pk", flat=True)
+        )
         flow.check_at = timezone.now() + POLL if jobs else None
         flow.save(update_fields=["check_at"])
     for job_id in jobs:
