@@ -39,7 +39,10 @@ class ListenerHistory(Record):
         constraints = [
             models.CheckConstraint(
                 condition=Q(user__isnull=False, guest=None, expires_at=None, merged_into=None)
-                | (Q(user=None, guest__isnull=False, expires_at__isnull=False) & ~Q(pk=F("merged_into_id"))),
+                | (
+                    Q(user=None, guest__isnull=False, expires_at__isnull=False)
+                    & ~Q(pk=F("merged_into_id"))
+                ),
                 name="playback_single_owner",
             )
         ]
@@ -53,7 +56,9 @@ class PlaybackDevice(Record):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["history", "installation"], name="playback_installation")
+            models.UniqueConstraint(
+                fields=["history", "installation"], name="playback_installation"
+            )
         ]
 
 
@@ -85,19 +90,31 @@ class PlaybackProgress(Record):
         ]
         constraints = [
             models.UniqueConstraint(
-                fields=["history", "episode", "programme"], nulls_distinct=False,
+                fields=["history", "episode", "programme"],
+                nulls_distinct=False,
                 name="playback_one_position",
             ),
             models.CheckConstraint(
-                condition=Q(duration_ms__gt=0, duration_ms__lte=MAX_MS, position_ms__lte=F("duration_ms"),
-                            version__gt=0, play_count__gt=0, episode_version__gt=0)
+                condition=Q(
+                    duration_ms__gt=0,
+                    duration_ms__lte=MAX_MS,
+                    position_ms__lte=F("duration_ms"),
+                    version__gt=0,
+                    play_count__gt=0,
+                    episode_version__gt=0,
+                )
                 & (Q(completed_at=None) | Q(position_ms__gte=(F("duration_ms") * 95 + 99) / 100)),
                 name="playback_position_bounds",
             ),
             models.CheckConstraint(
                 condition=Q(programme=None, epoch=None, mapping_revision=None, offset_ms=0)
-                | Q(programme__isnull=False, epoch__isnull=False, mapping_revision__isnull=False,
-                    mapping_revision__gt=0, offset_ms__lte=MAX_MS - F("duration_ms")),
+                | Q(
+                    programme__isnull=False,
+                    epoch__isnull=False,
+                    mapping_revision__isnull=False,
+                    mapping_revision__gt=0,
+                    offset_ms__lte=MAX_MS - F("duration_ms"),
+                ),
                 name="playback_timeline",
             ),
         ]
@@ -121,10 +138,16 @@ class ListeningSession(Record):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["history", "key"], name="playback_start_key"),
-            models.UniqueConstraint(fields=["history"], condition=Q(state__in=OPEN), name="playback_one_active"),
+            models.UniqueConstraint(
+                fields=["history"], condition=Q(state__in=OPEN), name="playback_one_active"
+            ),
             models.CheckConstraint(
-                condition=Q(state__in=State.values, version__gt=0, rate_milli__range=(500, 3000),
-                            expires_at__gt=F("last_active_at")),
+                condition=Q(
+                    state__in=State.values,
+                    version__gt=0,
+                    rate_milli__range=(500, 3000),
+                    expires_at__gt=F("last_active_at"),
+                ),
                 name="playback_session_bounds",
             ),
         ]
@@ -139,10 +162,15 @@ class PlaybackPreference(Record):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["history", "show"], nulls_distinct=False, name="playback_preference"),
+            models.UniqueConstraint(
+                fields=["history", "show"], nulls_distinct=False, name="playback_preference"
+            ),
             models.CheckConstraint(
-                condition=Q(rate_milli__range=(500, 3000), rewind_seconds__range=(5, 120),
-                            forward_seconds__range=(5, 120)),
+                condition=Q(
+                    rate_milli__range=(500, 3000),
+                    rewind_seconds__range=(5, 120),
+                    forward_seconds__range=(5, 120),
+                ),
                 name="playback_speed_bounds",
             ),
         ]
