@@ -88,7 +88,9 @@ def _ready(item: Item, version_id: UUID | None) -> Registration | None:
     if isinstance(item, Episode):
         if item.visibility != Visibility.PUBLIC and not item.premium_available_at:
             raise Conflict("commercial_policy_unavailable")
-        if (item.visibility == Visibility.PUBLIC and not item.public_available_at) or not item.duration_ms:
+        if (
+            item.visibility == Visibility.PUBLIC and not item.public_available_at
+        ) or not item.duration_ms:
             raise Conflict("incomplete_metadata")
     if not version_id:
         raise Conflict("asset_not_ready")
@@ -248,7 +250,9 @@ def publish(
     ticket = _approval(row, grant)
     _ready(item, row.registration_id)
     editor = OrganizationEditor(tenant, target.show_id, "publish", lambda: grant)
-    item = catalogue.release(editor, target, rights_ticket=ticket, schedule=schedule, check_plan=check_plan)
+    item = catalogue.release(
+        editor, target, rights_ticket=ticket, schedule=schedule, check_plan=check_plan
+    )
     log(
         studio.subject,
         tenant,

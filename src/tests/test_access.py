@@ -6,7 +6,6 @@ from uuid import uuid4
 from django.conf import settings
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
-from django.utils import timezone
 
 from api.v1 import creators as studio
 from config.publish_catalogue import run
@@ -19,7 +18,9 @@ from domains.content.models import EditorialTopic, Episode, State, Visibility
 from domains.content.services import Target
 from domains.creators import editorial, networks
 from domains.creators.models import Role
-from domains.identity.models import User
+from domains.identity.models import StatusAction, User
+from domains.identity.services import set_account_status
+from tests.identity_fixtures import status_operator
 from tests.test_commerce import CommerceFixture
 from tests.test_media import ART, AUDIO
 
@@ -32,7 +33,10 @@ class AccessFixture(CommerceFixture):
         row = self.approve(show, self.upload(show, ART))
         self.channel = editorial.publish(self.publisher, self.tenant, Target.of(show), row.pk)
         self.token = Access(
-            self.buyer, uuid4(), settings.AUTH_ISSUER, "90nutmegs-web",
+            self.buyer,
+            uuid4(),
+            settings.AUTH_ISSUER,
+            "90nutmegs-web",
             "https://api.example.invalid/listener",
             frozenset("listener." + a.value for a in Action) | {"listener.membership"},
             self.now + timedelta(minutes=5),
@@ -43,8 +47,10 @@ class AccessFixture(CommerceFixture):
 
     def draft(self, slug="preview", policy=Visibility.MEMBERS, **changes):
         values = {
-            "visibility": policy, "premium_available_at": self.start,
-            "public_available_at": None, **changes,
+            "visibility": policy,
+            "premium_available_at": self.start,
+            "public_available_at": None,
+            **changes,
         }
         return self.episode(self.channel, slug, **values)
 
@@ -55,8 +61,11 @@ class AccessFixture(CommerceFixture):
         if when:
             body.update(when=when.isoformat(), zone="UTC")
         studio.publish(
-            self.publisher, self.tenant, Target.of(item), body,
-            if_match=studio.etag(item.pk, item.version)
+            self.publisher,
+            self.tenant,
+            Target.of(item),
+            body,
+            if_match=studio.etag(item.pk, item.version),
         )
         return Episode.objects.get(pk=item.id)
 
@@ -68,8 +77,14 @@ class AccessFixture(CommerceFixture):
 
     def permit(self, item, action, **changes):
         target = uuid4()
-        permit = Eligibility(self.buyer, self.resource(item), action, target,
-                             self.token.audience, self.now + timedelta(minutes=3))
+        permit = Eligibility(
+            self.buyer,
+            self.resource(item),
+            action,
+            target,
+            self.token.audience,
+            self.now + timedelta(minutes=3),
+        )
         return Gate(target, lambda *args: replace(permit, **changes))
 
     def subscribe(self, plan, **changes):
@@ -86,11 +101,15 @@ class PolicyTests(AccessFixture):
         paid = self.publish(self.draft())
         for viewer in (None, self.listener):
             for action in (Action.STREAM, Action.METADATA):
-                self.assertEqual(AccessPolicy.evaluate(viewer, self.resource(public), action).reason, "public")
+                self.assertEqual(
+                    AccessPolicy.evaluate(viewer, self.resource(public), action).reason, "public"
+                )
             for action in (Action.STREAM, Action.DOWNLOAD, Action.TRANSCRIPT, Action.CLIP):
                 self.assertFalse(AccessPolicy.evaluate(viewer, self.resource(paid), action).allowed)
         self.assertEqual(self.access(paid).reason, "subscription_required")
-        self.assertEqual(AccessPolicy.evaluate(None, self.resource(paid), Action.STREAM).reason, "login_required")
+        self.assertEqual(
+            AccessPolicy.evaluate(None, self.resource(paid), Action.STREAM).reason, "login_required"
+        )
         self.assertFalse(self.access(public, Action.DOWNLOAD).allowed)
         self.assertFalse(self.access(public, Action.AD_FREE).allowed)
 
@@ -98,20 +117,43 @@ class PolicyTests(AccessFixture):
         item = self.draft(policy=Visibility.PLAN)
         review = self.approve(item, self.upload(item))
         with self.assertRaisesRegex(Conflict, "plan_rule_unavailable"):
-            studio.publish(self.publisher, self.tenant, Target.of(item), {"review": review.id}, if_match=studio.etag(item.id, 1))
+            studio.publish(
+                self.publisher,
+                self.tenant,
+                Target.of(item),
+                {"review": review.id},
+                if_match=studio.etag(item.id, 1),
+            )
         self.bind(item, self.fan)
         with self.assertRaisesRegex(Conflict, "edit_draft_first"):
             self.bind(item, self.fan)
         updated = editorial.edit(
-            self.owner, self.tenant, Target.of(item),
-            EpisodeDraft(self.channel.id, item.slug, "New", Visibility.PLAN, description="New draft",
-                         duration_ms=1250, premium_available_at=self.start),
+            self.owner,
+            self.tenant,
+            Target.of(item),
+            EpisodeDraft(
+                self.channel.id,
+                item.slug,
+                "New",
+                Visibility.PLAN,
+                description="New draft",
+                duration_ms=1250,
+                premium_available_at=self.start,
+            ),
         )
         with self.assertRaisesRegex(Conflict, "plan_rule_unavailable"):
             self.publish(updated)
         other = self.show("unrelated")
         with self.assertRaises(Conflict):
-            self.bind(self.episode(other, visibility=Visibility.PLAN, public_available_at=None, premium_available_at=self.start), self.fan)
+            self.bind(
+                self.episode(
+                    other,
+                    visibility=Visibility.PLAN,
+                    public_available_at=None,
+                    premium_available_at=self.start,
+                ),
+                self.fan,
+            )
 
     def test_fan_pro_and_explicit_upgrade(self):
         pro = self.offer("pro", includes=self.fan.pk)
@@ -138,14 +180,24 @@ class PolicyTests(AccessFixture):
         self.assertEqual(self.access(item).reason, "trialing")
         apply_period(replace(event, status=Status.PAUSED, evidence=uuid4(), sequence=2))
         self.assertFalse(self.access(item).allowed)
-        renewed = replace(event, status=Status.ACTIVE, end=deadline + timedelta(seconds=20),
-                          evidence=uuid4(), sequence=3, cancel_at_end=True)
+        renewed = replace(
+            event,
+            status=Status.ACTIVE,
+            end=deadline + timedelta(seconds=20),
+            evidence=uuid4(),
+            sequence=3,
+            cancel_at_end=True,
+        )
         apply_period(renewed)
         self.assertTrue(self.access(item).allowed)
         self.assertEqual(self.access(item).expires_at, renewed.end)
         with patch("django.utils.timezone.now", return_value=renewed.end):
             self.assertEqual(self.access(item).reason, "expired")
-        apply_period(replace(renewed, evidence=uuid4(), sequence=4, status=Status.CANCELED, cancel_at_end=False))
+        apply_period(
+            replace(
+                renewed, evidence=uuid4(), sequence=4, status=Status.CANCELED, cancel_at_end=False
+            )
+        )
         self.assertFalse(self.access(item).allowed)
 
     def test_past_due_requires_bounded_grace(self):
@@ -188,8 +240,14 @@ class PolicyTests(AccessFixture):
     def test_early_window_preview_and_public_boundary(self):
         opening = self.now + timedelta(minutes=1)
         public = opening + timedelta(minutes=1)
-        item = self.publish(self.draft(policy=Visibility.PUBLIC, premium_available_at=opening,
-                                      public_available_at=public, preview_ms=500))
+        item = self.publish(
+            self.draft(
+                policy=Visibility.PUBLIC,
+                premium_available_at=opening,
+                public_available_at=public,
+                preview_ms=500,
+            )
+        )
         apply_period(self.period())
         self.assertFalse(self.access(item).allowed)
         self.assertFalse(self.access(item, Action.PREVIEW).allowed)
@@ -200,7 +258,9 @@ class PolicyTests(AccessFixture):
             self.assertEqual(self.access(item).expires_at, public)
             self.assertEqual(self.access(item).reason, "early_access")
         with patch("django.utils.timezone.now", return_value=public):
-            self.assertEqual(AccessPolicy.evaluate(None, self.resource(item), Action.STREAM).reason, "public")
+            self.assertEqual(
+                AccessPolicy.evaluate(None, self.resource(item), Action.STREAM).reason, "public"
+            )
             self.assertFalse(self.access(item, Action.EARLY).allowed)
 
     def test_tenant_audience_grant_and_live_account(self):
@@ -208,17 +268,28 @@ class PolicyTests(AccessFixture):
         apply_period(self.period())
         target = self.resource(item)
         for field in ("tenant", "episode", "show"):
-            self.assertFalse(AccessPolicy.evaluate(self.listener, replace(target, **{field: uuid4()}), Action.STREAM).allowed)
+            self.assertFalse(
+                AccessPolicy.evaluate(
+                    self.listener, replace(target, **{field: uuid4()}), Action.STREAM
+                ).allowed
+            )
         proof = self.token
-        for change in ({"issuer": "wrong"}, {"client": "90nutmegs-studio"}, {"client": "90nutmegs-admin"},
-                       {"audience": "wrong"}, {"grant": uuid4()}, {"subject": uuid4()},
-                       {"scopes": frozenset({"openid"})}, {"expires_at": self.now}):
+        for change in (
+            {"issuer": "wrong"},
+            {"client": "90nutmegs-studio"},
+            {"client": "90nutmegs-admin"},
+            {"audience": "wrong"},
+            {"grant": uuid4()},
+            {"subject": uuid4()},
+            {"scopes": frozenset({"openid"})},
+            {"expires_at": self.now},
+        ):
             self.token = replace(proof, **change)
             self.assertFalse(self.access(item).allowed)
         self.token = None
         self.assertFalse(self.access(item).allowed)
         self.token = proof
-        User.objects.filter(pk=self.buyer).update(is_active=False)
+        self.assertTrue(set_account_status(actor=status_operator(), user_id=self.buyer, action=StatusAction.SUSPEND))
         self.assertFalse(self.access(item).allowed)
 
     def test_creator_staff_and_category_have_no_implicit_paid_access(self):
@@ -243,7 +314,9 @@ class PolicyTests(AccessFixture):
         networks.associate(self.owner, self.tenant, network.pk, self.channel.pk, 1, include=False)
         self.assertFalse(self.access(first).allowed)
         memberships.grant(self.admin, self.award(first), key=uuid4())
-        offer = networks.propose(self.owner, self.tenant, self.channel.pk, 1, self.away.pk, key=uuid4())
+        offer = networks.propose(
+            self.owner, self.tenant, self.channel.pk, 1, self.away.pk, key=uuid4()
+        )
         networks.accept_transfer(self.other, self.away.pk, offer.pk, self.channel.pk, 1)
         self.assertFalse(self.access(first).allowed)
         new = replace(self.resource(first), tenant=self.away.pk)
@@ -271,9 +344,15 @@ class PolicyTests(AccessFixture):
             gate = self.permit(item, action)
             self.assertTrue(self.access(item, action, gate=gate).allowed)
             for changes in ({"subject": uuid4()}, {"audience": "other"}, {"expires_at": self.now}):
-                self.assertFalse(self.access(item, action, gate=self.permit(item, action, **changes)).allowed)
-        self.assertFalse(self.access(item, Action.SPONSOR, gate=self.permit(item, Action.LIVE)).allowed)
-        self.assertFalse(self.access(item, Action.PARTICIPATE, gate=self.permit(item, Action.LIVE)).allowed)
+                self.assertFalse(
+                    self.access(item, action, gate=self.permit(item, action, **changes)).allowed
+                )
+        self.assertFalse(
+            self.access(item, Action.SPONSOR, gate=self.permit(item, Action.LIVE)).allowed
+        )
+        self.assertFalse(
+            self.access(item, Action.PARTICIPATE, gate=self.permit(item, Action.LIVE)).allowed
+        )
 
     def test_no_credit_from_login_and_bounded_policy_query_count(self):
         item = self.publish(self.draft())

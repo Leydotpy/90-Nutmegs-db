@@ -62,7 +62,11 @@ def released_episode(episode_id: UUID, at: datetime) -> Episode | None:
 
 def release_window(item: Episode, at: datetime) -> Literal["public", "premium", "closed"]:
     """Timing for a live catalogue entry. Commerce decides specific actions."""
-    if item.visibility == Visibility.PUBLIC and item.public_available_at and item.public_available_at <= at:
+    if (
+        item.visibility == Visibility.PUBLIC
+        and item.public_available_at
+        and item.public_available_at <= at
+    ):
         return "public"
     if item.premium_available_at and item.premium_available_at <= at:
         return "premium"

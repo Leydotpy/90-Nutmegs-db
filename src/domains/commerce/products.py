@@ -33,7 +33,9 @@ def scope(show: UUID, generation: int | None) -> Q:
 
 
 def _plan(operator: Operator, pk: UUID) -> Plan:
-    result = Plan.objects.select_for_update().filter(Q(organization_id=operator.tenant), pk=pk).first()
+    result = (
+        Plan.objects.select_for_update().filter(Q(organization_id=operator.tenant), pk=pk).first()
+    )
     if not result:
         raise PermissionDenied
     return result
@@ -62,8 +64,9 @@ def offer(
     receipt = Receipt(operator.check(), operator.tenant, key, "plan.create")
     networks = {b.network for b in benefits if b.network is not None}
     if networks and (
-        operator.tenant is None or
-        Network.objects.filter(organization_id=operator.tenant, pk__in=networks).count() != len(networks)
+        operator.tenant is None
+        or Network.objects.filter(organization_id=operator.tenant, pk__in=networks).count()
+        != len(networks)
     ):
         raise PermissionDenied
     previous, digest = receipt.find(

@@ -159,7 +159,9 @@ def publish(
             schedule = Schedule(datetime.fromisoformat(values["when"]), values["zone"])
         except KeyError, ValueError:
             raise ValidationError("Supply an offset timestamp and its zone.") from None
-    item = editorial.publish(studio, tenant, target, values["review"], schedule=schedule, check_plan=check_release)
+    item = editorial.publish(
+        studio, tenant, target, values["review"], schedule=schedule, check_plan=check_release
+    )
     return {"id": item.pk, "status": item.status, "etag": etag(item.pk, item.version)}
 
 

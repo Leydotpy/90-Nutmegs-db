@@ -51,11 +51,17 @@ class Listener:
         account(self.subject)
         proof = self.reload(self.grant)
         if (
-            not isinstance(proof, Access) or not self.grant.int or not self.audience
-            or proof.subject != self.subject or proof.grant != self.grant
-            or proof.issuer != settings.AUTH_ISSUER or proof.client != "90nutmegs-web"
-            or proof.audience != self.audience or permission not in proof.scopes
-            or timezone.is_naive(proof.expires_at) or proof.expires_at <= timezone.now()
+            not isinstance(proof, Access)
+            or not self.grant.int
+            or not self.audience
+            or proof.subject != self.subject
+            or proof.grant != self.grant
+            or proof.issuer != settings.AUTH_ISSUER
+            or proof.client != "90nutmegs-web"
+            or proof.audience != self.audience
+            or permission not in proof.scopes
+            or timezone.is_naive(proof.expires_at)
+            or proof.expires_at <= timezone.now()
         ):
             raise PermissionDenied
         return proof.expires_at
@@ -109,12 +115,19 @@ def _benefit(
     direct = EntitlementGrant.objects.filter(
         user_id=user, episode=item, action=decision.action, stewardship_version=decision.generation
     )
-    grant = direct.filter(revoked_at=None, valid_from__lte=at, valid_until__gt=at).order_by(
-        "-valid_until", "pk"
-    ).first()
+    grant = (
+        direct.filter(revoked_at=None, valid_from__lte=at, valid_until__gt=at)
+        .order_by("-valid_until", "pk")
+        .first()
+    )
     if grant:
-        return replace(decision, allowed=True, reason="entitlement", entitlement=grant.pk,
-                       expires_at=earliest(decision.expires_at, grant.valid_until))
+        return replace(
+            decision,
+            allowed=True,
+            reason="entitlement",
+            entitlement=grant.pk,
+            expires_at=earliest(decision.expires_at, grant.valid_until),
+        )
 
     denial = "subscription_required"
     if item.visibility != Visibility.ENTITLEMENT:
@@ -125,21 +138,32 @@ def _benefit(
         periods = Subscription.objects.filter(user_id=user, price__plan_id__in=plans)
         if decision.required_plan:
             periods = periods.filter(
-                Q(price__plan__code=decision.required_plan) | Q(price__plan__includes__code=decision.required_plan)
+                Q(price__plan__code=decision.required_plan)
+                | Q(price__plan__includes__code=decision.required_plan)
             )
-        active = periods.filter(
-            Q(status__in=[Status.TRIALING, Status.ACTIVE], end__gt=at)
-            | Q(status=Status.PAST_DUE, end__lte=at, grace_until__gt=at),
-            start__lte=at,
-        ).order_by("-end", "pk").first()
+        active = (
+            periods.filter(
+                Q(status__in=[Status.TRIALING, Status.ACTIVE], end__gt=at)
+                | Q(status=Status.PAST_DUE, end__lte=at, grace_until__gt=at),
+                start__lte=at,
+            )
+            .order_by("-end", "pk")
+            .first()
+        )
         if active:
             grace = active.status == Status.PAST_DUE
             return replace(
-                decision, allowed=True, reason="grace" if grace else active.status,
+                decision,
+                allowed=True,
+                reason="grace" if grace else active.status,
                 subscription=active.pk,
-                expires_at=earliest(decision.expires_at, active.grace_until if grace else active.end),
+                expires_at=earliest(
+                    decision.expires_at, active.grace_until if grace else active.end
+                ),
             )
-        if periods.filter(Q(end__lte=at) | Q(status__in=[Status.CANCELED, Status.EXPIRED])).exists():
+        if periods.filter(
+            Q(end__lte=at) | Q(status__in=[Status.CANCELED, Status.EXPIRED])
+        ).exists():
             denial = "expired"
     else:
         denial = "entitlement_required"
@@ -176,14 +200,23 @@ class AccessPolicy:
         preview = 0 < item.preview_ms < (item.duration_ms or 0)
         required = None
         if item.visibility == Visibility.PLAN:
-            required = EpisodePlanRule.objects.filter(
-                Q(plan__organization_id=tenant), episode=item, stewardship_version=generation
-            ).values_list("plan__code", flat=True).first()
+            required = (
+                EpisodePlanRule.objects.filter(
+                    Q(plan__organization_id=tenant), episode=item, stewardship_version=generation
+                )
+                .values_list("plan__code", flat=True)
+                .first()
+            )
             if not required:
                 return denied
         base = replace(
-            denied, required_plan=required, preview_allowed=preview, generation=generation,
-            revision=item.version, preview_ms=item.preview_ms, expires_at=deadline,
+            denied,
+            required_plan=required,
+            preview_allowed=preview,
+            generation=generation,
+            revision=item.version,
+            preview_ms=item.preview_ms,
+            expires_at=deadline,
         )
         if action == Action.PREVIEW:
             return replace(base, allowed=preview, reason="preview" if preview else "no_preview")
@@ -196,22 +229,34 @@ class AccessPolicy:
                 return replace(base, reason="eligibility_required")
             proof = gate.reload(viewer.subject, gate.target, action)
             if (
-                not isinstance(proof, Eligibility) or proof.subject != viewer.subject
-                or proof.resource != resource or proof.action != action or proof.target != gate.target
-                or proof.audience != viewer.audience or timezone.is_naive(proof.expires_at)
+                not isinstance(proof, Eligibility)
+                or proof.subject != viewer.subject
+                or proof.resource != resource
+                or proof.action != action
+                or proof.target != gate.target
+                or proof.audience != viewer.audience
+                or timezone.is_naive(proof.expires_at)
                 or proof.expires_at <= timezone.now()
             ):
                 return replace(base, reason="ineligible")
-            base = replace(base, expires_at=earliest(deadline, proof.expires_at), target=gate.target)
+            base = replace(
+                base, expires_at=earliest(deadline, proof.expires_at), target=gate.target
+            )
         early = phase == "premium" and item.visibility == Visibility.PUBLIC
         if action == Action.EARLY and not early:
             return replace(base, reason="outside_early_window")
         decision = _benefit(base, viewer.subject, item, tenant, at)
         if early and decision.allowed:
-            early_right = _benefit(replace(base, action=Action.EARLY), viewer.subject, item, tenant, at)
+            early_right = _benefit(
+                replace(base, action=Action.EARLY), viewer.subject, item, tenant, at
+            )
             if not early_right.allowed:
                 return replace(base, reason="early_access_required")
-            return replace(decision, reason="early_access", expires_at=earliest(
-                decision.expires_at, early_right.expires_at, item.public_available_at
-            ))
+            return replace(
+                decision,
+                reason="early_access",
+                expires_at=earliest(
+                    decision.expires_at, early_right.expires_at, item.public_available_at
+                ),
+            )
         return decision

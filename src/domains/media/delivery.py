@@ -1,17 +1,23 @@
 """Public presentation is distinct from the private upload and the catalogue entry."""
 
-from dataclasses import dataclass
+import re
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from typing import Protocol
 from urllib.parse import urlsplit
 from uuid import UUID
 
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
+from django.utils import timezone
 
+from domains.content.models import Show
 from domains.content.selectors import Feed, detail
 
-from .intents import PLATFORM
-from .models import Access, AssetVersion, Role, State
+from .intents import PLATFORM, audit
+from .models import Access, AssetVersion, Kind, Role, State
 from .ports import Reference, Unavailable
 from .services import TIMEOUT, outside_transaction, trusted_url
 
@@ -92,6 +98,158 @@ def public_url(show_id: UUID, episode_id: UUID | None, role: Role, edge: PublicE
     return result.url
 
 
-def protected_url(version_id: UUID, action: str) -> str:
-    """DJ-12 has no approved entitlement binding. Deny every protected action."""
-    raise PermissionDenied
+@dataclass(frozen=True)
+class Permit:
+    """Short-lived internal scope from the application policy. Never accepted from clients."""
+
+    tenant: UUID | None
+    show: UUID
+    episode: UUID
+    revision: int
+    generation: int | None
+    actor: UUID | None
+    audience: str
+    action: str
+    expires_at: datetime | None
+    basis: UUID | None
+    source: UUID | None
+    preview_ms: int
+    device: UUID | None
+    early: bool
+
+
+@dataclass(frozen=True)
+class SigningRequest:
+    permit: Permit
+    ref: Reference
+    variant: UUID
+    sha256: str
+    expires_at: datetime
+
+
+@dataclass(frozen=True)
+class Signed:
+    request: SigningRequest
+    url: str = field(repr=False)
+
+
+class ProtectedEdge(Protocol):
+    """A qualified edge must bind the exact object, audience, action, device and expiry."""
+
+    origin: str
+
+    def sign(self, request: SigningRequest, *, timeout: float) -> Signed: ...
+
+
+def _revision(version_id: UUID, permit: Permit) -> AssetVersion:
+    newer = AssetVersion.objects.filter(
+        asset_id=OuterRef("asset_id"), revision__gt=OuterRef("revision"), registration__isnull=False
+    )
+    row = (
+        AssetVersion.objects.select_for_update(of=("self",))
+        .select_related("asset", "registration__variant", "location")
+        .filter(
+            ~Exists(newer),
+            pk=version_id, state=State.READY,
+            asset__tenant_id=permit.show if permit.tenant else PLATFORM,
+            asset__show_id=permit.show, asset__episode_id=permit.episode,
+            registration__variant__isnull=False, location__resource__isnull=False,
+        ).first()
+    )
+    if not row:
+        raise PermissionDenied
+    return row
+
+
+def _representation(row: AssetVersion, permit: Permit) -> None:
+    # Never sign source originals, private uploads, or a master cut down by a client range.
+    asset, variant = row.asset, row.registration.variant
+    if not asset.source_id or (permit.tenant and asset.source_id != permit.source):
+        raise PermissionDenied
+    source = _revision(asset.source_id, permit)
+    if (
+        source.asset.source_id or source.registration.variant.role != Role.MASTER
+        or source.asset.access != asset.access or source.asset.kind != asset.kind
+        or asset.access not in (Access.PREMIUM, Access.MEMBERS, Access.EARLY, Access.AD_FREE)
+        or asset.kind not in (Kind.AUDIO, Kind.VIDEO)
+        or not variant.duration_ms
+    ):
+        raise PermissionDenied
+    if permit.action == "preview":
+        if (
+            variant.role != Role.PREVIEW or variant.duration_ms > permit.preview_ms
+            or not source.registration.variant.duration_ms
+            or variant.duration_ms >= source.registration.variant.duration_ms
+            or row.registration.sha256 == source.registration.sha256
+        ):
+            raise PermissionDenied
+        return
+    if (
+        not permit.actor or not permit.basis or variant.role != Role.RENDITION
+        or (asset.access == Access.AD_FREE) != (permit.action == "ad_free")
+        or (asset.access == Access.EARLY and not permit.early)
+        or (asset.kind == Kind.VIDEO) != (permit.action == "view_video")
+        or (permit.action == "download" and not permit.device)
+    ):
+        raise PermissionDenied
+
+
+@transaction.atomic
+def _request(
+    version_id: UUID, action: str, authorize: Callable[[], Permit],
+    show: UUID, *, previous: SigningRequest | None = None,
+) -> SigningRequest:
+    if not Show.objects.select_for_update().filter(pk=show).exists():
+        raise PermissionDenied
+    grant = authorize()
+    if grant.action != action or grant.show != show:
+        raise PermissionDenied
+    row = _revision(version_id, grant)
+    _representation(row, grant)
+    now = timezone.now()
+    ceiling = now + timedelta(seconds=60 if action == "preview" else 300)
+    expires_at = min(ceiling, grant.expires_at or ceiling)
+    if previous:
+        expires_at = min(expires_at, previous.expires_at)
+    if expires_at <= now:
+        raise PermissionDenied
+    request = SigningRequest(
+        grant,
+        Reference(row.asset.tenant_id, row.asset_id, row.revision, row.location.pk),
+        row.registration.variant.id, row.registration.sha256, expires_at
+    )
+    if previous:
+        if request != previous:
+            raise PermissionDenied
+        audit(row, "delivery." + action, grant.actor)
+    return request
+
+
+def protected_url(
+    version_id: UUID, action: str, *, show: UUID | None = None,
+    authorize: Callable[[], Permit] | None = None, edge: ProtectedEdge | None = None,
+) -> Signed:
+    """Both authorization transactions run locally. Storage receives a single bounded request."""
+    if not edge or not authorize or not show or action not in (
+        "stream", "preview", "download", "ad_free", "view_video"
+    ):
+        raise PermissionDenied
+    outside_transaction()
+    request = _request(version_id, action, authorize, show)
+    origin = edge.origin
+    if not trusted_url(f"https://{origin}/check", origin) or origin.endswith(".cloudflarestorage.com"):
+        raise PermissionDenied
+    try:
+        signed = edge.sign(request, timeout=TIMEOUT)
+    except OSError, Unavailable:
+        raise Unavailable("Protected delivery unavailable.") from None
+    if not isinstance(signed, Signed) or signed.request != request or not trusted_url(signed.url, origin):
+        raise PermissionDenied
+    url = urlsplit(signed.url)
+    if (
+        url.path != f"/v1/{request.variant}/{action}"
+        or not re.fullmatch(r"token=[A-Za-z0-9._~-]{16,2048}", url.query)
+    ):
+        raise PermissionDenied
+    _request(version_id, action, authorize, show, previous=request)
+    return signed

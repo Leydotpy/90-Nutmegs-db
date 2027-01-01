@@ -21,7 +21,9 @@ def run() -> tuple[int, int]:
                 pk=target.show_id, ownership=Ownership.ORGANIZATION
             ).exists()
             released = (
-                release_studio(target, check_plan=check_release) if studio else release_due(target, recheck_publication, check_plan=check_release)
+                release_studio(target, check_plan=check_release)
+                if studio
+                else release_due(target, recheck_publication, check_plan=check_release)
             )
             if released:
                 published += 1

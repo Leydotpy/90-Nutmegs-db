@@ -296,7 +296,11 @@ def _eligible(show: Show, item: Item, check_plan: PlanCheck | None) -> None:
 @authorize()
 @transaction.atomic
 def release(
-    editor: Editor, target: Target, *, rights_ticket: UUID, schedule: Schedule | None = None,
+    editor: Editor,
+    target: Target,
+    *,
+    rights_ticket: UUID,
+    schedule: Schedule | None = None,
     check_plan: PlanCheck | None = None,
 ) -> Item:
     """The authorized editor attests rights for this exact draft under a review ticket."""
@@ -384,8 +388,13 @@ def due(batch_size: int = 50) -> Iterator[Target]:
 
 @authorize()
 @transaction.atomic
-def release_due(target: Target, recheck: Recheck, *, organization: bool = False,
-    check_plan: PlanCheck | None = None) -> bool:
+def release_due(
+    target: Target,
+    recheck: Recheck,
+    *,
+    organization: bool = False,
+    check_plan: PlanCheck | None = None,
+) -> bool:
     show = _show(target.show_id, Ownership.ORGANIZATION if organization else Ownership.PLATFORM)
     revision = (
         PublicationRevision.objects.select_related("publicationaudit")
