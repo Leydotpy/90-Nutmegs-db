@@ -9,23 +9,18 @@ trap 'rm -rf "$evidence"' EXIT
 uv sync --locked --group jobs
 UV_PROJECT_ENVIRONMENT="$PWD/event_transport/.venv" uv sync --project event_transport --locked --no-dev
 uv run --locked --group jobs python -m pip check
-checks_failed=0
-uv run --locked --group jobs ruff format --diff . || checks_failed=1
-uv run --locked --group jobs ruff check . || checks_failed=1
+uv run --locked --group jobs ruff format --check .
+uv run --locked --group jobs ruff check .
 uv run --locked --group jobs python scripts/contracts.py
 # Check the same immutable comparison base validated by contracts.py in CI.
 if [ -n "${CONTRACT_BASE_REV:-}" ]; then
     git -C .. diff --check "$CONTRACT_BASE_REV" HEAD
 fi
-uv run --locked --group jobs mypy || checks_failed=1
+uv run --locked --group jobs mypy
 uv run --locked --group jobs python manage.py check --database default
 uv run --locked --group jobs python manage.py makemigrations --check --dry-run
 uv run --locked --group jobs python manage.py migrate --noinput
 uv run --locked --group jobs python manage.py migrate --check
-git -C .. diff --check 02cc39314586f7c9a627bfb54eabac2faf115813 HEAD
-uv run --no-project scripts/qualify_flutterwave.py
-uv run --locked --group jobs python manage.py test tests.test_billing --noinput
-[ "$checks_failed" = 0 ] || exit 1
 uv run --locked --group jobs coverage run manage.py test
 uv run --locked --group jobs coverage report --show-missing
 uv run --locked --group jobs python manage.py spectacular --validate --fail-on-warn --file "$evidence/openapi.yaml"

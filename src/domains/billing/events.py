@@ -119,9 +119,12 @@ def _apply(
     fact: Fact | None,
 ) -> State:
     if event.processed_at:
-        if fact is not None and not LedgerEntry.objects.filter(
-            checkout=intent, operation=fact.operation, fingerprint=settlement.digest(fact)
-        ).exists():
+        if (
+            fact is not None
+            and not LedgerEntry.objects.filter(
+                checkout=intent, operation=fact.operation, fingerprint=settlement.digest(fact)
+            ).exists()
+        ):
             raise PermissionDenied
         return State(event.status)
     event.attempt_count += 1
@@ -186,10 +189,17 @@ def reconcile(operator: Operator, gateway: Gateway, notice: Notice) -> State:
         intent = _intent(merchant, notice)
         # A guessed event ID must never reserve a provider replay key.
         if fact is None:
-            existing = ProviderBillingEvent.objects.select_for_update().filter(
-                provider=intent.provider, checkout=intent, external_event_id=notice.event,
-                event_type=notice.kind, processed_at=None,
-            ).first()
+            existing = (
+                ProviderBillingEvent.objects.select_for_update()
+                .filter(
+                    provider=intent.provider,
+                    checkout=intent,
+                    external_event_id=notice.event,
+                    event_type=notice.kind,
+                    processed_at=None,
+                )
+                .first()
+            )
             if not existing:
                 raise Unavailable("Reconciliation unavailable.")
             Reconciliation.objects.create(event=existing, actor_id=actor)
@@ -235,7 +245,9 @@ def pending(
 @transaction.atomic
 def totals(operator: Operator, merchant: Merchant) -> dict[str, tuple[int, int]]:
     """At most one count and signed net per supported currency."""
-    entries = LedgerEntry.objects.filter(checkout__in=_scope(operator, merchant)).exclude(amount_minor=0)
+    entries = LedgerEntry.objects.filter(checkout__in=_scope(operator, merchant)).exclude(
+        amount_minor=0
+    )
     return {
         row["currency"]: (row["entries"], int(row["net"]))
         for row in entries.values("currency").annotate(entries=Count("id"), net=Sum("amount_minor"))

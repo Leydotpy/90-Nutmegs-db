@@ -464,10 +464,12 @@ class BillingTests(AccessFixture):
             MigrationExecutor(connection).migrate([("billing", None)])
         self.assertEqual(LedgerEntry.objects.count(), 1)
 
-
     def test_interruption_after_receipt_is_recoverable_without_payload(self):
         paid = self.fact()
-        with patch("domains.billing.events._read", side_effect=RuntimeError), self.assertRaises(RuntimeError):
+        with (
+            patch("domains.billing.events._read", side_effect=RuntimeError),
+            self.assertRaises(RuntimeError),
+        ):
             self.deliver(paid)
         self.assertEqual(ProviderBillingEvent.objects.get().status, State.RECEIVED)
         self.assertFalse(LedgerEntry.objects.exists())
@@ -489,6 +491,7 @@ class BillingTests(AccessFixture):
         paid = self.fact()
         self.provider.history[paid.notice.event] = paid
         args = self.provider.sign(paid.notice)
+
         def deliver():
             return events.receive(self.gateway, *args)
 
