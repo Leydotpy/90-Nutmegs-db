@@ -58,13 +58,13 @@ class PlayerOnly(BasePermission):
 class StrictInput(serializers.Serializer):
     def to_internal_value(self, data):
         if not isinstance(data, dict) or set(data) - self.fields.keys():
-            raise serializers.ValidationError("Unexpected input.")
+            raise serializers.ValidationError({"non_field_errors": ["Unexpected input."]})
         for key in data:
             field = self.fields[key]
             if isinstance(field, serializers.IntegerField) and type(data[key]) is not int:
-                raise serializers.ValidationError("Expected integer.")
+                raise serializers.ValidationError({key: ["Expected integer."]})
             if isinstance(field, serializers.BooleanField) and type(data[key]) is not bool:
-                raise serializers.ValidationError("Expected boolean.")
+                raise serializers.ValidationError({key: ["Expected boolean."]})
         return super().to_internal_value(data)
 
 
@@ -301,7 +301,11 @@ class ContinueListening(Boundary):
 
 class Devices(Boundary):
     @extend_schema(
-        responses={200: DeviceSummary(many=True), 401: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT}
+        responses={
+            200: DeviceSummary(many=True),
+            401: OpenApiTypes.OBJECT,
+            404: OpenApiTypes.OBJECT,
+        }
     )
     def get(self, request):
         return Response(DeviceSummary(sessions.devices(request.auth), many=True).data)

@@ -342,10 +342,12 @@ def checkpoint(
     now = timezone.now()
     if session.expires_at <= now:
         raise Conflict("session_expired")
-    digest = _hash(expected.version, sequence, event, position_ms)
-    if session.last_hash == digest and session.version == expected.version + 1:
-        if session.state in OPEN or session.progress.last_played_at == session.last_active_at:
-            return _snapshot(session)
+    command = (expected.version, sequence, event, position_ms)
+    if (
+        session.version == expected.version + 1
+        and session.last_hash == _hash(*command, session.progress.version)
+    ):
+        return _snapshot(session)
     if session.version != expected.version or session.sequence + 1 != sequence:
         raise Conflict("stale_version")
     if session.state not in OPEN:
@@ -353,7 +355,7 @@ def checkpoint(
     _move(session, event, position_ms, now)
     session.sequence = sequence
     session.version += 1
-    session.last_hash = digest
+    session.last_hash = _hash(*command, session.progress.version)
     session.last_active_at = now
     session.expires_at = now + LEASE
     session.save()

@@ -23,10 +23,9 @@ uv run --locked --group jobs python manage.py makemigrations --check --dry-run
 uv run --locked --group jobs python manage.py migrate --noinput
 uv run --locked --group jobs python manage.py migrate --check
 git -C .. diff --check 096b25e5076f6eea970cd296396a4ed549f609c1 HEAD
-echo 'DJ-14 OpenAPI begins'
-uv run --locked --group jobs python manage.py spectacular --urlconf api.v1.playback --validate --fail-on-warn
-echo 'DJ-14 OpenAPI ends'
-uv run --locked --group jobs python manage.py test tests.test_playback tests.test_playback_api.PlaybackAPITests --noinput --durations 4
+uv run --locked --group jobs python manage.py spectacular --urlconf api.v1.playback --validate --fail-on-warn --file "$evidence/playback.yaml"
+diff -u ../contracts/playback/v1/openapi.yaml "$evidence/playback.yaml"
+uv run --locked --group jobs python manage.py test tests.test_playback tests.test_playback_api --noinput --durations 4
 [ "$checks_failed" = 0 ] || exit 1
 uv run --locked --group jobs coverage run manage.py test
 uv run --locked --group jobs coverage report --show-missing

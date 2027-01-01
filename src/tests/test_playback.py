@@ -223,6 +223,16 @@ class PlaybackTests(PlaybackFixture):
             continuing(self.tv)
         self.assertEqual(self.play().position_ms, 500)
 
+    def test_retry_of_closed_lease_cannot_project_a_later_session(self):
+        first = self.play()
+        with patch("django.utils.timezone.now", return_value=timezone.now()):
+            closed = self.send(first, 300, Event.CLOSE)
+            self.assertEqual(self.send(first, 300, Event.CLOSE), closed)
+            self.send(self.play(), 800)
+            with self.assertRaises(Conflict):
+                self.send(first, 300, Event.CLOSE)
+        self.assertEqual(PlaybackProgress.objects.get().position_ms, 800)
+
     def test_speed_priority_and_media_time(self):
         settings = preferences.Settings
         preferences.configure(self.listener, settings(1250))
@@ -359,12 +369,14 @@ class PlaybackTests(PlaybackFixture):
             MigrationExecutor(connection).migrate([("playback", None)])
         self.assertEqual(PlaybackProgress.objects.count(), 2)
 
-
     def test_contended_heartbeat_batch_preserves_sequence_and_bounds_queries(self):
         current = self.play()
         now = timezone.now()
         for step in range(1, 9):
-            with patch("django.utils.timezone.now", return_value=now + timedelta(seconds=step * 16)):
+            with patch(
+                "django.utils.timezone.now", return_value=now + timedelta(seconds=step * 16)
+            ):
+
                 def heartbeat():
                     return self.send(current, step * 100, Event.HEARTBEAT)
 

@@ -1,0 +1,572 @@
+openapi: 3.0.3
+info:
+  title: 90nutmegs Greenfield API
+  version: 1.0.0
+paths:
+  /api/v1/me/continue-listening/:
+    get:
+      operationId: continue_listening_retrieve
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      tags:
+      - continue-listening
+      security:
+      - listener: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumePage'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/me/listening-sessions/:
+    post:
+      operationId: listening_sessions_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+      tags:
+      - listening-sessions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Start'
+        required: true
+      security:
+      - listener: []
+      responses:
+        '201':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaybackState'
+          description: ''
+        '400':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '401':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '404':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '409':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '412':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '428':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/me/listening-sessions/active/:
+    get:
+      operationId: listening_sessions_active_retrieve
+      tags:
+      - listening-sessions
+      security:
+      - listener: []
+      responses:
+        '200':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaybackState'
+          description: ''
+        '204':
+          headers:
+            ETag:
+              schema:
+                type: string
+          description: No response body
+        '401':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '404':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '409':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/me/playback-devices/:
+    get:
+      operationId: playback_devices_list
+      tags:
+      - playback-devices
+      security:
+      - listener: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeviceSummary'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/me/playback-devices/{device_id}/:
+    delete:
+      operationId: playback_devices_destroy
+      parameters:
+      - in: path
+        name: device_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - playback-devices
+      security:
+      - listener: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/me/progress/{episode_id}/:
+    patch:
+      operationId: progress_partial_update
+      parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: episode_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - progress
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCheckpoint'
+        required: true
+      security:
+      - listener: []
+      responses:
+        '200':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaybackState'
+          description: ''
+        '429':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '400':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '401':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '404':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '409':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '412':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '428':
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+components:
+  schemas:
+    DeviceSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        current:
+          type: boolean
+        registered_at:
+          type: string
+          format: date-time
+        last_active_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - current
+      - id
+      - last_active_at
+      - registered_at
+    EventEnum:
+      enum:
+      - heartbeat
+      - pause
+      - resume
+      - seek
+      - restart
+      - close
+      - complete
+      type: string
+      description: |-
+        * `heartbeat` - heartbeat
+        * `pause` - pause
+        * `resume` - resume
+        * `seek` - seek
+        * `restart` - restart
+        * `close` - close
+        * `complete` - complete
+    PatchedCheckpoint:
+      type: object
+      properties:
+        sequence:
+          type: integer
+          maximum: 9007199254740991
+          minimum: 1
+          format: int64
+        event:
+          $ref: '#/components/schemas/EventEnum'
+        position_ms:
+          type: integer
+          maximum: 9007199254740991
+          minimum: 0
+          format: int64
+      additionalProperties: false
+      required:
+      - event
+      - position_ms
+      - sequence
+    PlaybackState:
+      type: object
+      properties:
+        session:
+          type: string
+          format: uuid
+        device:
+          type: string
+          format: uuid
+        episode:
+          type: string
+          format: uuid
+        state:
+          $ref: '#/components/schemas/StateEnum'
+        sequence:
+          type: integer
+        version:
+          type: integer
+        position_ms:
+          type: integer
+        duration_ms:
+          type: integer
+        rate_milli:
+          type: integer
+        expires_at:
+          type: string
+          format: date-time
+        programme:
+          type: string
+          format: uuid
+          nullable: true
+        epoch:
+          type: string
+          format: uuid
+          nullable: true
+        mapping_revision:
+          type: integer
+          nullable: true
+        programme_ms:
+          type: integer
+          nullable: true
+      required:
+      - device
+      - duration_ms
+      - episode
+      - epoch
+      - expires_at
+      - mapping_revision
+      - position_ms
+      - programme
+      - programme_ms
+      - rate_milli
+      - sequence
+      - session
+      - state
+      - version
+    ResumeItem:
+      type: object
+      properties:
+        episode:
+          type: string
+          format: uuid
+        position_ms:
+          type: integer
+        duration_ms:
+          type: integer
+        last_played_at:
+          type: string
+          format: date-time
+      required:
+      - duration_ms
+      - episode
+      - last_played_at
+      - position_ms
+    ResumePage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResumeItem'
+        next_cursor:
+          type: string
+          nullable: true
+      required:
+      - next_cursor
+      - results
+    Start:
+      type: object
+      properties:
+        episode:
+          type: string
+          format: uuid
+        programme:
+          type: string
+          format: uuid
+        rate_milli:
+          type: integer
+          maximum: 3000
+          minimum: 500
+        restart:
+          type: boolean
+          default: false
+      required:
+      - episode
+      additionalProperties: false
+    StateEnum:
+      enum:
+      - playing
+      - paused
+      - stopped
+      - ended
+      type: string
+      description: |-
+        * `playing` - Playing
+        * `paused` - Paused
+        * `stopped` - Stopped
+        * `ended` - Ended
+  securitySchemes:
+    listener:
+      type: http
+      scheme: bearer
+      description: Requires a verified Listener or BFF guest binding at the server
+        boundary.
