@@ -24,18 +24,22 @@ class Platform:
         if (
             proof.proof_id is None
             or self.reload(proof.proof_id) != proof
-            or not StaffAppointment.objects.select_for_update().filter(
-                pk=proof.appointment_id, user_id=proof.user_id, role=StaffRole.BILLING
-            ).exists()
+            or not StaffAppointment.objects.select_for_update()
+            .filter(pk=proof.appointment_id, user_id=proof.user_id, role=StaffRole.BILLING)
+            .exists()
         ):
             raise PermissionDenied
         require_capability(proof, Capability.BILLING)
-        if not User.user_permissions.through.objects.select_for_update(of=("self",)).filter(
-            user_id=proof.user_id,
-            permission__content_type__app_label="commerce",
-            permission__content_type__model="plan",
-            permission__codename="manage_commerce",
-        ).exists():
+        if (
+            not User.user_permissions.through.objects.select_for_update(of=("self",))
+            .filter(
+                user_id=proof.user_id,
+                permission__content_type__app_label="commerce",
+                permission__content_type__model="plan",
+                permission__codename="manage_commerce",
+            )
+            .exists()
+        ):
             raise PermissionDenied
         return proof.user_id
 
