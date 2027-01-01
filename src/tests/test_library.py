@@ -49,13 +49,16 @@ class LibraryFixture(PlaybackFixture):
 
     def change(self, command, player=None, *, tag=None, key=None):
         return execute(
-            player or self.phone, command,
+            player or self.phone,
+            command,
             expected=tag or self.page(player=player).validator,
             key=key or uuid4(),
         )
 
     def ids(self, player=None, playlist=None):
-        result = self.page("items", player, playlist=playlist) if playlist else self.page(player=player)
+        result = (
+            self.page("items", player, playlist=playlist) if playlist else self.page(player=player)
+        )
         return [item["episode_id"] for item in result.results]
 
     def next_episode(self, slug="second"):
@@ -110,7 +113,9 @@ class QueueTests(LibraryFixture):
             except Conflict as exc:
                 return str(exc)
 
-        results = parallel(lambda: submit(Order("add_last", a)), lambda: submit(Order("add_last", b)))
+        results = parallel(
+            lambda: submit(Order("add_last", a)), lambda: submit(Order("add_last", b))
+        )
         self.assertCountEqual(results, [2, "stale_version"])
         self.assertEqual(len(self.ids()), 1)
         tag = self.change(Order("replace", episodes=(a, b))).validator
@@ -127,8 +132,11 @@ class QueueTests(LibraryFixture):
 
     def test_strict_commands_and_unavailable_metadata(self):
         for command in (
-            Order("unknown"), Order("move", self.first), Order("clear", self.first),
-            Order("add_last"), Order("replace", episodes=(self.first,) * 501),
+            Order("unknown"),
+            Order("move", self.first),
+            Order("clear", self.first),
+            Order("add_last"),
+            Order("replace", episodes=(self.first,) * 501),
         ):
             with self.assertRaises(ValidationError):
                 self.change(command)
@@ -139,7 +147,9 @@ class QueueTests(LibraryFixture):
             self.change(Order("replace", episodes=(self.first, premium.pk)))
         self.assertFalse(self.ids())
         self.change(Order("add_last", self.first))
-        Episode.objects.filter(pk=self.first).update(status="archived", published_at=None, version=self.item.version+1)
+        Episode.objects.filter(pk=self.first).update(
+            status="archived", published_at=None, version=self.item.version + 1
+        )
         self.assertEqual(self.ids(), [None])
         self.change(Order("clear"))
         self.assertFalse(self.ids())
@@ -152,12 +162,15 @@ class QueueTests(LibraryFixture):
         self.assertLessEqual(len(queries), 10)
         self.assertEqual(self.page(player=self.tv, cursor=cursor).results[0]["episode_id"], second)
         for options in [
-            {"cursor": cursor+"x"}, {"cursor": cursor, "player": self.other_player},
-            {"cursor": cursor, "collection": "inbox"}, {"size": True}, {"size": 101}
+            {"cursor": cursor + "x"},
+            {"cursor": cursor, "player": self.other_player},
+            {"cursor": cursor, "collection": "inbox"},
+            {"size": True},
+            {"size": 101},
         ]:
             with self.assertRaises(ValidationError):
                 self.page(**options)
-        with patch("django.core.signing.time.time", return_value=timezone.now().timestamp()+901):
+        with patch("django.core.signing.time.time", return_value=timezone.now().timestamp() + 901):
             with self.assertRaisesRegex(ValidationError, "invalid_cursor"):
                 self.page(cursor=cursor)
         self.change(Order("move", second, 0))
@@ -244,21 +257,35 @@ class LibraryTests(LibraryFixture):
 
     def test_smart_queries_are_typed_bounded_and_deterministic(self):
         for rules in (
-            {}, {"show__title": "x"}, {"within_days": 1000}, {"followed": 1},
-            {"sort": "?"}, {"show": {}}, {"played": {"sql": "arbitrary"}},
+            {},
+            {"show__title": "x"},
+            {"within_days": 1000},
+            {"followed": 1},
+            {"sort": "?"},
+            {"show": {}},
+            {"played": {"sql": "arbitrary"}},
         ):
             with self.assertRaises(ValidationError):
                 self.change(collections.CreatePlaylist("Invalid", "smart", rules=rules))
         second = self.next_episode()
         self.change(intent.FollowShow(self.channel.pk, True))
-        rules = {"followed": True, "played": False, "within_days": 7, "sort": "oldest",
-                 "show": str(self.channel.pk), "max_duration_ms": 1500}
+        rules = {
+            "followed": True,
+            "played": False,
+            "within_days": 7,
+            "sort": "oldest",
+            "show": str(self.channel.pk),
+            "max_duration_ms": 1500,
+        }
         pk = self.change(collections.CreatePlaylist("Recent", "smart", rules=rules)).resource
         self.assertEqual(self.ids(playlist=pk), [self.first, second])
         with CaptureQueriesContext(connection) as queries:
             first = self.page("items", playlist=pk, size=1)
         self.assertLessEqual(len(queries), 16)
-        self.assertEqual(self.page("items", playlist=pk, cursor=first.next_cursor).results[0]["episode_id"], second)
+        self.assertEqual(
+            self.page("items", playlist=pk, cursor=first.next_cursor).results[0]["episode_id"],
+            second,
+        )
         self.assertFalse(PlaylistItem.objects.exists())
         with self.assertRaises(Conflict):
             self.change(Order("add_last", self.first, playlist=pk))
@@ -315,7 +342,10 @@ class LibraryTests(LibraryFixture):
         self.change(intent.Pin(second, True))
         self.assertEqual(DownloadIntent.objects.count(), 2)
         self.change(intent.FollowShow(self.channel.pk, False))
-        self.assertEqual(self.page("downloads").results, [{"episode_id": second, "automatic": False, "pinned": True}])
+        self.assertEqual(
+            self.page("downloads").results,
+            [{"episode_id": second, "automatic": False, "pinned": True}],
+        )
         self.change(intent.Preferences(False, True, 1024))
         self.assertEqual(selectors.policy(self.phone)[0]["storage_mb"], 1024)
         self.assertEqual(selectors.policy(self.other_player)[0]["storage_mb"], 512)
@@ -424,7 +454,7 @@ class HandoffTests(LibraryFixture):
         self.binding = replace(self.binding, expires=self.binding.expires + timedelta(minutes=5))
         with self.assertRaises(PermissionDenied):
             self.page(player=self.anonymous)
-        with patch("django.utils.timezone.now", return_value=self.now+timedelta(days=2)):
+        with patch("django.utils.timezone.now", return_value=self.now + timedelta(days=2)):
             with self.assertRaises(PermissionDenied):
                 self.page(player=self.anonymous)
             self.assertEqual(purge_expired(), (1, 1))

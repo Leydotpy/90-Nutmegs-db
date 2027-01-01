@@ -6,7 +6,7 @@ from typing import Any
 from uuid import UUID
 
 from django.core import signing
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Case, F, Q, QuerySet, When
 from django.utils import timezone
@@ -78,6 +78,7 @@ def page(
     player: Player,
     collection: str,
     *,
+    resource: UUID | None = None,
     playlist: UUID | None = None,
     folder: UUID | None = None,
     state: str | None = None,
@@ -88,6 +89,7 @@ def page(
         raise ValidationError("invalid_page_size")
     if (
         collection not in COLLECTIONS
+        or (resource is not None and collection not in ("folders", "playlists", "bookmarks"))
         or (collection == "items") != (playlist is not None)
         or (folder is not None and collection != "playlists")
         or (state is not None and (collection != "inbox" or state not in Attention.values))
@@ -97,7 +99,7 @@ def page(
     if folder is not None:
         folder_for(owner, folder)
     target = playlist_for(owner, playlist) if playlist is not None else None
-    scope = [str(owner.pk), collection, str(playlist), str(folder), state]
+    scope = [str(owner.pk), collection, str(resource), str(playlist), str(folder), state]
     field = "-created_at"
     history = None
     rules = None
@@ -153,6 +155,8 @@ def page(
         rows = DownloadIntent.objects.filter(owner=owner, episode_id__in=episodes)
         fields = ("episode_id", "pinned", "automatic")
 
+    if resource is not None:
+        rows = rows.filter(pk=resource)
     order = field.lstrip("-")
     tie = "-pk" if field.startswith("-") else "pk"
     data = list(
@@ -160,6 +164,8 @@ def page(
         .order_by(field, tie)
         .values(*dict.fromkeys((*fields, order, "pk")))[: size + 1]
     )
+    if resource is not None and not data:
+        raise PermissionDenied
     next_cursor = None
     if len(data) > size:
         last = data[size - 1]
