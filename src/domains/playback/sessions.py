@@ -9,6 +9,7 @@ from uuid import UUID
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Max
 from django.utils import timezone
 
 from domains.content.commands import Conflict
@@ -117,6 +118,28 @@ def _stop(session: ListeningSession) -> None:
 
 
 @transaction.atomic
+def devices(player: Player) -> list[dict]:
+    """At most twenty current devices. Never expose the installation binding."""
+    owner = readable(player)
+    if not owner:
+        return []
+    rows = (
+        PlaybackDevice.objects.filter(history=owner, revoked_at=None)
+        .annotate(last_seen=Max("listeningsession__last_active_at"))
+        .order_by("-created_at", "id")[:20]
+    )
+    return [
+        {
+            "id": row.pk,
+            "current": row.installation == player.installation,
+            "registered_at": row.created_at,
+            "last_active_at": row.last_seen,
+        }
+        for row in rows
+    ]
+
+
+@transaction.atomic
 def revoke(player: Player, device: UUID) -> None:
     identifier(device)
     owner = history(player.viewer)
@@ -204,6 +227,12 @@ def start(
     )
     if not created:
         if Timeline.saved(progress) != basis:
+            if (
+                programme is not None
+                and progress.epoch == basis.epoch
+                and (basis.mapping_revision or 0) <= (progress.mapping_revision or 0)
+            ):
+                raise Conflict("stale_mapping")
             if not restart:
                 raise Conflict("timeline_changed")
             for field, value in asdict(basis).items():

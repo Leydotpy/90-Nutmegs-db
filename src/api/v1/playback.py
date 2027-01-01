@@ -112,6 +112,13 @@ class PlaybackState(serializers.Serializer):
     programme_ms = serializers.IntegerField(allow_null=True)
 
 
+class DeviceSummary(serializers.Serializer):
+    id = serializers.UUIDField()
+    current = serializers.BooleanField()
+    registered_at = serializers.DateTimeField()
+    last_active_at = serializers.DateTimeField(allow_null=True)
+
+
 class ResumeItem(serializers.Serializer):
     episode = serializers.UUIDField()
     position_ms = serializers.IntegerField()
@@ -292,6 +299,14 @@ class ContinueListening(Boundary):
         return Response(ResumePage(page).data)
 
 
+class Devices(Boundary):
+    @extend_schema(
+        responses={200: DeviceSummary(many=True), 401: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT}
+    )
+    def get(self, request):
+        return Response(DeviceSummary(sessions.devices(request.auth), many=True).data)
+
+
 class Revoke(Boundary):
     @extend_schema(responses={204: None, 401: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT})
     def delete(self, request, device_id: UUID):
@@ -304,5 +319,6 @@ urlpatterns = [
     path("api/v1/me/listening-sessions/active/", Current.as_view()),
     path("api/v1/me/progress/<uuid:episode_id>/", Progress.as_view()),
     path("api/v1/me/continue-listening/", ContinueListening.as_view()),
+    path("api/v1/me/playback-devices/", Devices.as_view()),
     path("api/v1/me/playback-devices/<uuid:device_id>/", Revoke.as_view()),
 ]

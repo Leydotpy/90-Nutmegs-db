@@ -47,8 +47,12 @@ class PlaybackFixture(AccessFixture):
 
     def send(self, snapshot, position=500, event=Event.SEEK, *, player=None, sequence=None):
         return sessions.checkpoint(
-            player or self.phone, snapshot.episode, snapshot.token,
-            sequence if sequence is not None else snapshot.sequence + 1, event, position,
+            player or self.phone,
+            snapshot.episode,
+            snapshot.token,
+            sequence if sequence is not None else snapshot.sequence + 1,
+            event,
+            position,
         )
 
     def stranger(self):
@@ -116,9 +120,17 @@ class PlaybackTests(PlaybackFixture):
         paid = self.publish(self.draft())
         with self.assertRaises(PermissionDenied):
             self.play(player=self.anonymous, item=paid)
-        for invalid in ({"client": "studio"}, {"audience": "other"}, {"scopes": frozenset({"listener.stream"})},
-                        {"scopes": frozenset({"listener.progress"})}, {"expires_at": self.start}):
-            with patch.object(self, "token", replace(self.token, **invalid)), self.assertRaises(PermissionDenied):
+        for invalid in (
+            {"client": "studio"},
+            {"audience": "other"},
+            {"scopes": frozenset({"listener.stream"})},
+            {"scopes": frozenset({"listener.progress"})},
+            {"expires_at": self.start},
+        ):
+            with (
+                patch.object(self, "token", replace(self.token, **invalid)),
+                self.assertRaises(PermissionDenied),
+            ):
                 self.play()
 
     def test_heartbeat_cadence_replay_legacy_seconds_and_bounds(self):
@@ -126,7 +138,9 @@ class PlaybackTests(PlaybackFixture):
         with self.assertRaisesRegex(Conflict, "checkpoint_too_soon"):
             self.send(first, event=Event.HEARTBEAT)
         self.assertEqual(PlaybackProgress.objects.get().version, 1)
-        with patch("django.utils.timezone.now", return_value=timezone.now() + timedelta(seconds=20)):
+        with patch(
+            "django.utils.timezone.now", return_value=timezone.now() + timedelta(seconds=20)
+        ):
             one = legacy_checkpoint(self.phone, first.episode, first.token, 1, 1)
             self.assertEqual(one, self.send(first, 1000, Event.HEARTBEAT))
         self.assertEqual(one.position_ms, 1000)
@@ -242,13 +256,17 @@ class PlaybackTests(PlaybackFixture):
             self.play(player=self.anonymous)
         self.assertEqual(PlaybackDevice.objects.count(), 1)
         rows = PlaybackProgress.objects.filter(history__user_id=self.buyer)
-        self.assertEqual(dict(rows.values_list("episode_id", "position_ms")), {other.pk: 800, self.item.pk: 200})
+        self.assertEqual(
+            dict(rows.values_list("episode_id", "position_ms")), {other.pk: 800, self.item.pk: 200}
+        )
 
     def test_concurrent_guest_merge_and_expiry(self):
         self.send(self.play(player=self.anonymous), player=self.anonymous)
         self.binding = replace(self.binding, owner=self.buyer)
+
         def consume():
             return merge(self.listener, self.guest)
+
         self.assertCountEqual(parallel(consume, consume), [0, 1])
         with patch("django.utils.timezone.now", return_value=self.binding.expires):
             with self.assertRaises(PermissionDenied):
@@ -292,6 +310,9 @@ class PlaybackTests(PlaybackFixture):
         self.assertEqual(back.programme_ms, 12000)
         resumed = self.play(player=tv, previous=back.token, programme=gate.target)
         self.assertEqual(resumed.position_ms, 2000)
+        mapping = replace(mapping, offset_ms=13000)
+        with self.assertRaisesRegex(Conflict, "stale_mapping"):
+            self.play(player=tv, previous=resumed.token, programme=gate.target, restart=True)
         mapping = replace(mapping, revision=2)
         with self.assertRaisesRegex(Conflict, "timeline_changed"):
             self.send(resumed, 500, player=tv)
@@ -337,6 +358,35 @@ class PlaybackTests(PlaybackFixture):
         with self.assertRaisesRegex(DatabaseError, "Preserve populated playback"):
             MigrationExecutor(connection).migrate([("playback", None)])
         self.assertEqual(PlaybackProgress.objects.count(), 2)
+
+
+    def test_contended_heartbeat_batch_preserves_sequence_and_bounds_queries(self):
+        current = self.play()
+        now = timezone.now()
+        for step in range(1, 9):
+            with patch("django.utils.timezone.now", return_value=now + timedelta(seconds=step * 16)):
+                def heartbeat():
+                    return self.send(current, step * 100, Event.HEARTBEAT)
+
+                responses = parallel(heartbeat, heartbeat, heartbeat, heartbeat)
+                self.assertEqual(len(set(responses)), 1)
+                current = responses[0]
+        self.assertEqual(current.sequence, 8)
+        self.assertEqual(PlaybackProgress.objects.get().version, 9)
+        with CaptureQueriesContext(connection) as queries:
+            self.send(current, 600)
+        self.assertLessEqual(len(queries), 25)
+
+    def test_device_inventory_private_and_omits_revoked_installations(self):
+        first = self.play()
+        last = self.play(player=self.tv, previous=first.token)
+        inventory = sessions.devices(self.phone)
+        self.assertEqual({d["id"] for d in inventory}, {first.device, last.device})
+        self.assertEqual([d["id"] for d in inventory if d["current"]], [first.device])
+        self.assertNotIn(str(self.tv.installation), str(inventory))
+        self.assertFalse(sessions.devices(Player(self.stranger(), uuid4())))
+        sessions.revoke(self.phone, last.device)
+        self.assertEqual(len(sessions.devices(self.phone)), 1)
 
 
 class PlaybackSchemaTests(TransactionTestCase):
