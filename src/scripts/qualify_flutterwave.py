@@ -52,7 +52,9 @@ def compare_charge(http, token, expected):
     # These are qualification hypotheses. Fail closed on missing account evidence or
     # lossy JSON float conversion even when the SDK verification helper returns true.
     return (
-        result.is_trusted_success
+        result.response.http_status == 200
+        and result.response.status == "success"
+        and result.is_trusted_success
         and type(data.get("amount")) in (str, int)
         and data.get("id") == expected.charge
         and data.get("merchant_id") == expected.merchant
@@ -61,16 +63,17 @@ def compare_charge(http, token, expected):
     )
 
 
-def sandbox():
-    def guard(request):
-        if (
-            request.method != "GET"
-            or request.url.scheme != "https"
-            or request.url.host != HOST
-            or request.url.port is not None
-        ):
-            raise ValueError
+def guard(request):
+    if (
+        request.method != "GET"
+        or request.url.scheme != "https"
+        or request.url.host != HOST
+        or request.url.port is not None
+    ):
+        raise ValueError
 
+
+def sandbox():
     logging.disable(logging.CRITICAL)
     try:
         expected = Expected(
@@ -104,6 +107,18 @@ class SDKTests(unittest.TestCase):
             with self.assertRaises(WebhookSignatureError):
                 Webhook.construct_event(payload=payload, headers=supplied, secret_hash=key)
 
+    def test_read_only_sandbox_origin(self):
+        origin = "https://" + HOST
+        guard(httpx.Request("GET", origin + "/charges/fixture"))
+        for method, target in (
+            ("POST", origin),
+            ("GET", "http://" + HOST),
+            ("GET", origin + ".example.test"),
+            ("GET", origin + ":8443"),
+        ):
+            with self.assertRaises(ValueError):
+                guard(httpx.Request(method, target))
+
     def test_idempotency_header(self):
         key = secrets.token_hex(16)
         self.assertEqual(RequestOptions(idempotency_key=key).to_headers()["X-Idempotency-Key"], key)
@@ -111,7 +126,7 @@ class SDKTests(unittest.TestCase):
     def test_mock_charge_readback(self):
         expected = Expected("charge", "reference", "shop", "alias", 12500)
 
-        def match(**changes):
+        def match(http_status=200, outcome="success", **changes):
             def respond(request):
                 self.assertEqual(request.method, "GET")
                 self.assertEqual(str(request.url), f"https://{HOST}/charges/charge")
@@ -125,13 +140,15 @@ class SDKTests(unittest.TestCase):
                     amount="125.00",
                 )
                 data.update(changes)
-                return httpx.Response(200, json={"status": "success", "data": data})
+                return httpx.Response(http_status, json={"status": outcome, "data": data})
 
             with httpx.Client(transport=httpx.MockTransport(respond)) as http:
                 return compare_charge(http, secrets.token_urlsafe(), expected)
 
         self.assertTrue(match())
         for change in (
+            {"http_status": 302},
+            {"outcome": "error"},
             {"amount": 125.0},
             {"amount": "125.01"},
             {"currency": "USD"},
