@@ -62,7 +62,11 @@ def expire(version: AssetVersion) -> bool:
 
 
 def trusted_url(value: str, origin: str) -> bool:
-    if not value.isascii() or len(value) > 8192 or any(ord(ch) <= 32 or ord(ch) == 127 for ch in value):
+    if (
+        not value.isascii()
+        or len(value) > 8192
+        or any(ord(ch) <= 32 or ord(ch) == 127 for ch in value)
+    ):
         return False
     try:
         url = urlsplit(value)
@@ -98,6 +102,7 @@ def _check_grant(store: Storage, request: Ticket, reply: Allocation) -> None:
     methods = {Product.OBJECT: {"PUT"}, Product.IMAGE: {"POST"}, Product.VIDEO: {"POST", "TUS"}}
     if (
         reply.ref != request.ref
+        or transfer.intent_id != request.id
         or transfer.method not in methods[request.product]
         or timezone.is_naive(transfer.expires_at)
         or not timezone.now() < transfer.expires_at <= request.expires_at
@@ -163,7 +168,13 @@ def _verify(request: Ticket, expected: str, result: Evidence) -> None:
         or not re.fullmatch(r"[a-zA-Z0-9-]{0,32}", media.language)
     ):
         raise Mismatch
-    for number in (media.bitrate_kbps, media.sample_rate_hz, media.width, media.height, media.duration_ms):
+    for number in (
+        media.bitrate_kbps,
+        media.sample_rate_hz,
+        media.width,
+        media.height,
+        media.duration_ms,
+    ):
         if number is not None and (type(number) is not int or not 0 < number <= 2**31 - 1):
             raise Mismatch
     if request.content_type.startswith(("audio/", "video/")):
@@ -182,9 +193,13 @@ def _register(version: AssetVersion, actor: UUID, result: Evidence) -> None:
         sha256=result.sha256,
         size=result.size,
         detected_type=result.detected_type,
+        verified_at=timezone.now(),
     )
     MediaVariant.objects.create(
-        registration=record, role=version.intent.role, profile="verified-ingress-v1", **asdict(result.media)
+        registration=record,
+        role=version.intent.role,
+        profile="verified-ingress-v1",
+        **asdict(result.media),
     )
     change(version, State.READY, "verified", actor)
 
@@ -206,7 +221,7 @@ def finalise(editor: Editor, target: Target, intent_id: UUID, store: Storage) ->
     except Mismatch:
         result = None
         mismatch = True
-    except (Unavailable, OSError):
+    except Unavailable, OSError:
         raise Unavailable("Storage inspection unavailable.") from None
 
     with transaction.atomic():

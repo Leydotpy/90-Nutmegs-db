@@ -70,6 +70,7 @@ class Ticket:
 
 @dataclass(frozen=True)
 class Transfer:
+    intent_id: UUID
     method: str
     expires_at: datetime
     url: str = field(repr=False)

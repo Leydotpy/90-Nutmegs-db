@@ -94,6 +94,19 @@ def lock_link_target(target: Target, editor: Editor) -> UUID:
     return grant.actor_id
 
 
+@authorize()
+def lock_retirement(target: Target, editor: Editor) -> UUID:
+    """Permit withdrawal even after archival. No grant issuance uses this path."""
+    show = _show(target.show_id)
+    grant = editor()
+    item = _load(show, target)
+    if isinstance(item, Season):
+        raise PermissionDenied
+    if item.version != target.version:
+        raise Conflict("stale_version")
+    return grant.actor_id
+
+
 def _record(
     item: Item,
     editor: Mandate,

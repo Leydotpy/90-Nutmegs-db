@@ -63,7 +63,11 @@ def _validate(spec: Upload, key: UUID) -> Product:
     ):
         raise ValidationError("Invalid upload specification.")
     product, maximum, allowed = LIMITS[spec.kind]
-    if type(spec.size) is not int or not 0 < spec.size <= maximum or spec.content_type not in allowed:
+    if (
+        type(spec.size) is not int
+        or not 0 < spec.size <= maximum
+        or spec.content_type not in allowed
+    ):
         raise ValidationError("Unsupported type or size.")
     if spec.role in {Role.RENDITION, Role.PREVIEW, Role.WAVEFORM} and not spec.source_id:
         raise ValidationError("A derivative requires a parent revision.")
@@ -103,7 +107,9 @@ def _asset(target: Target, spec: Upload) -> tuple[MediaAsset, int]:
         source = (
             AssetVersion.objects.select_for_update(of=("self",))
             .select_related("asset")
-            .filter(pk=spec.source_id, state=State.READY, asset__in=MediaAsset.objects.filter(**owner))
+            .filter(
+                pk=spec.source_id, state=State.READY, asset__in=MediaAsset.objects.filter(**owner)
+            )
             .first()
         )
         if not source or (source.asset.access != spec.access and spec.access != Access.PRIVATE):
@@ -123,13 +129,17 @@ def _asset(target: Target, spec: Upload) -> tuple[MediaAsset, int]:
 
 
 @transaction.atomic
-def reserve(editor: Editor, target: Target, spec: Upload, *, key: UUID, store: Storage) -> UploadIntent:
+def reserve(
+    editor: Editor, target: Target, spec: Upload, *, key: UUID, store: Storage
+) -> UploadIntent:
     actor = lock_link_target(target, editor)
     product = _validate(spec, key)
     if not re.fullmatch(r"[a-z0-9-]{1,64}", store.namespace):
         raise ValidationError("Missing storage namespace.")
     digest = hashlib.sha256(
-        json.dumps([asdict(target), asdict(spec), store.namespace], default=str, sort_keys=True).encode()
+        json.dumps(
+            [asdict(target), asdict(spec), store.namespace], default=str, sort_keys=True
+        ).encode()
     ).hexdigest()
     previous = UploadIntent.objects.filter(actor_id=actor, retry_key=key).first()
     if previous:
@@ -165,7 +175,9 @@ def reserve(editor: Editor, target: Target, spec: Upload, *, key: UUID, store: S
     return intent
 
 
-def locked(editor: Editor, target: Target, intent_id: UUID, store: Storage) -> tuple[AssetVersion, UUID]:
+def locked(
+    editor: Editor, target: Target, intent_id: UUID, store: Storage
+) -> tuple[AssetVersion, UUID]:
     actor = lock_link_target(target, editor)
     row = (
         AssetVersion.objects.select_related("asset", "intent", "location")
