@@ -1,6 +1,6 @@
 # Greenfield Django implementation tracker
 
-Twenty of 41 concerns have human approval, covering DJ-00 through DJ-11 and DJ-06A through DJ-06H. DJ-12 is READY_FOR_REVIEW. The other 20 concerns await their prerequisites.
+Twenty-one of 41 concerns have human approval, covering DJ-00 through DJ-12 and DJ-06A through DJ-06H. DJ-13 is IN_PROGRESS. DJ-14, DJ-16, DJ-17 and DJ-21 are READY. Fifteen concerns await prerequisites.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
@@ -24,16 +24,16 @@ Twenty of 41 concerns have human approval, covering DJ-00 through DJ-11 and DJ-0
 | DJ-09 | Media asset ownership and storage | DJ-04, DJ-06, DJ-07 | APPROVED | 2026-12-31 to 2027-01-01 · [human approval](#approval-and-publication) · base fc01c07 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/8508dad13cc9f5db4dbc6a83168e04a51c4930f4) · [review packet](docs/dj-09/REVIEW_PACKET.md) · [storage contract](docs/dj-09/STORAGE.md) |
 | DJ-10 | Media processing orchestration | DJ-05, DJ-09 | APPROVED | 2027-01-01 · [human approval](#approval-and-publication) · base 6a421ec · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/4931da05f2c0e0c0297ce65f64edd3ee06c2a696) · [review packet](docs/dj-10/REVIEW_PACKET.md) · [operations](docs/dj-10/OPERATIONS.md) |
 | DJ-11 | Creator accounts, networks and publishing | DJ-06, DJ-07, DJ-08, DJ-09 | APPROVED | 2027-01-01 · [human approval](#approval-and-publication) · base 623eeb0 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/8e42ae4db97a47e024c8abf918e735f3c80b509e) · [review packet](docs/dj-11/REVIEW_PACKET.md) · [Studio contract](docs/dj-11/STUDIO.md) |
-| DJ-12 | Plans, memberships, subscriptions and entitlements | DJ-06, DJ-07, DJ-11 | READY_FOR_REVIEW | 2027-01-01 · base ddce52a · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/6e378409f4dc788ab5775f8f129ead8f2f00f8b0) · [review packet](docs/dj-12/REVIEW_PACKET.md) · [access contract](docs/dj-12/ACCESS.md) |
-| DJ-13 | Billing and payment integration | DJ-05, DJ-12 | NOT_STARTED | — |
-| DJ-14 | Playback progress and listening sessions | DJ-06, DJ-07, DJ-12 | NOT_STARTED | — |
+| DJ-12 | Plans, memberships, subscriptions and entitlements | DJ-06, DJ-07, DJ-11 | APPROVED | 2027-01-01 · [human approval](#approval-and-publication) · base ddce52a · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/6e378409f4dc788ab5775f8f129ead8f2f00f8b0) · [review packet](docs/dj-12/REVIEW_PACKET.md) · [access contract](docs/dj-12/ACCESS.md) |
+| DJ-13 | Billing and payment integration | DJ-05, DJ-12 | IN_PROGRESS | 2027-01-01 · base 02cc393 |
+| DJ-14 | Playback progress and listening sessions | DJ-06, DJ-07, DJ-12 | READY | 2027-01-01 · prerequisites approved |
 | DJ-15 | Queues, library and listening intent | DJ-14 | NOT_STARTED | — |
-| DJ-16 | Transcripts, chapters and accessibility | DJ-10, DJ-12 | NOT_STARTED | — |
-| DJ-17 | Community and moderation | DJ-05, DJ-06, DJ-07, DJ-08, DJ-12 | NOT_STARTED | — |
+| DJ-16 | Transcripts, chapters and accessibility | DJ-10, DJ-12 | READY | 2027-01-01 · prerequisites approved |
+| DJ-17 | Community and moderation | DJ-05, DJ-06, DJ-07, DJ-08, DJ-12 | READY | 2027-01-01 · prerequisites approved |
 | DJ-18 | Discovery, search and recommendations | DJ-04, DJ-05, DJ-08, DJ-12, DJ-15, DJ-16 | NOT_STARTED | — |
 | DJ-19 | Analytics and reporting foundation | DJ-05, DJ-07, DJ-12, DJ-14 | NOT_STARTED | — |
 | DJ-20 | RSS, OPML and podcast interoperability | DJ-07, DJ-09, DJ-12, DJ-15 | NOT_STARTED | — |
-| DJ-21 | Live broadcasting integration | DJ-04, DJ-05, DJ-07, DJ-09, DJ-10, DJ-11, DJ-12 | NOT_STARTED | — |
+| DJ-21 | Live broadcasting integration | DJ-04, DJ-05, DJ-07, DJ-09, DJ-10, DJ-11, DJ-12 | READY | 2027-01-01 · prerequisites approved |
 | DJ-22A | Advanced player, downloads and devices | DJ-14, DJ-15, DJ-09, DJ-12 | NOT_STARTED | — |
 | DJ-22B | Clips, quote cards and video podcasts | DJ-10, DJ-12, DJ-16 | NOT_STARTED | — |
 | DJ-22C | Football intelligence and semantic search | DJ-08, DJ-16, DJ-18 | NOT_STARTED | — |
@@ -128,7 +128,11 @@ On 1 January 2027 the reviewer approved DJ-11. DJ-12 was the sole READY concern 
 
 DJ-12 reached READY_FOR_REVIEW on 1 January 2027. All 375 application, issuer and staff tests passed, including 39 commerce, policy and delivery cases. The application suite reached 88% statement coverage. No concern is READY. Human approval of DJ-12 would make DJ-13, DJ-14, DJ-16, DJ-17 and DJ-21 eligible. None has started.
 
+On 1 January 2027 the reviewer approved DJ-12. DJ-13, DJ-14, DJ-16, DJ-17 and DJ-21 became eligible. DJ-13 alone started at `02cc39314586f7c9a627bfb54eabac2faf115813` with DJ-05 and DJ-12 approved. Its scope is hosted checkout, authenticated payment events and merchant-scoped reconciliation under GF-A4.
+
 ## Approval and publication
+
+- On 1 January 2027 the reviewer approved DJ-12 at [the reviewed checkpoint](https://github.com/Leydotpy/90-Nutmegs-db/commit/02cc39314586f7c9a627bfb54eabac2faf115813) with “i approve the just concluded task. can we move on to the next task”. External integration and release gates remain mandatory.
 
 - On 1 January 2027 the reviewer approved DJ-11 at [the reviewed checkpoint](https://github.com/Leydotpy/90-Nutmegs-db/commit/ddce52ad5129209d37507d7d7184c93353716d5f) with “i approve the just concluded task. can we move on to the next task”. Real Studio and provider qualification remains mandatory.
 
