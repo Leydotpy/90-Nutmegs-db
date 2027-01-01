@@ -37,8 +37,9 @@ def refresh(owner: Queue, show: UUID, newest: int, *, inbox: bool = True) -> boo
     changed = False
     if inbox:
         known = set(
-            InboxItem.objects.filter(owner=owner, episode_id__in=latest)
-            .values_list("episode_id", flat=True)
+            InboxItem.objects.filter(owner=owner, episode_id__in=latest).values_list(
+                "episode_id", flat=True
+            )
         )
         additions = [InboxItem(owner=owner, episode_id=k) for k in latest if k not in known]
         if owner.guest and len(additions) + InboxItem.objects.filter(owner=owner).count() > 2000:
@@ -97,13 +98,20 @@ class FollowEntity(Command):
 
     def apply(self, owner: Queue) -> Change:
         identifier(self.entity)
-        if self.kind not in (Kind.TEAM, Kind.COMPETITION, Kind.PERSON) or type(self.following) is not bool:
+        if (
+            self.kind not in (Kind.TEAM, Kind.COMPETITION, Kind.PERSON)
+            or type(self.following) is not bool
+        ):
             raise ValidationError("Invalid football subject.")
         if not detail(Kind(self.kind), self.entity):
             raise PermissionDenied
         rows = Follow.objects.filter(owner=owner, entity_id=self.entity)
         if self.following:
-            if owner.guest and not rows.exists() and Follow.objects.filter(owner=owner).count() >= 20:
+            if (
+                owner.guest
+                and not rows.exists()
+                and Follow.objects.filter(owner=owner).count() >= 20
+            ):
                 raise Conflict("collection_full")
             _, created = Follow.objects.get_or_create(owner=owner, entity_id=self.entity)
             return Change(created)
@@ -173,7 +181,10 @@ class Pin(Command):
         if self.pinned:
             checked_episode(self.episode)
         if not row and self.pinned:
-            if owner.guest and DownloadIntent.objects.filter(owner=owner, pinned=True).count() >= 100:
+            if (
+                owner.guest
+                and DownloadIntent.objects.filter(owner=owner, pinned=True).count() >= 100
+            ):
                 raise Conflict("collection_full")
             DownloadIntent.objects.create(owner=owner, episode_id=self.episode, pinned=True)
         elif not row or row.pinned == self.pinned:
@@ -196,7 +207,9 @@ class Preferences(Command):
         if type(self.wifi_only) is not bool or type(self.data_saver) is not bool:
             raise ValidationError("Invalid policy.")
         integer(self.storage_mb, 32, 65536)
-        values = dict(wifi_only=self.wifi_only, data_saver=self.data_saver, storage_mb=self.storage_mb)
+        values = dict(
+            wifi_only=self.wifi_only, data_saver=self.data_saver, storage_mb=self.storage_mb
+        )
         if DownloadPolicy.objects.filter(owner=owner, **values).exists():
             return Change(False)
         DownloadPolicy.objects.update_or_create(owner=owner, defaults=values)

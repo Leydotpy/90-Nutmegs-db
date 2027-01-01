@@ -27,11 +27,7 @@ def owner_for(player: Player) -> Queue:
         raise PermissionDenied
     proof = viewer.current()
     owner, _ = rows.get_or_create(guest=proof.guest, defaults={"expires_at": proof.expires})
-    if (
-        owner.merged_into_id
-        or owner.expires_at != proof.expires
-        or viewer.current() != proof
-    ):
+    if owner.merged_into_id or owner.expires_at != proof.expires or viewer.current() != proof:
         raise PermissionDenied
     return owner
 
@@ -75,7 +71,7 @@ def execute(player: Player, command: Command, *, expected: str | None, key: UUID
     operation = type(command).__name__
     try:
         payload = json.dumps([expected, asdict(command)], sort_keys=True, default=str)
-    except (RecursionError, ValueError, TypeError):
+    except RecursionError, ValueError, TypeError:
         raise ValidationError("Malformed command.") from None
     if len(payload) > 32768:
         raise ValidationError("Command too large.")

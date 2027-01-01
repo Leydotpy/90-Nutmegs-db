@@ -40,7 +40,9 @@ def _combine(source: Queue, target: Queue) -> None:
     following = Follow.objects.filter(owner=source)
     following.filter(Q(show_id__in=duplicate_shows) | Q(entity_id__in=duplicate_entities)).delete()
     inbox = InboxItem.objects.filter(owner=source)
-    inbox.filter(episode_id__in=InboxItem.objects.filter(owner=target).values("episode_id")).delete()
+    inbox.filter(
+        episode_id__in=InboxItem.objects.filter(owner=target).values("episode_id")
+    ).delete()
     inbox.update(owner=target)
     # Account rules win. A guest pin survives even when a duplicate show rule loses.
     intents = DownloadIntent.objects.filter(owner=source)
@@ -48,8 +50,12 @@ def _combine(source: Queue, target: Queue) -> None:
     superseded.filter(pinned=False).delete()
     superseded.filter(pinned=True).update(automatic=False)
     saved = DownloadIntent.objects.filter(owner=target)
-    saved.filter(episode_id__in=intents.filter(pinned=True).values("episode_id")).update(pinned=True)
-    saved.filter(episode_id__in=intents.filter(automatic=True).values("episode_id")).update(automatic=True)
+    saved.filter(episode_id__in=intents.filter(pinned=True).values("episode_id")).update(
+        pinned=True
+    )
+    saved.filter(episode_id__in=intents.filter(automatic=True).values("episode_id")).update(
+        automatic=True
+    )
     intents.filter(episode_id__in=saved.values("episode_id")).delete()
     intents.update(owner=target)
     following.update(owner=target)

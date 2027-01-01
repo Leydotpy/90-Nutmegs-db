@@ -58,7 +58,8 @@ case "${1:-all}" in
             tests/bff/client.py tests/bff/guest.py tests/bff/issuer.py tests/bff/routes.py tests/bff/server.py
         "$python" manage.py check --database default
         "$python" manage.py makemigrations --check --dry-run
-        "$python" manage.py test tests.bff.checks tests.bff.browser_checks --noinput
+        "$python" manage.py test tests.bff.checks tests.bff.browser_checks \
+            tests.bff.library_checks --noinput
         ;;
     controls) controls ;;
     storage) storage ;;

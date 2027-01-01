@@ -61,7 +61,9 @@ def matches(
         rows = rows.filter(duration_ms__lte=rules["max_duration_ms"])
     if "followed" in rules:
         shows = Follow.objects.filter(owner=owner, show__isnull=False).values("show_id")
-        rows = rows.filter(show_id__in=shows) if rules["followed"] else rows.exclude(show_id__in=shows)
+        rows = (
+            rows.filter(show_id__in=shows) if rules["followed"] else rows.exclude(show_id__in=shows)
+        )
     if "bookmarked" in rules:
         saved = Bookmark.objects.filter(owner=owner).values("episode_id")
         rows = rows.filter(pk__in=saved) if rules["bookmarked"] else rows.exclude(pk__in=saved)
