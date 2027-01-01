@@ -28,8 +28,12 @@ class Page:
 
 @operation()
 def shows(
-    studio: Studio, tenant: UUID, *, network: UUID | None = None, after: UUID | None = None,
-    limit: int = 20
+    studio: Studio,
+    tenant: UUID,
+    *,
+    network: UUID | None = None,
+    after: UUID | None = None,
+    limit: int = 20,
 ) -> Page:
     authorize(studio, organization(tenant), Capability.READ)
     if type(limit) is not int or not 1 <= limit <= 50:
@@ -41,7 +45,7 @@ def shows(
         rows = rows.filter(networkshow__network_id=network)
     if after:
         rows = rows.filter(pk__gt=after)
-    entries = list(rows.order_by("pk")[:limit + 1])
+    entries = list(rows.order_by("pk")[: limit + 1])
     return Page(
         tuple(
             ShowCard(r.pk, r.show.title, r.show.status, r.show.version, r.version)

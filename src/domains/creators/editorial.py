@@ -97,7 +97,9 @@ def _ready(item: Item, version_id: UUID | None) -> Registration | None:
         AssetVersion.objects.select_for_update(of=("self",))
         .select_related("asset", "registration__variant")
         .filter(
-            Q(asset__episode_id=item.pk) if isinstance(item, Episode) else Q(asset__episode__isnull=True),
+            Q(asset__episode_id=item.pk)
+            if isinstance(item, Episode)
+            else Q(asset__episode__isnull=True),
             pk=version_id,
             state=State.READY,
             asset__source=None,
