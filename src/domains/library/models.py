@@ -97,7 +97,8 @@ class Playlist(Owned):
         constraints = [
             models.CheckConstraint(condition=~Q(name=""), name="playlist_name"),
             models.CheckConstraint(
-                condition=Q(kind=Kind.MANUAL, rules__isnull=True) | Q(kind=Kind.SMART, rules__isnull=False),
+                condition=Q(kind=Kind.MANUAL, rules__isnull=True)
+                | Q(kind=Kind.SMART, rules__isnull=False),
                 name="playlist_mode",
             ),
         ]
