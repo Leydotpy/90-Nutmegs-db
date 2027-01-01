@@ -45,9 +45,15 @@ class CommerceFixture(CreatorFixture):
 
     def offer(self, code, *actions, includes=None, network=None):
         return products.offer(
-            self.admin, code, code.title(),
-            tuple(Benefit(a, None if network else self.channel.pk, network) for a in actions or (Action.STREAM,)),
-            includes=includes, key=uuid4()
+            self.admin,
+            code,
+            code.title(),
+            tuple(
+                Benefit(a, None if network else self.channel.pk, network)
+                for a in actions or (Action.STREAM,)
+            ),
+            includes=includes,
+            key=uuid4(),
         )
 
     def price(self, plan):
@@ -72,10 +78,14 @@ class CommercialTests(CommerceFixture):
     def test_money_is_explicit_and_immutable(self):
         for value in (-1, True, 1.5, "5", 2**63):
             with self.assertRaises(ValidationError):
-                products.price(self.admin, self.fan.pk, "bad", value, "NGN", Interval.MONTH, key=uuid4())
+                products.price(
+                    self.admin, self.fan.pk, "bad", value, "NGN", Interval.MONTH, key=uuid4()
+                )
         for currency in ("usd", "ZZZ"):
             with self.assertRaises(ValidationError):
-                products.price(self.admin, self.fan.pk, "bad", 1, currency, Interval.YEAR, key=uuid4())
+                products.price(
+                    self.admin, self.fan.pk, "bad", 1, currency, Interval.YEAR, key=uuid4()
+                )
         key = uuid4()
         args = (self.admin, self.fan.pk, "us_annual", 9999, "USD", Interval.YEAR)
         first = products.price(*args, key=key)
@@ -90,7 +100,9 @@ class CommercialTests(CommerceFixture):
 
     def test_db_rejects_invalid_terms_and_unscoped_benefits(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
-            Price.objects.create(plan=self.fan, code="wrong", currency="XXX", amount_minor=10, interval="year")
+            Price.objects.create(
+                plan=self.fan, code="wrong", currency="XXX", amount_minor=10, interval="year"
+            )
         with self.assertRaises(IntegrityError), transaction.atomic():
             PlanBenefit.objects.create(plan=self.fan, action=Action.STREAM)
         with self.assertRaises(ValidationError):
@@ -100,7 +112,11 @@ class CommercialTests(CommerceFixture):
 
     def test_scope_and_fresh_commercial_authority(self):
         admin, _ = self.member(Role.ADMIN)
-        for operator in (Operator(self.tenant, admin), Operator(self.away.pk, self.other), Operator(None, self.owner)):
+        for operator in (
+            Operator(self.tenant, admin),
+            Operator(self.away.pk, self.other),
+            Operator(None, self.owner),
+        ):
             with self.assertRaises(PermissionDenied):
                 products.retire(operator, self.fan.pk, key=uuid4())
         proof = self.proofs[self.owner.grant_id]
@@ -138,14 +154,21 @@ class CommercialTests(CommerceFixture):
             except Conflict:
                 return False
 
-        self.assertCountEqual(parallel(lambda: change(Status.PAUSED), lambda: change(Status.CANCELED)), [True, False])
+        self.assertCountEqual(
+            parallel(lambda: change(Status.PAUSED), lambda: change(Status.CANCELED)), [True, False]
+        )
         self.assertEqual(CommerceAudit.objects.filter(object_id=row.pk).count(), 2)
 
     def test_stale_gap_reassignment_and_terminal_transition(self):
         period = self.period()
         row = apply_period(period)
-        for changes in ({"sequence": 3}, {"sequence": 1}, {"user": self.owner.subject},
-                        {"status": Status.TRIALING}, {"end": self.now}):
+        for changes in (
+            {"sequence": 3},
+            {"sequence": 1},
+            {"user": self.owner.subject},
+            {"status": Status.TRIALING},
+            {"end": self.now},
+        ):
             values = {"sequence": 2, **changes}
             with self.assertRaises(Conflict):
                 apply_period(replace(period, evidence=uuid4(), **values))
@@ -158,8 +181,12 @@ class CommercialTests(CommerceFixture):
             CommerceAudit.objects.all().delete()
 
     def test_period_and_grace_invariants(self):
-        for changes in ({"end": self.start}, {"start": self.start.replace(tzinfo=None)},
-                        {"grace_until": self.end}, {"status": Status.PENDING, "cancel_at_end": True}):
+        for changes in (
+            {"end": self.start},
+            {"start": self.start.replace(tzinfo=None)},
+            {"grace_until": self.end},
+            {"status": Status.PENDING, "cancel_at_end": True},
+        ):
             with self.assertRaises(ValidationError):
                 apply_period(self.period(**changes))
         with self.assertRaises(Conflict):
@@ -174,7 +201,9 @@ class CommercialTests(CommerceFixture):
         with self.assertRaises(Conflict):
             memberships.grant(self.admin, award, key=uuid4())
         with self.assertRaises(PermissionDenied):
-            memberships.revoke(Operator(self.away.pk, self.other), self.channel.pk, row.pk, "refund", key=uuid4())
+            memberships.revoke(
+                Operator(self.away.pk, self.other), self.channel.pk, row.pk, "refund", key=uuid4()
+            )
         revoke_key = uuid4()
         for _ in range(2):
             memberships.revoke(self.admin, self.channel.pk, row.pk, "refund", key=revoke_key)

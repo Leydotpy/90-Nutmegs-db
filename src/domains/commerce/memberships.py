@@ -47,8 +47,10 @@ def _validate(period: VerifiedPeriod) -> None:
     identifier(period.source)
     window(period.start, period.end)
     if (
-        period.status not in Status.values or type(period.sequence) is not int
-        or period.sequence < 1 or type(period.cancel_at_end) is not bool
+        period.status not in Status.values
+        or type(period.sequence) is not int
+        or period.sequence < 1
+        or type(period.cancel_at_end) is not bool
         or (period.cancel_at_end and period.status not in (Status.TRIALING, Status.ACTIVE))
     ):
         raise ValidationError("Invalid subscription period.")
@@ -75,7 +77,11 @@ def apply_period(period: VerifiedPeriod) -> Subscription:
         return Subscription.objects.get(pk=previous, user_id=period.user, source_id=period.source)
     row = Subscription.objects.select_for_update().filter(source_id=period.source).first()
     if not row:
-        if period.sequence != 1 or period.status not in (Status.PENDING, Status.TRIALING, Status.ACTIVE):
+        if period.sequence != 1 or period.status not in (
+            Status.PENDING,
+            Status.TRIALING,
+            Status.ACTIVE,
+        ):
             raise Conflict("reconcile_subscription")
         if plan.retired_at or item.retired_at:
             raise Conflict("product_retired")
@@ -88,7 +94,8 @@ def apply_period(period: VerifiedPeriod) -> Subscription:
         if period.status not in TRANSITIONS.get(Status(row.status), set()):
             raise Conflict("invalid_transition")
         if period.status not in END and (
-            period.start < row.start or period.end < row.end
+            period.start < row.start
+            or period.end < row.end
             or (period.start > timezone.now() and period.start != row.start)
             or (period.status == Status.PAST_DUE and period.end != row.end)
         ):
@@ -134,9 +141,14 @@ def grant(operator: Operator, award: Award, *, key: UUID) -> EntitlementGrant:
     if not Episode.objects.filter(pk=award.episode, show_id=award.show).exists():
         raise PermissionDenied
     row = EntitlementGrant.objects.create(
-        user_id=award.user, episode_id=award.episode, stewardship_version=generation,
-        action=award.action, source=award.source, source_id=award.source_id,
-        valid_from=award.start, valid_until=award.end
+        user_id=award.user,
+        episode_id=award.episode,
+        stewardship_version=generation,
+        action=award.action,
+        source=award.source,
+        source_id=award.source_id,
+        valid_from=award.start,
+        valid_until=award.end,
     )
     receipt.save(row.id, digest, reason=award.source)
     return row
@@ -149,9 +161,11 @@ def revoke(operator: Operator, show: UUID, grant_id: UUID, reason: str, *, key: 
     previous, digest = receipt.find(show, grant_id, reason, generation)
     if previous:
         return
-    row = EntitlementGrant.objects.select_for_update(of=("self",)).filter(
-        pk=grant_id, episode__show_id=show, stewardship_version=generation
-    ).first()
+    row = (
+        EntitlementGrant.objects.select_for_update(of=("self",))
+        .filter(pk=grant_id, episode__show_id=show, stewardship_version=generation)
+        .first()
+    )
     if not row:
         raise PermissionDenied
     if row.revoked_at:

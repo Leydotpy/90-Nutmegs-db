@@ -33,7 +33,7 @@ def scope(show: UUID, generation: int | None) -> Q:
 
 
 def _plan(operator: Operator, pk: UUID) -> Plan:
-    result = Plan.objects.select_for_update().filter(pk=pk, organization_id=operator.tenant).first()
+    result = Plan.objects.select_for_update().filter(Q(organization_id=operator.tenant), pk=pk).first()
     if not result:
         raise PermissionDenied
     return result
@@ -52,8 +52,7 @@ def offer(
     if not name.strip() or len(name) > 100 or not 1 <= len(benefits) <= 100:
         raise ValidationError("Invalid product.")
     if len(set(benefits)) != len(benefits) or any(
-        b.action not in Action.values or (b.show is None) == (b.network is None)
-        for b in benefits
+        b.action not in Action.values or (b.show is None) == (b.network is None) for b in benefits
     ):
         raise ValidationError("Each benefit must have one distinct scope and action.")
     versions = {
@@ -62,7 +61,10 @@ def offer(
     }
     receipt = Receipt(operator.check(), operator.tenant, key, "plan.create")
     networks = {b.network for b in benefits if b.network is not None}
-    if Network.objects.filter(organization_id=operator.tenant, pk__in=networks).count() != len(networks):
+    if networks and (
+        operator.tenant is None or
+        Network.objects.filter(organization_id=operator.tenant, pk__in=networks).count() != len(networks)
+    ):
         raise PermissionDenied
     previous, digest = receipt.find(
         product, name, includes, [asdict(b) for b in benefits], list(versions.items())
@@ -77,7 +79,10 @@ def offer(
     PlanBenefit.objects.bulk_create(
         [
             PlanBenefit(
-                plan=row, action=b.action, network_id=b.network, show_id=b.show,
+                plan=row,
+                action=b.action,
+                network_id=b.network,
+                show_id=b.show,
                 stewardship_version=versions[b.show] if b.show else None,
             )
             for b in benefits
@@ -89,8 +94,14 @@ def offer(
 
 @mutation()
 def price(
-    operator: Operator, plan: UUID, reference: str, amount_minor: int, currency: str,
-    interval: Interval, *, key: UUID
+    operator: Operator,
+    plan: UUID,
+    reference: str,
+    amount_minor: int,
+    currency: str,
+    interval: Interval,
+    *,
+    key: UUID,
 ) -> Price:
     receipt = Receipt(operator.check(), operator.tenant, key, "price.create")
     if (
@@ -107,7 +118,11 @@ def price(
     if parent.retired_at:
         raise Conflict("product_retired")
     row = Price.objects.create(
-        code=code(reference), plan=parent, amount_minor=amount_minor, currency=currency, interval=interval
+        code=code(reference),
+        plan=parent,
+        amount_minor=amount_minor,
+        currency=currency,
+        interval=interval,
     )
     receipt.save(row.id, digest)
     return row
@@ -144,10 +159,18 @@ def require_plan(operator: Operator, target: Target, plan: UUID, *, key: UUID) -
     previous, digest = receipt.find(asdict(target), plan, generation)
     if previous:
         return
-    item = Episode.objects.select_for_update().filter(pk=target.object_id, show_id=target.show_id).first()
+    item = (
+        Episode.objects.select_for_update()
+        .filter(pk=target.object_id, show_id=target.show_id)
+        .first()
+    )
     if target.kind != "episode" or not item:
         raise PermissionDenied
-    if item.status != State.DRAFT or item.visibility != Visibility.PLAN or item.version != target.version:
+    if (
+        item.status != State.DRAFT
+        or item.visibility != Visibility.PLAN
+        or item.version != target.version
+    ):
         raise Conflict("plan_draft_required")
     product = _plan(operator, plan)
     if product.retired_at or not _covers(product, item, generation):
@@ -156,7 +179,11 @@ def require_plan(operator: Operator, target: Target, plan: UUID, *, key: UUID) -
         raise Conflict("edit_draft_first")
     EpisodePlanRule.objects.update_or_create(
         episode=item,
-        defaults={"plan": product, "draft_version": item.version, "stewardship_version": generation},
+        defaults={
+            "plan": product,
+            "draft_version": item.version,
+            "stewardship_version": generation,
+        },
     )
     receipt.save(item.id, digest, version=item.version)
 
@@ -164,9 +191,17 @@ def require_plan(operator: Operator, target: Target, plan: UUID, *, key: UUID) -
 def check_release(item: Episode) -> None:
     """Publication callback after locking show, authority and the exact draft or schedule."""
     tenant, generation = current_scope(item.show)
-    rule = EpisodePlanRule.objects.select_for_update().select_related("plan").filter(
-        episode=item, stewardship_version=generation, plan__organization_id=tenant,
-        plan__retired_at=None, draft_version=item.version - int(item.status == State.SCHEDULED)
-    ).first()
+    rule = (
+        EpisodePlanRule.objects.select_for_update()
+        .select_related("plan")
+        .filter(
+            Q(plan__organization_id=tenant),
+            episode=item,
+            stewardship_version=generation,
+            plan__retired_at=None,
+            draft_version=item.version - int(item.status == State.SCHEDULED),
+        )
+        .first()
+    )
     if not rule or not _covers(rule.plan, item, generation):
         raise Conflict("plan_rule_unavailable")

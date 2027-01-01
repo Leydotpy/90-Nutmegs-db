@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass
 from uuid import UUID, uuid4
 
@@ -273,7 +273,10 @@ def review_draft(show: Show, target: Target) -> tuple[Item, PublicationRevision]
     return item, revision
 
 
-def _eligible(show: Show, item: Item) -> None:
+type PlanCheck = Callable[[Episode], None]
+
+
+def _eligible(show: Show, item: Item, check_plan: PlanCheck | None) -> None:
     if not isinstance(item, Show) and show.status != State.PUBLISHED:
         raise Conflict("parent_unpublished")
     if isinstance(item, Episode):
@@ -285,17 +288,20 @@ def _eligible(show: Show, item: Item) -> None:
         ):
             raise Conflict("parent_unpublished")
         if item.visibility == Visibility.PLAN:
-            raise Conflict("plan_rule_unavailable")
+            if check_plan is None:
+                raise Conflict("plan_rule_unavailable")
+            check_plan(item)
 
 
 @authorize()
 @transaction.atomic
 def release(
-    editor: Editor, target: Target, *, rights_ticket: UUID, schedule: Schedule | None = None
+    editor: Editor, target: Target, *, rights_ticket: UUID, schedule: Schedule | None = None,
+    check_plan: PlanCheck | None = None,
 ) -> Item:
     """The authorized editor attests rights for this exact draft under a review ticket."""
     show, item, grant = _edit(editor, target, State.DRAFT)
-    _eligible(show, item)
+    _eligible(show, item, check_plan)
     if not isinstance(rights_ticket, UUID) or not rights_ticket.int:
         raise ValidationError("Rights review required.")
     if schedule:
@@ -378,7 +384,8 @@ def due(batch_size: int = 50) -> Iterator[Target]:
 
 @authorize()
 @transaction.atomic
-def release_due(target: Target, recheck: Recheck, *, organization: bool = False) -> bool:
+def release_due(target: Target, recheck: Recheck, *, organization: bool = False,
+    check_plan: PlanCheck | None = None) -> bool:
     show = _show(target.show_id, Ownership.ORGANIZATION if organization else Ownership.PLATFORM)
     revision = (
         PublicationRevision.objects.select_related("publicationaudit")
@@ -410,7 +417,7 @@ def release_due(target: Target, recheck: Recheck, *, organization: bool = False)
         return False
     if revision.digest != _snapshot(item):
         raise Conflict("revision_changed")
-    _eligible(show, item)
+    _eligible(show, item, check_plan)
     _clear_schedule(item)
     item.status = State.PUBLISHED
     item.published_at = timezone.now()

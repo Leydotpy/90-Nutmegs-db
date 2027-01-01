@@ -8,6 +8,7 @@ from django.core.exceptions import PermissionDenied
 
 def run() -> tuple[int, int]:
     from config.catalogue import recheck_publication
+    from domains.commerce.products import check_release
     from domains.content.commands import Conflict
     from domains.content.models import Ownership, Show
     from domains.content.services import due, release_due
@@ -20,7 +21,7 @@ def run() -> tuple[int, int]:
                 pk=target.show_id, ownership=Ownership.ORGANIZATION
             ).exists()
             released = (
-                release_studio(target) if studio else release_due(target, recheck_publication)
+                release_studio(target, check_plan=check_release) if studio else release_due(target, recheck_publication, check_plan=check_release)
             )
             if released:
                 published += 1

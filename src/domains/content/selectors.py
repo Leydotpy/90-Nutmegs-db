@@ -56,17 +56,23 @@ def _live_episodes(at: datetime) -> QuerySet[Episode]:
     )
 
 
-def window(episode_id: UUID) -> Literal["public", "premium", "closed"]:
-    """Editorial timing input for DJ-12. Even an open premium window requires its decision."""
-    now = timezone.now()
-    item = _live_episodes(now).filter(pk=episode_id).first()
-    if item:
-        if item.visibility == Visibility.PUBLIC and item.public_available_at:
-            if item.public_available_at <= now:
-                return "public"
-        if item.premium_available_at and item.premium_available_at <= now:
-            return "premium"
+def released_episode(episode_id: UUID, at: datetime) -> Episode | None:
+    return _live_episodes(at).select_related("show").filter(pk=episode_id).first()
+
+
+def release_window(item: Episode, at: datetime) -> Literal["public", "premium", "closed"]:
+    """Timing for a live catalogue entry. Commerce decides specific actions."""
+    if item.visibility == Visibility.PUBLIC and item.public_available_at and item.public_available_at <= at:
+        return "public"
+    if item.premium_available_at and item.premium_available_at <= at:
+        return "premium"
     return "closed"
+
+
+def window(episode_id: UUID) -> Literal["public", "premium", "closed"]:
+    now = timezone.now()
+    item = released_episode(episode_id, now)
+    return release_window(item, now) if item else "closed"
 
 
 def _visible(feed: Feed, at: datetime) -> QuerySet[Item]:

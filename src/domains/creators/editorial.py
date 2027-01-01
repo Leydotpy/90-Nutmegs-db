@@ -86,9 +86,9 @@ def _ready(item: Item, version_id: UUID | None) -> Registration | None:
             raise Conflict("unexpected_asset")
         return None
     if isinstance(item, Episode):
-        if item.visibility != Visibility.PUBLIC or item.premium_available_at:
+        if item.visibility != Visibility.PUBLIC and not item.premium_available_at:
             raise Conflict("commercial_policy_unavailable")
-        if not item.public_available_at or not item.duration_ms:
+        if (item.visibility == Visibility.PUBLIC and not item.public_available_at) or not item.duration_ms:
             raise Conflict("incomplete_metadata")
     if not version_id:
         raise Conflict("asset_not_ready")
@@ -239,6 +239,7 @@ def publish(
     review_id: UUID,
     *,
     schedule: Schedule | None = None,
+    check_plan: catalogue.PlanCheck | None = None,
 ) -> Item:
     assignment = steward(tenant, target.show_id)
     grant = authorize(studio, organization(tenant), Capability.PUBLISH)
@@ -247,7 +248,7 @@ def publish(
     ticket = _approval(row, grant)
     _ready(item, row.registration_id)
     editor = OrganizationEditor(tenant, target.show_id, "publish", lambda: grant)
-    item = catalogue.release(editor, target, rights_ticket=ticket, schedule=schedule)
+    item = catalogue.release(editor, target, rights_ticket=ticket, schedule=schedule, check_plan=check_plan)
     log(
         studio.subject,
         tenant,
@@ -268,7 +269,7 @@ def cancel(studio: Studio, tenant: UUID, target: Target) -> Item:
 
 
 @operation()
-def release_due(target: Target) -> bool:
+def release_due(target: Target, *, check_plan: catalogue.PlanCheck | None = None) -> bool:
     """Scheduler only. The approved mandate is a narrow delegation for this scheduled version."""
     assignment = Stewardship.objects.filter(pk=target.show_id).first()
     if not assignment:
@@ -296,7 +297,7 @@ def release_due(target: Target) -> bool:
         item = catalogue.lock_item(current.show, target)
         _ready(item, review.registration_id)
 
-    published = catalogue.release_due(target, recheck, organization=True)
+    published = catalogue.release_due(target, recheck, organization=True, check_plan=check_plan)
     if published:
         audit = PublicationRevision.objects.get(**asdict(target)).publicationaudit
         log(audit.actor_id, tenant, "draft.release_due", target.object_id, target.version + 1)
