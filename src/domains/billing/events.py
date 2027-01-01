@@ -6,7 +6,7 @@ from uuid import UUID
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Sum
+from django.db.models import Count, QuerySet, Sum
 from django.utils import timezone
 
 from domains.commerce import memberships
@@ -30,6 +30,7 @@ from .provider import (
     Notice,
     Signed,
     Unavailable,
+    audited,
     order_of,
     outside_transaction,
     remote,
@@ -118,6 +119,10 @@ def _apply(
     fact: Fact | None,
 ) -> State:
     if event.processed_at:
+        if fact is not None and not LedgerEntry.objects.filter(
+            checkout=intent, operation=fact.operation, fingerprint=settlement.digest(fact)
+        ).exists():
+            raise PermissionDenied
         return State(event.status)
     event.attempt_count += 1
     event.status = State.HELD
@@ -138,6 +143,7 @@ def _apply(
     return State(event.status)
 
 
+@audited
 def receive(gateway: Gateway, body: bytes, signature: str) -> State:
     """A replay only returns the durable outcome. Operators can redrive held receipts."""
     outside_transaction()
@@ -162,6 +168,7 @@ def _authorize(operator: Operator, merchant: Merchant) -> UUID:
     return operator.check()
 
 
+@audited
 def reconcile(operator: Operator, gateway: Gateway, notice: Notice) -> State:
     """Re-read a held or missing event. The caller has no amount, status or period input."""
     outside_transaction()
@@ -179,7 +186,14 @@ def reconcile(operator: Operator, gateway: Gateway, notice: Notice) -> State:
         intent = _intent(merchant, notice)
         # A guessed event ID must never reserve a provider replay key.
         if fact is None:
-            raise Unavailable("Reconciliation unavailable.")
+            existing = ProviderBillingEvent.objects.select_for_update().filter(
+                provider=intent.provider, checkout=intent, external_event_id=notice.event,
+                event_type=notice.kind, processed_at=None,
+            ).first()
+            if not existing:
+                raise Unavailable("Reconciliation unavailable.")
+            Reconciliation.objects.create(event=existing, actor_id=actor)
+            return _apply(intent, existing, notice, merchant, None)
         try:
             settlement.validate(fact, notice, order_of(intent, merchant))
         except settlement.Hold, ValidationError:
@@ -189,18 +203,39 @@ def reconcile(operator: Operator, gateway: Gateway, notice: Notice) -> State:
         return _apply(intent, event, notice, merchant, fact)
 
 
+def _scope(operator: Operator, merchant: Merchant) -> QuerySet[CheckoutIntent]:
+    _authorize(operator, merchant)
+    intents = CheckoutIntent.objects.filter(provider=merchant.provider, merchant=merchant.account)
+    if merchant.tenant is None:
+        return intents.filter(price__plan__organization_id__isnull=True)
+    return intents.filter(price__plan__organization_id=merchant.tenant)
+
+
+@audited
+@transaction.atomic
+def pending(
+    operator: Operator, merchant: Merchant, *, after: UUID | None = None, limit: int = 20
+) -> list[Notice]:
+    """Exclusive event-ID cursor for operator recovery. Rescan from the start on the next pass."""
+    if type(limit) is not int or not 1 <= limit <= 50:
+        raise ValidationError("Invalid page size.")
+    events = ProviderBillingEvent.objects.filter(
+        checkout__in=_scope(operator, merchant), processed_at=None
+    )
+    if after is not None:
+        identifier(after)
+        events = events.filter(external_event_id__gt=after)
+    return [
+        Notice(merchant.account, row.checkout_id, row.external_event_id, Kind(row.event_type))
+        for row in events.order_by("external_event_id")[:limit]
+    ]
+
+
+@audited
 @transaction.atomic
 def totals(operator: Operator, merchant: Merchant) -> dict[str, tuple[int, int]]:
     """At most one count and signed net per supported currency."""
-    _authorize(operator, merchant)
-    entries = LedgerEntry.objects.filter(
-        provider=merchant.provider,
-        checkout__merchant=merchant.account,
-    ).exclude(amount_minor=0)
-    if merchant.tenant is None:
-        entries = entries.filter(checkout__price__plan__organization_id__isnull=True)
-    else:
-        entries = entries.filter(checkout__price__plan__organization_id=merchant.tenant)
+    entries = LedgerEntry.objects.filter(checkout__in=_scope(operator, merchant)).exclude(amount_minor=0)
     return {
         row["currency"]: (row["entries"], int(row["net"]))
         for row in entries.values("currency").annotate(entries=Count("id"), net=Sum("amount_minor"))

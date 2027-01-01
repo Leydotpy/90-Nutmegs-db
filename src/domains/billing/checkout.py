@@ -20,6 +20,7 @@ from .provider import (
     Merchant,
     Order,
     Unavailable,
+    audited,
     order_of,
     outside_transaction,
     remote,
@@ -87,6 +88,7 @@ def _valid(hosted: Hosted, order: Order, intent: CheckoutIntent, merchant: Merch
         return False
 
 
+@audited
 def checkout(listener: Listener, gateway: Gateway, price: UUID, *, key: UUID) -> Hosted:
     outside_transaction()
     identifier(price)

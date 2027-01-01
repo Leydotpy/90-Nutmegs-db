@@ -1,9 +1,11 @@
 """Internal v1 boundary. Only an installed, merchant-bound adapter may implement it."""
 
-import time
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
+from functools import wraps
+from time import monotonic
 from typing import Protocol
 from uuid import UUID
 
@@ -101,18 +103,32 @@ class Unavailable(Exception):
     """Safe for a bounded retry with unchanged identifiers."""
 
 
+def audited[**P, T](command: Callable[P, T]) -> Callable[P, T]:
+    @wraps(command)
+    def run(*args: P.args, **kwargs: P.kwargs) -> T:
+        try:
+            return command(*args, **kwargs)
+        except PermissionDenied:
+            logging.getLogger(__name__).warning(
+                "Billing operation denied", extra={"event": "billing_denied"}
+            )
+            raise
+
+    return run
+
+
 def outside_transaction() -> None:
-    if transaction.get_connection().in_atomic_block:
+    if not transaction.get_autocommit():
         raise RuntimeError("Billing I/O requires autocommit.")
 
 
 def remote[T](request: Callable[[float], T]) -> T:
     outside_transaction()
     budget = 3.0
-    deadline = time.monotonic() + budget
+    deadline = monotonic() + budget
     try:
         result = request(budget)
-        if time.monotonic() <= deadline:
+        if monotonic() <= deadline:
             return result
     except Exception:
         # SDK exceptions can include authorization headers, signatures or request bodies.

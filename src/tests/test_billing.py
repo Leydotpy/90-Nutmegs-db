@@ -46,14 +46,21 @@ class FixtureProvider:
         assert not connection.in_atomic_block and 0 < timeout <= 3
         current = self.orders.setdefault(order.reference, order)
         assert current == order
-        return Hosted(order, "https://pay.example.test/session", timezone.now() + timedelta(minutes=5))
+        return Hosted(
+            order, "https://pay.example.test/session", timezone.now() + timedelta(minutes=5)
+        )
 
     def sign(self, notice, *, when=None):
-        body = json.dumps({
-            "merchant": str(notice.merchant), "reference": str(notice.reference),
-            "event": str(notice.event), "kind": notice.kind.value,
-            "at": (when or timezone.now()).isoformat(), "private": "sensitive-fixture",
-        }).encode()
+        body = json.dumps(
+            {
+                "merchant": str(notice.merchant),
+                "reference": str(notice.reference),
+                "event": str(notice.event),
+                "kind": notice.kind.value,
+                "at": (when or timezone.now()).isoformat(),
+                "private": "sensitive-fixture",
+            }
+        ).encode()
         return body, hmac.digest(self.key, body, "sha256").hex()
 
     def verify(self, body, signature):
@@ -61,7 +68,12 @@ class FixtureProvider:
             raise ValueError("sensitive-fixture")
         payload = json.loads(body)
         return Signed(
-            Notice(UUID(payload["merchant"]), UUID(payload["reference"]), UUID(payload["event"]), Kind(payload["kind"])),
+            Notice(
+                UUID(payload["merchant"]),
+                UUID(payload["reference"]),
+                UUID(payload["event"]),
+                Kind(payload["kind"]),
+            ),
             datetime.fromisoformat(payload["at"]),
         )
 
@@ -89,8 +101,14 @@ class BillingTests(AccessFixture):
         notice = Notice(self.merchant.account, self.order.reference, uuid4(), kind)
         return replace(
             Fact(
-                notice, self.order, self.agreement, uuid4(), sequence,
-                self.order.amount_minor if kind == Kind.PAID else 0, self.start, self.end,
+                notice,
+                self.order,
+                self.agreement,
+                uuid4(),
+                sequence,
+                self.order.amount_minor if kind == Kind.PAID else 0,
+                self.start,
+                self.end,
             ),
             **changes,
         )
@@ -140,7 +158,10 @@ class BillingTests(AccessFixture):
         self.assertEqual(self.open(key=self.key).order, self.order)
         with transaction.atomic(), self.assertRaises(RuntimeError):
             self.open()
-        with patch("domains.billing.provider.time.monotonic", side_effect=[0, 4]), self.assertRaises(Unavailable):
+        with (
+            patch("domains.billing.provider.monotonic", side_effect=[0, 4]),
+            self.assertRaises(Unavailable),
+        ):
             self.open(key=self.key)
 
     def test_reject_invalid_origin_deadline_and_wrong_order(self):
@@ -152,7 +173,10 @@ class BillingTests(AccessFixture):
             {"order": replace(self.order, customer=uuid4())},
             {"expires": self.start},
         ):
-            with patch.object(self.provider, "checkout", return_value=replace(hosted, **change)), self.assertRaises(Unavailable):
+            with (
+                patch.object(self.provider, "checkout", return_value=replace(hosted, **change)),
+                self.assertRaises(Unavailable),
+            ):
                 self.open(key=self.key)
 
     def test_checkout_rate_limit_allows_retry(self):
@@ -165,16 +189,22 @@ class BillingTests(AccessFixture):
     def test_signature_exact_bytes_future_stale_wrong_merchant_and_limits(self):
         notice = self.fact().notice
         body, signature = self.provider.sign(notice)
-        with self.assertNoLogs("domains.billing"):
+        with self.assertLogs("domains.billing", "WARNING") as denied:
             for payload, supplied in (
-                (body + b" ", signature), (body, ""), (body, "wrong"), (b"x" * 65537, signature),
-                self.provider.sign(notice, when=self.start), self.provider.sign(notice, when=self.end),
+                (body + b" ", signature),
+                (body, ""),
+                (body, "wrong"),
+                (b"x" * 65537, signature),
+                self.provider.sign(notice, when=self.start),
+                self.provider.sign(notice, when=self.end),
                 self.provider.sign(replace(notice, merchant=uuid4())),
                 self.provider.sign(replace(notice, reference=uuid4())),
                 self.provider.sign(replace(notice, event=UUID(int=0))),
             ):
                 with self.assertRaises(PermissionDenied):
                     events.receive(self.gateway, payload, supplied)
+        self.assertTrue(all(r.getMessage() == "Billing operation denied" for r in denied.records))
+        self.assertTrue(all(r.event == "billing_denied" for r in denied.records))
         self.assertFalse(ProviderBillingEvent.objects.exists())
         self.assertEqual(self.provider.reads, 0)
 
@@ -192,7 +222,9 @@ class BillingTests(AccessFixture):
         self.assertNotIn("sensitive-fixture", str(vars(event)))
         self.assertNotIn(signature, str(vars(event)))
         with self.assertRaises(PermissionDenied):
-            events.receive(self.gateway, *self.provider.sign(replace(paid.notice, kind=Kind.CANCEL)))
+            events.receive(
+                self.gateway, *self.provider.sign(replace(paid.notice, kind=Kind.CANCEL))
+            )
         new = replace(paid, notice=replace(paid.notice, event=uuid4()))
         self.assertEqual(self.deliver(new), State.DUPLICATE)
         self.assertEqual(LedgerEntry.objects.count(), 1)
@@ -206,8 +238,12 @@ class BillingTests(AccessFixture):
             {"order": replace(self.order, price=uuid4())},
             {"order": replace(self.order, currency="USD")},
             {"order": replace(self.order, reference=uuid4())},
-            {"amount_minor": 125.0}, {"amount_minor": True}, {"amount_minor": 12501},
-            {"agreement": UUID(int=0)}, {"end": self.start}, {"sequence": True},
+            {"amount_minor": 125.0},
+            {"amount_minor": True},
+            {"amount_minor": 12501},
+            {"agreement": UUID(int=0)},
+            {"end": self.start},
+            {"sequence": True},
         ):
             self.assertEqual(self.deliver(self.fact(**change)), State.HELD)
         self.assertFalse(Subscription.objects.exists())
@@ -216,7 +252,10 @@ class BillingTests(AccessFixture):
     def test_scoped_retry_after_outage(self):
         item = self.publish(self.draft())
         paid = self.fact()
-        with patch.object(self.provider, "read", side_effect=TimeoutError("sensitive-fixture")), self.assertNoLogs("domains.billing"):
+        with (
+            patch.object(self.provider, "read", side_effect=TimeoutError("sensitive-fixture")),
+            self.assertNoLogs("domains.billing"),
+        ):
             self.assertEqual(self.deliver(paid), State.HELD)
         self.assertFalse(self.access(item).allowed)
         held = ProviderBillingEvent.objects.get()
@@ -225,7 +264,11 @@ class BillingTests(AccessFixture):
         with self.assertRaises(PermissionDenied):
             events.reconcile(Operator(self.away.pk, self.other), self.gateway, paid.notice)
         with self.assertRaises(PermissionDenied):
-            events.reconcile(self.admin, Gateway(replace(self.merchant, account=uuid4()), self.provider), paid.notice)
+            events.reconcile(
+                self.admin,
+                Gateway(replace(self.merchant, account=uuid4()), self.provider),
+                paid.notice,
+            )
         self.assertEqual(events.reconcile(self.admin, self.gateway, paid.notice), State.APPLIED)
         self.assertTrue(self.access(item).allowed)
         held.refresh_from_db()
@@ -245,7 +288,9 @@ class BillingTests(AccessFixture):
         self.assertEqual(ProviderBillingEvent.objects.count(), 1)
         self.provider.history[paid.notice.event] = paid
         self.assertEqual(events.reconcile(self.admin, self.gateway, paid.notice), State.APPLIED)
-        self.assertTrue(ProviderBillingEvent.objects.get(external_event_id=paid.notice.event).recovered)
+        self.assertTrue(
+            ProviderBillingEvent.objects.get(external_event_id=paid.notice.event).recovered
+        )
         self.assertEqual(events.reconcile(self.admin, self.gateway, later.notice), State.APPLIED)
         self.assertEqual(self.deliver(self.fact()), State.HELD)
         self.assertEqual(self.subscription().status, Status.CANCELED)
@@ -256,13 +301,19 @@ class BillingTests(AccessFixture):
         self.provider.history[notice.event] = self.fact()
         with self.assertRaises(PermissionDenied):
             events.reconcile(self.admin, self.gateway, notice)
-        with patch.object(Operator, "check", side_effect=[self.owner.subject, PermissionDenied]), self.assertRaises(PermissionDenied):
+        with (
+            patch.object(Operator, "check", side_effect=[self.owner.subject, PermissionDenied]),
+            self.assertRaises(PermissionDenied),
+        ):
             events.reconcile(self.admin, self.gateway, notice)
         self.assertFalse(ProviderBillingEvent.objects.exists())
 
     def test_rollback_between_ledger_and_membership(self):
         paid = self.fact()
-        with patch("domains.billing.settlement.memberships.apply_period", side_effect=ValidationError("denied")):
+        with patch(
+            "domains.billing.settlement.memberships.apply_period",
+            side_effect=ValidationError("denied"),
+        ):
             self.assertEqual(self.deliver(paid), State.HELD)
         self.assertFalse(LedgerEntry.objects.exists())
         self.assertFalse(Subscription.objects.exists())
@@ -309,7 +360,9 @@ class BillingTests(AccessFixture):
         self.applied(self.fact(Kind.CANCEL_AT_END, 2))
         self.assertTrue(self.subscription().cancel_at_end)
         self.assertTrue(self.access(item).allowed)
-        self.assertEqual(self.deliver(self.fact(sequence=3, end=self.end + timedelta(days=1))), State.HELD)
+        self.assertEqual(
+            self.deliver(self.fact(sequence=3, end=self.end + timedelta(days=1))), State.HELD
+        )
         self.applied(self.fact(Kind.RESUME, 3))
         self.assertFalse(self.subscription().cancel_at_end)
         self.applied(self.fact(Kind.CANCEL, 4))
@@ -337,7 +390,10 @@ class BillingTests(AccessFixture):
         replay = replace(partial, notice=replace(partial.notice, event=uuid4()))
         self.assertEqual(self.deliver(replay), State.DUPLICATE)
         self.assertEqual(events.totals(self.admin, self.merchant), {"NGN": (2, 10000)})
-        self.assertEqual(self.deliver(self.fact(Kind.REFUND, 3, original=payment.operation, amount_minor=10001)), State.HELD)
+        self.assertEqual(
+            self.deliver(self.fact(Kind.REFUND, 3, original=payment.operation, amount_minor=10001)),
+            State.HELD,
+        )
         self.applied(self.fact(Kind.REFUND, 3, original=payment.operation, amount_minor=10000))
         self.assertFalse(self.access(item).allowed)
         self.assertEqual(events.totals(self.admin, self.merchant), {"NGN": (3, 0)})
@@ -360,12 +416,18 @@ class BillingTests(AccessFixture):
         self.assertEqual(self.deliver(self.fact()), State.HELD)
         self.agreement = uuid4()
         self.applied(self.fact())
-        self.assertEqual(self.deliver(self.fact(Kind.REFUND, 2, original=first.operation, amount_minor=12500)), State.HELD)
+        self.assertEqual(
+            self.deliver(self.fact(Kind.REFUND, 2, original=first.operation, amount_minor=12500)),
+            State.HELD,
+        )
         self.assertEqual(self.subscription().status, Status.ACTIVE)
 
     def test_concurrent_payment_and_refund_duplicates(self):
         payment = self.fact()
-        for fact in (payment, self.fact(Kind.REFUND, 2, original=payment.operation, amount_minor=12500)):
+        for fact in (
+            payment,
+            self.fact(Kind.REFUND, 2, original=payment.operation, amount_minor=12500),
+        ):
             repeat = replace(fact, notice=replace(fact.notice, event=uuid4()))
             results = parallel(lambda: self.deliver(fact), lambda: self.deliver(repeat))
             self.assertCountEqual(results, [State.APPLIED, State.DUPLICATE])
@@ -374,12 +436,16 @@ class BillingTests(AccessFixture):
 
     def test_readback_totals_are_bounded_scoped_and_currency_separated(self):
         self.applied(self.fact())
-        price = products.price(self.admin, self.fan.pk, "yen", 950, "JPY", Interval.MONTH, key=uuid4())
+        price = products.price(
+            self.admin, self.fan.pk, "yen", 950, "JPY", Interval.MONTH, key=uuid4()
+        )
         self.order = self.open(price=price.pk).order
         self.agreement = uuid4()
         self.applied(self.fact())
         with CaptureQueriesContext(connection) as queries:
-            self.assertEqual(events.totals(self.admin, self.merchant), {"JPY": (1, 950), "NGN": (1, 12500)})
+            self.assertEqual(
+                events.totals(self.admin, self.merchant), {"JPY": (1, 950), "NGN": (1, 12500)}
+            )
         self.assertLessEqual(len(queries), 12)
         self.assertEqual(events.totals(self.admin, replace(self.merchant, account=uuid4())), {})
         with self.assertRaises(PermissionDenied):
@@ -396,6 +462,49 @@ class BillingTests(AccessFixture):
                 rows.update(**changes)
         with self.assertRaisesRegex(DatabaseError, "Preserve populated billing"):
             MigrationExecutor(connection).migrate([("billing", None)])
+        self.assertEqual(LedgerEntry.objects.count(), 1)
+
+
+    def test_interruption_after_receipt_is_recoverable_without_payload(self):
+        paid = self.fact()
+        with patch("domains.billing.events._read", side_effect=RuntimeError), self.assertRaises(RuntimeError):
+            self.deliver(paid)
+        self.assertEqual(ProviderBillingEvent.objects.get().status, State.RECEIVED)
+        self.assertFalse(LedgerEntry.objects.exists())
+        page = events.pending(self.admin, self.merchant)
+        self.assertEqual(page, [paid.notice])
+        self.assertEqual(events.pending(self.admin, self.merchant, after=page[0].event), [])
+        self.assertEqual(events.pending(self.admin, replace(self.merchant, account=uuid4())), [])
+        with self.assertRaises(ValidationError):
+            events.pending(self.admin, self.merchant, limit=51)
+        with self.assertRaises(PermissionDenied):
+            events.pending(Operator(self.away.pk, self.other), self.merchant)
+        with patch.object(self.provider, "read", side_effect=TimeoutError):
+            self.assertEqual(events.reconcile(self.admin, self.gateway, page[0]), State.HELD)
+        self.assertEqual(events.reconcile(self.admin, self.gateway, page[0]), State.APPLIED)
+        self.assertEqual(events.pending(self.admin, self.merchant), [])
+        self.assertEqual(ProviderBillingEvent.objects.get().attempt_count, 2)
+
+    def test_concurrent_delivery_of_same_envelope_is_read_once(self):
+        paid = self.fact()
+        self.provider.history[paid.notice.event] = paid
+        args = self.provider.sign(paid.notice)
+        def deliver():
+            return events.receive(self.gateway, *args)
+
+        results = parallel(deliver, deliver)
+        self.assertIn(State.APPLIED, results)
+        self.assertEqual(self.provider.reads, 1)
+        self.assertEqual(ProviderBillingEvent.objects.count(), 1)
+        self.assertEqual(LedgerEntry.objects.count(), 1)
+
+    def test_reconciliation_rejects_retargeted_processed_event(self):
+        paid = self.fact()
+        self.applied(paid)
+        self.assertEqual(events.reconcile(self.admin, self.gateway, paid.notice), State.APPLIED)
+        self.provider.history[paid.notice.event] = replace(paid, operation=uuid4())
+        with self.assertRaises(PermissionDenied):
+            events.reconcile(self.admin, self.gateway, paid.notice)
         self.assertEqual(LedgerEntry.objects.count(), 1)
 
 
