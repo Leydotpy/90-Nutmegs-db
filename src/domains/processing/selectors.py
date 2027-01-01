@@ -59,8 +59,16 @@ def _history(row: ProcessingAttempt, removed: bool) -> Attempt:
         and row.destination.state == MediaState.READY
     )
     return Attempt(
-        row.id, row.number, row.state, row.reason, row.submitted_id, row.submitted_at,
-        row.expires_at, row.result_id, row.build_id, row.destination_id if available else None
+        row.id,
+        row.number,
+        row.state,
+        row.reason,
+        row.submitted_id,
+        row.submitted_at,
+        row.expires_at,
+        row.result_id,
+        row.build_id,
+        row.destination_id if available else None,
     )
 
 
@@ -73,7 +81,10 @@ def report(editor: Editor, target: Target, workflow_id: UUID) -> Report:
     jobs = flow.jobs.order_by("position").prefetch_related(Prefetch("attempts", queryset=attempts))
     steps = tuple(
         Progress(
-            w.Operation.Name(job.operation), job.state, job.reason, job.optional,
+            w.Operation.Name(job.operation),
+            job.state,
+            job.reason,
+            job.optional,
             tuple(_history(row, removed) for row in job.attempts.all()),
         )
         for job in jobs
