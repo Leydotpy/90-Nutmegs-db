@@ -48,7 +48,7 @@ def decode(body: bytes) -> dict:
         raise ValidationError("Invalid artifact size.")
     try:
         document = json.loads(body.decode("utf-8"), object_pairs_hook=_unique)
-    except (ValueError, RecursionError):
+    except ValueError, RecursionError:
         raise ValidationError("Invalid artifact.") from None
     if not isinstance(document, dict):
         raise ValidationError("Invalid artifact.")

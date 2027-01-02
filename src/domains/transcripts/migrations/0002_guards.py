@@ -54,7 +54,7 @@ class Migration(migrations.Migration):
                 ELSIF TG_OP = 'DELETE' OR OLD.status = 'erased'
                    OR (to_jsonb(NEW) - mutable) IS DISTINCT FROM (to_jsonb(OLD) - mutable)
                    OR (NEW.status <> 'erased' AND NEW.summary <> OLD.summary)
-                   OR (NEW.status <> 'published' AND
+                   OR (OLD.status <> 'draft' AND
                       (NEW.reviewer, NEW.reviewed_at) IS DISTINCT FROM (OLD.reviewer, OLD.reviewed_at))
                    OR NOT (
                        (OLD.status = 'draft' AND NEW.status = 'published')

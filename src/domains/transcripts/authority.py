@@ -39,9 +39,12 @@ class Context:
 
 def current_version(pk: UUID) -> bool:
     current = AssetVersion.objects.filter(pk=pk, state=MediaState.READY).first()
-    return bool(current and not AssetVersion.objects.filter(
-        asset_id=current.asset_id, revision__gt=current.revision, registration__isnull=False
-    ).exists())
+    return bool(
+        current
+        and not AssetVersion.objects.filter(
+            asset_id=current.asset_id, revision__gt=current.revision, registration__isnull=False
+        ).exists()
+    )
 
 
 def master(episode: Episode, tenant: UUID | None, source: UUID) -> AssetVersion:
@@ -49,11 +52,16 @@ def master(episode: Episode, tenant: UUID | None, source: UUID) -> AssetVersion:
         AssetVersion.objects.select_for_update(of=("self",))
         .select_related("registration__variant")
         .filter(
-            pk=source, asset__episode_id=episode.pk, asset__show_id=episode.show_id,
+            pk=source,
+            asset__episode_id=episode.pk,
+            asset__show_id=episode.show_id,
             asset__tenant_id=episode.show_id if tenant else PLATFORM,
-            asset__source=None, asset__kind__in=(Kind.AUDIO, Kind.VIDEO),
-            registration__variant__role=Role.MASTER, state=MediaState.READY,
-        ).first()
+            asset__source=None,
+            asset__kind__in=(Kind.AUDIO, Kind.VIDEO),
+            registration__variant__role=Role.MASTER,
+            state=MediaState.READY,
+        )
+        .first()
     )
     if not row or not current_version(row.pk):
         raise PermissionDenied
@@ -62,9 +70,7 @@ def master(episode: Episode, tenant: UUID | None, source: UUID) -> AssetVersion:
     return row
 
 
-def context(
-    editor: Authority, target: Target, source: UUID, *, publish: bool = False
-) -> Context:
+def context(editor: Authority, target: Target, source: UUID, *, publish: bool = False) -> Context:
     if target.kind != "episode":
         raise PermissionDenied
     tenant = None
@@ -76,8 +82,10 @@ def context(
         actor = lock_link_target(target, editor)
         generation = None
     episode = (
-        Episode.objects.select_for_update(of=("self",)).select_related("show")
-        .filter(pk=target.object_id, show_id=target.show_id).first()
+        Episode.objects.select_for_update(of=("self",))
+        .select_related("show")
+        .filter(pk=target.object_id, show_id=target.show_id)
+        .first()
     )
     if not episode or State.ARCHIVED in (episode.status, episode.show.status):
         raise PermissionDenied
@@ -92,6 +100,9 @@ def context(
 
 def current_rows(ctx: Context) -> QuerySet[Revision]:
     return Revision.objects.filter(
-        edition=ctx.edition, episode_version=ctx.episode.version, source=ctx.source,
-        tenant=ctx.tenant, generation=ctx.generation,
+        edition=ctx.edition,
+        episode_version=ctx.episode.version,
+        source=ctx.source,
+        tenant=ctx.tenant,
+        generation=ctx.generation,
     )
