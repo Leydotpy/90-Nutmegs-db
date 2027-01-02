@@ -1,6 +1,6 @@
 # Greenfield Django implementation tracker
 
-Twenty-three of 41 concerns are APPROVED. DJ-16 is IN_PROGRESS. DJ-13 remains BLOCKED on real provider evidence. DJ-17, DJ-19, DJ-20, DJ-21 and DJ-22A are READY. Eleven concerns await prerequisites.
+Twenty-three of 41 concerns are APPROVED. DJ-16 is READY_FOR_REVIEW. DJ-13 remains BLOCKED on real provider evidence. DJ-17, DJ-19, DJ-20, DJ-21 and DJ-22A are READY. Eleven concerns await prerequisites.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
@@ -28,7 +28,7 @@ Twenty-three of 41 concerns are APPROVED. DJ-16 is IN_PROGRESS. DJ-13 remains BL
 | DJ-13 | Billing and payment integration | DJ-05, DJ-12 | BLOCKED | 2027-01-01 · base 02cc393 · [local implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/90b7bbb52e5428f8b9b3e0e5936c40cefe400837) · [review packet](docs/dj-13/REVIEW_PACKET.md) · [approved ADR 0010](docs/adr/0010-flutterwave-evaluation.md) · [local work accepted](#approval-and-publication) · [incomplete sandbox inputs](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53202345174) |
 | DJ-14 | Playback progress and listening sessions | DJ-06, DJ-07, DJ-12 | APPROVED | 2027-01-01 · [human approval](#approval-and-publication) · base 096b25e · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/d378621375d232d11bdf16bf5525116382236e21) · [review packet](docs/dj-14/REVIEW_PACKET.md) · [playback contract](docs/dj-14/PLAYBACK.md) |
 | DJ-15 | Queues, library and listening intent | DJ-14 | APPROVED | 2027-01-02 · [human approval](#approval-and-publication) · base 4fd9976 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/6fdea52ba911763723b4f3578342bb66b421b1e3) · [review packet](docs/dj-15/REVIEW_PACKET.md) · [Listener guide](docs/dj-15/LIBRARY.md) |
-| DJ-16 | Transcripts, chapters and accessibility | DJ-10, DJ-12 | IN_PROGRESS | 2027-01-02 · base 249f5d3 |
+| DJ-16 | Transcripts, chapters and accessibility | DJ-10, DJ-12 | READY_FOR_REVIEW | 2027-01-02 · base 249f5d3 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/fa7cfc4452f32200beb0823efef6f6cdddd94a8a) · [review packet](docs/dj-16/REVIEW_PACKET.md) · [text contract](docs/dj-16/TRANSCRIPTS.md) |
 | DJ-17 | Community and moderation | DJ-05, DJ-06, DJ-07, DJ-08, DJ-12 | READY | 2027-01-01 · prerequisites approved |
 | DJ-18 | Discovery, search and recommendations | DJ-04, DJ-05, DJ-08, DJ-12, DJ-15, DJ-16 | NOT_STARTED | — |
 | DJ-19 | Analytics and reporting foundation | DJ-05, DJ-07, DJ-12, DJ-14 | READY | 2027-01-01 · prerequisites approved |
@@ -147,6 +147,10 @@ DJ-16, DJ-17 and DJ-21 remain READY. Approval of DJ-14 would also make DJ-15 and
 DJ-14 was approved on 1 January 2027. DJ-15 reached READY_FOR_REVIEW from the approved DJ-14 checkpoint. The [application checks](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53207866618) passed 376 tests, including 25 library domain and API cases. The [issuer](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53205452262) and [MFA, BFF and staff checks](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53206011942) passed 79 cases including the DJ-06F guest handoff. [Review packet and verification](docs/dj-15/REVIEW_PACKET.md) · [Private library contract](docs/dj-15/LIBRARY.md)
 
 DJ-16 is next in tracker order. DJ-17, DJ-19 and DJ-21 are also READY. Approval of DJ-15 would make DJ-20 and DJ-22A eligible. DJ-13 still requires real merchant evidence before DJ-23. No subsequent concern has started.
+
+DJ-15 was approved on 2 January 2027. DJ-16 reached READY_FOR_REVIEW with versioned transcripts, chapters, translations, summaries, protected captions and human approval of verified results. The [application and image checks](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53258934368) passed 402 tests, including 25 transcript, API and migration cases. The [issuer](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53258934363) and [MFA, BFF and staff checks](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53258934433) passed 79 cases at the tested source. Speech, AI and storage integrations used test fixtures. DJ-24 still requires real worker, storage and client evidence. [Review and verification](docs/dj-16/REVIEW_PACKET.md) · [Publication and access guide](docs/dj-16/TRANSCRIPTS.md)
+
+DJ-17 is next in tracker order. DJ-19, DJ-20, DJ-21 and DJ-22A are also READY. Approval of DJ-16 would make DJ-18 and DJ-22B eligible. DJ-13 still requires real Flutterwave sandbox evidence. No later concern has started.
 
 ## Approval and publication
 
