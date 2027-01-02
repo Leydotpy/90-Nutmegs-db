@@ -38,7 +38,7 @@ class Edition(Record):
 
 class SourceBound(Record):
     edition = models.ForeignKey(Edition, on_delete=models.PROTECT)
-    source = models.ForeignKey("media.AssetVersion", on_delete=models.PROTECT)
+    source = models.ForeignKey("media.AssetVersion", related_name="+", on_delete=models.PROTECT)
     episode_version = models.PositiveBigIntegerField()
     tenant = models.UUIDField(null=True)
     generation = models.PositiveBigIntegerField(null=True)

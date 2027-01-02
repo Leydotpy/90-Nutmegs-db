@@ -11,9 +11,7 @@ UV_PROJECT_ENVIRONMENT="$PWD/event_transport/.venv" uv sync --project event_tran
 uv run --locked --group jobs python -m pip check
 uv run --locked --group jobs python - <<'PYTHON'
 import django
-from django.conf import settings
 from django.core.management import call_command
-settings.INSTALLED_APPS = [*settings.INSTALLED_APPS, "domains.transcripts"]
 django.setup()
 call_command("check", databases=["default"])
 call_command("makemigrations", "media", "processing", "transcripts", dry_run=True, verbosity=3)
