@@ -1,0 +1,450 @@
+openapi: 3.0.3
+info:
+  title: 90nutmegs Greenfield API
+  version: 1.0.0
+paths:
+  /api/v1/episodes/{episode}/text/{track}/{tag}/captions.srt/:
+    get:
+      operationId: episode_subrip
+      parameters:
+      - in: path
+        name: episode
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: tag
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: track
+        schema:
+          type: string
+        required: true
+      tags:
+      - captions.srt
+      security:
+      - listener: []
+      responses:
+        '200':
+          content:
+            application/x-subrip:
+              schema:
+                type: string
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/episodes/{episode}/text/{track}/{tag}/captions.vtt/:
+    get:
+      operationId: episode_webvtt
+      parameters:
+      - in: path
+        name: episode
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: tag
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: track
+        schema:
+          type: string
+        required: true
+      tags:
+      - captions.vtt
+      security:
+      - listener: []
+      responses:
+        '200':
+          content:
+            text/vtt:
+              schema:
+                type: string
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/episodes/{episode}/text/{track}/{tag}/chapters/:
+    get:
+      operationId: chapters_retrieve
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+      - in: path
+        name: episode
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          default: 25
+      - in: path
+        name: tag
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: track
+        schema:
+          type: string
+        required: true
+      tags:
+      - chapters
+      security:
+      - listener: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChapterPage'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/episodes/{episode}/text/{track}/{tag}/segments/:
+    get:
+      operationId: segments_retrieve
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+      - in: path
+        name: episode
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          default: 25
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: path
+        name: tag
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: track
+        schema:
+          type: string
+        required: true
+      tags:
+      - segments
+      security:
+      - listener: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SegmentPage'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/episodes/{episode}/text/summary/{tag}/:
+    get:
+      operationId: summary_retrieve
+      parameters:
+      - in: path
+        name: episode
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: tag
+        schema:
+          type: string
+        required: true
+      tags:
+      - summary
+      security:
+      - listener: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SummaryText'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+components:
+  schemas:
+    Chapter:
+      type: object
+      properties:
+        position:
+          type: integer
+        start_ms:
+          type: integer
+        end_ms:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+      required:
+      - description
+      - end_ms
+      - position
+      - start_ms
+      - title
+    ChapterPage:
+      type: object
+      properties:
+        revision:
+          type: string
+          format: uuid
+        canonical:
+          type: string
+          format: uuid
+          nullable: true
+        language:
+          type: string
+        track:
+          type: string
+        duration_ms:
+          type: integer
+        captions:
+          type: boolean
+        next_cursor:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Chapter'
+      required:
+      - canonical
+      - captions
+      - duration_ms
+      - language
+      - next_cursor
+      - results
+      - revision
+      - track
+    Segment:
+      type: object
+      properties:
+        position:
+          type: integer
+        start_ms:
+          type: integer
+        end_ms:
+          type: integer
+        text:
+          type: string
+        speaker:
+          type: string
+      required:
+      - end_ms
+      - position
+      - speaker
+      - start_ms
+      - text
+    SegmentPage:
+      type: object
+      properties:
+        revision:
+          type: string
+          format: uuid
+        canonical:
+          type: string
+          format: uuid
+          nullable: true
+        language:
+          type: string
+        track:
+          type: string
+        duration_ms:
+          type: integer
+        captions:
+          type: boolean
+        next_cursor:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Segment'
+      required:
+      - canonical
+      - captions
+      - duration_ms
+      - language
+      - next_cursor
+      - results
+      - revision
+      - track
+    SummaryText:
+      type: object
+      properties:
+        revision:
+          type: string
+          format: uuid
+        canonical:
+          type: string
+          format: uuid
+          nullable: true
+        language:
+          type: string
+        summary:
+          type: string
+      required:
+      - canonical
+      - language
+      - revision
+      - summary
+  securitySchemes:
+    listener:
+      type: http
+      scheme: bearer
+      description: Requires a verified Listener or BFF guest binding at the server
+        boundary.

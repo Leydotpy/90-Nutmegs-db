@@ -18,13 +18,14 @@ from domains.media.lifecycle import withdraw
 from domains.media.models import Access, Kind, Removal, Role
 from domains.media.models import State as MediaState
 from domains.media.ports import Format, Upload
-from domains.processing.commands import cancel
+from domains.processing.commands import Step, cancel, plan
 from domains.processing.models import State
 from domains.processing.reconcile import reconcile
 from domains.transcripts import editorial, jobs, retention
 from domains.transcripts.models import Chapter, Edition, Revision, Segment, Status
 from integrations.event_routes import EventRoute
 from nutmegs.contracts.v1 import services_pb2 as w
+from tests.test_media import AUDIO
 from tests.test_processing import ProcessingFixture, deliver, dispatch, result
 from tests.test_public_accounts import parallel
 
@@ -212,6 +213,22 @@ class EditorialTests(TextFixture):
         with self.assertRaisesRegex(Conflict, "stale_transcript"):
             self.write(tag="ha", expected=10, **args)
 
+    def test_new_master_revision_blocks_old_results_and_review(self):
+        original = self.write()
+        replacement = replace(
+            AUDIO, replace_id=self.source.asset_id, expected_revision=self.source.revision
+        )
+        newer = self.finish(self.issued(replacement))
+        self.assertEqual(newer.revision, self.source.revision + 1)
+        with self.assertRaises(PermissionDenied):
+            self.publish(original)
+        self.assertEqual(retention.sweep(), (1, 0))
+        self.assertFalse(Segment.objects.exists())
+        self.source = newer
+        row = self.write(expected=1)
+        self.publish(row)
+        self.assertEqual(Revision.objects.get(status=Status.PUBLISHED).source, newer)
+
     def test_independent_database_constraints_and_populated_rollback(self):
         row = self.write()
         with self.assertRaises(IntegrityError), transaction.atomic():
@@ -253,6 +270,16 @@ class ProcessingTests(TextFixture):
         self.assertEqual(details["provenance"]["cost_micros"], 80)
         self.publish(row)
         self.assertEqual(Revision.objects.count(), 1)
+
+    def test_generic_job_cannot_bypass_text_admission(self):
+        with self.assertRaises(ValidationError):
+            self.request((Step(w.SPEECH_TRANSCRIBE),))
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            plan(
+                self.editor, self.target, self.source.pk, (Step(w.AI_TRANSLATE),),
+                key=uuid4(), text_request=uuid4(),
+            )
+        self.assertFalse(Edition.objects.exists())
 
     def test_optional_caption_failure_preserves_master(self):
         request = self.submit(optional=True)
@@ -339,6 +366,7 @@ class ProcessingTests(TextFixture):
         with self.assertRaises(PermissionDenied):
             self.apply(request, event, raw)
         self.assertEqual(retention.sweep(limit=1), (1, 1))
+        self.assertTrue(Removal.objects.filter(version_id=source.attempt.destination_id).exists())
         self.assertEqual(retention.sweep(), (2, 0))
         self.assertEqual(retention.sweep(), (0, 0))
         self.assertFalse(Segment.objects.exists())

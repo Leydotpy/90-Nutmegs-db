@@ -4,7 +4,9 @@ from django.db import transaction
 from django.db.models import Exists, F, OuterRef, Q
 from django.utils import timezone
 
-from domains.media.models import AssetVersion, State
+from domains.media.models import AssetVersion, Role, State
+from domains.media.services import retire
+from domains.processing.models import ProcessingAttempt
 
 from .models import Chapter, Revision, Segment, Status, TextRequest
 from .validation import integer
@@ -48,4 +50,19 @@ def sweep(*, limit: int = 10) -> tuple[int, int]:
         .values_list("pk", flat=True)[:limit]
     )
     TextRequest.objects.filter(pk__in=requests).update(invalidated_at=now)
+    # Revisit even previously invalidated jobs. A result or a lock may have arrived late.
+    abandoned = ProcessingAttempt.objects.filter(
+        job__textrequest__invalidated_at__isnull=False
+    ).values("destination_id")
+    outputs = (
+        AssetVersion.objects.select_for_update(of=("self",), skip_locked=True)
+        .filter(
+            pk__in=abandoned,
+            state=State.READY,
+            registration__variant__role=Role.TRANSCRIPT,
+        )
+        .order_by("pk")[:limit]
+    )
+    for output in outputs:
+        retire(output, State.WITHDRAWN, "obsolete_text")
     return len(rows), len(requests)

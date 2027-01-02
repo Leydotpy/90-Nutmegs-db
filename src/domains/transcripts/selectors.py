@@ -1,6 +1,7 @@
 """Recheck text-specific access for every page and caption export."""
 
 import hashlib
+from collections.abc import Mapping
 from html import escape
 from uuid import UUID
 
@@ -105,7 +106,7 @@ def page(
                 raise Conflict("collection_changed")
         except ValueError, TypeError, signing.BadSignature:
             raise ValidationError("invalid_cursor") from None
-    data: list[dict]
+    data: list[Mapping[str, object]]
     if chapters:
         data = list(
             Chapter.objects.filter(revision=row, position__gt=position)

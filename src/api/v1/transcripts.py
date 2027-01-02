@@ -18,7 +18,7 @@ from .playback import Boundary
 ROOT = "api/v1/episodes/<uuid:episode>/text/"
 TIMED = ROOT + "<str:track>/<str:tag>/"
 ERRORS = {code: OpenApiTypes.OBJECT for code in (400, 401, 404, 409)}
-PAGE = [OpenApiParameter("cursor",str), OpenApiParameter("page_size",int,default=25)]
+PAGE = [OpenApiParameter("cursor", str), OpenApiParameter("page_size", int, default=25)]
 
 
 class Private(Boundary):
@@ -28,7 +28,8 @@ class Private(Boundary):
             error = response.data["error"]
             error["message"] = "Transcript request declined."
             if isinstance(exc, ValidationError) and exc.messages in (
-                ["invalid_cursor"], ["invalid_page_size"]
+                ["invalid_cursor"],
+                ["invalid_page_size"],
             ):
                 error["code"] = exc.messages[0]
         return response
@@ -82,32 +83,38 @@ def timed(request, episode: UUID, track: str, tag: str, *, chapters: bool) -> di
         allowed.add("q")
     if set(params) - allowed or any(len(params.getlist(key)) != 1 for key in params):
         raise ValidationError("Invalid query.")
-    size = params.get("page_size","25")
+    size = params.get("page_size", "25")
     if len(size) > 3 or not size.isascii() or not size.isdigit():
         raise ValidationError("invalid_page_size")
     return selectors.page(
-        request.auth.viewer, episode, track, tag, size=int(size), chapters=chapters,
-        query=params.get("q",""), cursor=params.get("cursor"),
+        request.auth.viewer,
+        episode,
+        track,
+        tag,
+        size=int(size),
+        chapters=chapters,
+        query=params.get("q", ""),
+        cursor=params.get("cursor"),
     )
 
 
 class Segments(Private):
     @extend_schema(
-        parameters=[*PAGE, OpenApiParameter("q",str)],
-        responses={200:SegmentPage, **ERRORS},
+        parameters=[*PAGE, OpenApiParameter("q", str)],
+        responses={200: SegmentPage, **ERRORS},
     )
     def get(self, request, episode: UUID, track: str, tag: str):
         return Response(SegmentPage(timed(request, episode, track, tag, chapters=False)).data)
 
 
 class Chapters(Private):
-    @extend_schema(parameters=PAGE, responses={200:ChapterPage, **ERRORS})
+    @extend_schema(parameters=PAGE, responses={200: ChapterPage, **ERRORS})
     def get(self, request, episode: UUID, track: str, tag: str):
         return Response(ChapterPage(timed(request, episode, track, tag, chapters=True)).data)
 
 
 class Summary(Private):
-    @extend_schema(responses={200:SummaryText, **ERRORS})
+    @extend_schema(responses={200: SummaryText, **ERRORS})
     def get(self, request, episode: UUID, tag: str):
         if request.query_params:
             raise ValidationError("Unexpected query.")
@@ -125,11 +132,13 @@ class SubRip(JSONRenderer):
     format = "srt"
 
 
-def export(request, episode: UUID, track: str, tag: str, renderer: type[JSONRenderer]) -> HttpResponse:
+def export(
+    request, episode: UUID, track: str, tag: str, renderer: type[JSONRenderer]
+) -> HttpResponse:
     if request.query_params:
         raise ValidationError("Unexpected query.")
     content = selectors.captions(request.auth.viewer, episode, track, tag, renderer.format)
-    response = HttpResponse(content,content_type=f"{renderer.media_type}; charset=utf-8")
+    response = HttpResponse(content, content_type=f"{renderer.media_type}; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="captions.{renderer.format}"'
     response["X-Content-Type-Options"] = "nosniff"
     response["Content-Language"] = tag
@@ -148,10 +157,13 @@ class VTT(Caption):
 
     @extend_schema(
         operation_id="episode_webvtt",
-        responses={(200,"text/vtt"):OpenApiTypes.STR, **{(k,"application/json"):v for k,v in ERRORS.items()}},
+        responses={
+            (200, "text/vtt"): OpenApiTypes.STR,
+            **{(k, "application/json"): v for k, v in ERRORS.items()},
+        },
     )
     def get(self, request, episode: UUID, track: str, tag: str):
-        return export(request,episode,track,tag,WebVTT)
+        return export(request, episode, track, tag, WebVTT)
 
 
 class SRT(Caption):
@@ -159,16 +171,19 @@ class SRT(Caption):
 
     @extend_schema(
         operation_id="episode_subrip",
-        responses={(200,"application/x-subrip"):OpenApiTypes.STR, **{(k,"application/json"):v for k,v in ERRORS.items()}},
+        responses={
+            (200, "application/x-subrip"): OpenApiTypes.STR,
+            **{(k, "application/json"): v for k, v in ERRORS.items()},
+        },
     )
     def get(self, request, episode: UUID, track: str, tag: str):
-        return export(request,episode,track,tag,SubRip)
+        return export(request, episode, track, tag, SubRip)
 
 
 urlpatterns = [
-    path(TIMED+"segments/",Segments.as_view()),
-    path(TIMED+"chapters/",Chapters.as_view()),
-    path(TIMED+"captions.vtt/",VTT.as_view()),
-    path(TIMED+"captions.srt/",SRT.as_view()),
-    path(ROOT+"summary/<str:tag>/",Summary.as_view()),
+    path(TIMED + "segments/", Segments.as_view()),
+    path(TIMED + "chapters/", Chapters.as_view()),
+    path(TIMED + "captions.vtt/", VTT.as_view()),
+    path(TIMED + "captions.srt/", SRT.as_view()),
+    path(ROOT + "summary/<str:tag>/", Summary.as_view()),
 ]
