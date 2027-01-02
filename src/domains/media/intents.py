@@ -74,7 +74,9 @@ def _validate(spec: Upload, key: UUID) -> Product:
     if spec.role == Role.MASTER and spec.source_id:
         raise ValidationError("Master cannot be a derivative.")
     if spec.role == Role.TRANSCRIPT and (
-        spec.content_type != "application/json" or spec.access != Access.PRIVATE or not spec.source_id
+        spec.content_type != "application/json"
+        or spec.access != Access.PRIVATE
+        or not spec.source_id
     ):
         raise ValidationError("Text artifacts require a private derivative.")
     if spec.role == Role.CAPTION and spec.content_type != "text/vtt":

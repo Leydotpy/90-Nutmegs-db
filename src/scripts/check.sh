@@ -9,26 +9,21 @@ trap 'rm -rf "$evidence"' EXIT
 uv sync --locked --group jobs
 UV_PROJECT_ENVIRONMENT="$PWD/event_transport/.venv" uv sync --project event_transport --locked --no-dev
 uv run --locked --group jobs python -m pip check
-uv run --locked --group jobs python - <<'PYTHON'
-import django
-from django.core.management import call_command
-django.setup()
-call_command("check", databases=["default"])
-call_command("makemigrations", "media", "processing", "transcripts", dry_run=True, verbosity=3)
-print("End DJ-16 preview")
-PYTHON
-uv run --locked --group jobs ruff format --diff .
-uv run --locked --group jobs ruff check .
+checks_failed=0
+uv run --locked --group jobs ruff format --diff . || checks_failed=1
+uv run --locked --group jobs ruff check . || checks_failed=1
 uv run --locked --group jobs python scripts/contracts.py
 # Check the same immutable comparison base validated by contracts.py in CI.
 if [ -n "${CONTRACT_BASE_REV:-}" ]; then
     git -C .. diff --check "$CONTRACT_BASE_REV" HEAD
 fi
-uv run --locked --group jobs mypy
+uv run --locked --group jobs mypy || checks_failed=1
 uv run --locked --group jobs python manage.py check --database default
 uv run --locked --group jobs python manage.py makemigrations --check --dry-run
 uv run --locked --group jobs python manage.py migrate --noinput
 uv run --locked --group jobs python manage.py migrate --check
+git -C .. diff --check 249f5d34bfe3fce5385955c15c5d364c1fca4998 HEAD
+[ "$checks_failed" = 0 ] || exit 1
 uv run --locked --group jobs coverage run manage.py test
 uv run --locked --group jobs coverage report --show-missing
 uv run --locked --group jobs python manage.py spectacular --validate --fail-on-warn --file "$evidence/openapi.yaml"

@@ -44,9 +44,7 @@ class SourceBound(Record):
     generation = models.PositiveBigIntegerField(null=True)
     track = models.CharField(max_length=12, choices=Track)
     language = models.CharField(max_length=35)
-    canonical = models.ForeignKey(
-        "Revision", null=True, related_name="+", on_delete=models.PROTECT
-    )
+    canonical = models.ForeignKey("Revision", null=True, related_name="+", on_delete=models.PROTECT)
 
     class Meta:
         abstract = True
@@ -54,9 +52,14 @@ class SourceBound(Record):
             models.CheckConstraint(
                 condition=Q(episode_version__gt=0)
                 & ~Q(language="")
-                & (Q(tenant=None, generation=None) | Q(tenant__isnull=False, generation__isnull=False, generation__gt=0))
-                & (Q(track=Track.TRANSCRIPT, canonical=None)
-                   | Q(track__in=[Track.TRANSLATION, Track.SUMMARY], canonical__isnull=False)),
+                & (
+                    Q(tenant=None, generation=None)
+                    | Q(tenant__isnull=False, generation__isnull=False, generation__gt=0)
+                )
+                & (
+                    Q(track=Track.TRANSCRIPT, canonical=None)
+                    | Q(track__in=[Track.TRANSLATION, Track.SUMMARY], canonical__isnull=False)
+                ),
                 name="text_%(class)s_source",
             )
         ]
@@ -94,15 +97,34 @@ class Revision(SourceBound):
     class Meta(SourceBound.Meta):
         constraints = SourceBound.Meta.constraints + [
             models.UniqueConstraint(fields=("edition", "number"), name="text_revision"),
-            models.UniqueConstraint(fields=("edition",), condition=Q(status=Status.PUBLISHED, track=Track.TRANSCRIPT), name="text_one_canonical"),
-            models.UniqueConstraint(fields=("edition", "track", "language"), condition=Q(status=Status.PUBLISHED), name="text_public_language"),
+            models.UniqueConstraint(
+                fields=("edition",),
+                condition=Q(status=Status.PUBLISHED, track=Track.TRANSCRIPT),
+                name="text_one_canonical",
+            ),
+            models.UniqueConstraint(
+                fields=("edition", "track", "language"),
+                condition=Q(status=Status.PUBLISHED),
+                name="text_public_language",
+            ),
             models.CheckConstraint(
                 condition=Q(status__in=Status.values, duration_ms__gt=0, number__gt=0)
-                & (Q(status=Status.ERASED, erased_at__isnull=False, summary="")
-                   | (~Q(status=Status.ERASED) & Q(erased_at=None)))
-                & (Q(reviewer=None, reviewed_at=None) | (Q(reviewer__isnull=False, reviewed_at__isnull=False) & ~Q(author=F("reviewer"))))
+                & (
+                    Q(status=Status.ERASED, erased_at__isnull=False, summary="")
+                    | (~Q(status=Status.ERASED) & Q(erased_at=None))
+                )
+                & (
+                    Q(reviewer=None, reviewed_at=None)
+                    | (
+                        Q(reviewer__isnull=False, reviewed_at__isnull=False)
+                        & ~Q(author=F("reviewer"))
+                    )
+                )
                 & (~Q(status=Status.PUBLISHED) | Q(reviewer__isnull=False))
-                & (Q(attempt=None, cost_micros=None) | Q(attempt__isnull=False, cost_micros__isnull=False)),
+                & (
+                    Q(attempt=None, cost_micros=None)
+                    | Q(attempt__isnull=False, cost_micros__isnull=False)
+                ),
                 name="text_revision_bounds",
             ),
         ]
@@ -118,7 +140,9 @@ class Span(models.Model):
         abstract = True
         constraints = [
             models.UniqueConstraint(fields=("revision", "position"), name="text_%(class)s_order"),
-            models.CheckConstraint(condition=Q(end_ms__gt=F("start_ms")), name="text_%(class)s_span"),
+            models.CheckConstraint(
+                condition=Q(end_ms__gt=F("start_ms")), name="text_%(class)s_span"
+            ),
         ]
 
 
