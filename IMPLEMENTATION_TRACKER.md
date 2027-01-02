@@ -1,6 +1,6 @@
 # Greenfield Django implementation tracker
 
-Twenty-two of 41 concerns are APPROVED. DJ-15 is READY_FOR_REVIEW. DJ-13 has local review acceptance and sandbox authorization but remains BLOCKED on real provider evidence. DJ-16, DJ-17, DJ-19 and DJ-21 are READY. Thirteen concerns await prerequisites.
+Twenty-three of 41 concerns are APPROVED. DJ-16 is IN_PROGRESS. DJ-13 remains BLOCKED on real provider evidence. DJ-17, DJ-19, DJ-20, DJ-21 and DJ-22A are READY. Eleven concerns await prerequisites.
 
 | ID | Concern | Dependencies | State | Approval/evidence |
 |---|---|---|---|---|
@@ -27,14 +27,14 @@ Twenty-two of 41 concerns are APPROVED. DJ-15 is READY_FOR_REVIEW. DJ-13 has loc
 | DJ-12 | Plans, memberships, subscriptions and entitlements | DJ-06, DJ-07, DJ-11 | APPROVED | 2027-01-01 · [human approval](#approval-and-publication) · base ddce52a · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/6e378409f4dc788ab5775f8f129ead8f2f00f8b0) · [review packet](docs/dj-12/REVIEW_PACKET.md) · [access contract](docs/dj-12/ACCESS.md) |
 | DJ-13 | Billing and payment integration | DJ-05, DJ-12 | BLOCKED | 2027-01-01 · base 02cc393 · [local implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/90b7bbb52e5428f8b9b3e0e5936c40cefe400837) · [review packet](docs/dj-13/REVIEW_PACKET.md) · [approved ADR 0010](docs/adr/0010-flutterwave-evaluation.md) · [local work accepted](#approval-and-publication) · [incomplete sandbox inputs](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53202345174) |
 | DJ-14 | Playback progress and listening sessions | DJ-06, DJ-07, DJ-12 | APPROVED | 2027-01-01 · [human approval](#approval-and-publication) · base 096b25e · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/d378621375d232d11bdf16bf5525116382236e21) · [review packet](docs/dj-14/REVIEW_PACKET.md) · [playback contract](docs/dj-14/PLAYBACK.md) |
-| DJ-15 | Queues, library and listening intent | DJ-14 | READY_FOR_REVIEW | 2027-01-01 · base 4fd9976 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/6fdea52ba911763723b4f3578342bb66b421b1e3) · [review packet](docs/dj-15/REVIEW_PACKET.md) · [Listener guide](docs/dj-15/LIBRARY.md) |
-| DJ-16 | Transcripts, chapters and accessibility | DJ-10, DJ-12 | READY | 2027-01-01 · prerequisites approved |
+| DJ-15 | Queues, library and listening intent | DJ-14 | APPROVED | 2027-01-02 · [human approval](#approval-and-publication) · base 4fd9976 · [implementation](https://github.com/Leydotpy/90-Nutmegs-db/commit/6fdea52ba911763723b4f3578342bb66b421b1e3) · [review packet](docs/dj-15/REVIEW_PACKET.md) · [Listener guide](docs/dj-15/LIBRARY.md) |
+| DJ-16 | Transcripts, chapters and accessibility | DJ-10, DJ-12 | IN_PROGRESS | 2027-01-02 · base 249f5d3 |
 | DJ-17 | Community and moderation | DJ-05, DJ-06, DJ-07, DJ-08, DJ-12 | READY | 2027-01-01 · prerequisites approved |
 | DJ-18 | Discovery, search and recommendations | DJ-04, DJ-05, DJ-08, DJ-12, DJ-15, DJ-16 | NOT_STARTED | — |
 | DJ-19 | Analytics and reporting foundation | DJ-05, DJ-07, DJ-12, DJ-14 | READY | 2027-01-01 · prerequisites approved |
-| DJ-20 | RSS, OPML and podcast interoperability | DJ-07, DJ-09, DJ-12, DJ-15 | NOT_STARTED | — |
+| DJ-20 | RSS, OPML and podcast interoperability | DJ-07, DJ-09, DJ-12, DJ-15 | READY | 2027-01-02 · prerequisites approved |
 | DJ-21 | Live broadcasting integration | DJ-04, DJ-05, DJ-07, DJ-09, DJ-10, DJ-11, DJ-12 | READY | 2027-01-01 · prerequisites approved |
-| DJ-22A | Advanced player, downloads and devices | DJ-14, DJ-15, DJ-09, DJ-12 | NOT_STARTED | — |
+| DJ-22A | Advanced player, downloads and devices | DJ-14, DJ-15, DJ-09, DJ-12 | READY | 2027-01-02 · prerequisites approved |
 | DJ-22B | Clips, quote cards and video podcasts | DJ-10, DJ-12, DJ-16 | NOT_STARTED | — |
 | DJ-22C | Football intelligence and semantic search | DJ-08, DJ-16, DJ-18 | NOT_STARTED | — |
 | DJ-22D | Personalisation, notifications and highlights | DJ-15, DJ-18, DJ-19 | NOT_STARTED | — |
@@ -149,6 +149,8 @@ DJ-14 was approved on 1 January 2027. DJ-15 reached READY_FOR_REVIEW from the ap
 DJ-16 is next in tracker order. DJ-17, DJ-19 and DJ-21 are also READY. Approval of DJ-15 would make DJ-20 and DJ-22A eligible. DJ-13 still requires real merchant evidence before DJ-23. No subsequent concern has started.
 
 ## Approval and publication
+
+- 2027-01-02 · The reviewer approved [DJ-15](https://github.com/Leydotpy/90-Nutmegs-db/commit/249f5d34bfe3fce5385955c15c5d364c1fca4998) and requested the next concern (“okay, i approve DJ-15. hence, begin the next task.”). DJ-20 and DJ-22A became eligible. DJ-16 starts first in tracker order with DJ-10 and DJ-12 approved.
 
 - 2027-01-01 · The reviewer approved [DJ-14](https://github.com/Leydotpy/90-Nutmegs-db/commit/4fd99763fa9ea29063a52a6ebed0cbe006043483) and requested the next task (“okay, i approve DJ-14. hence, begin the next task.”). This makes DJ-15 and DJ-19 eligible. DJ-15 starts first in tracker order. DJ-13 needs no further authorization to run. The [sandbox retry](https://github.com/Leydotpy/90-Nutmegs-db/actions/runs/53202345174/attempts/2) passed four SDK tests and stopped before provider access due to incomplete environment inputs. [Qualification handoff](docs/dj-13/BILLING.md#real-sandbox-handoff).
 
