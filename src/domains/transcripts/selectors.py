@@ -61,6 +61,9 @@ def _published(viewer: Listener, episode: UUID, track: str, tag: str) -> Revisio
         master(item, tenant, row.source_id)
     except Conflict:
         raise PermissionDenied from None
+    # A competing approval or withdrawal may have committed while we waited for the master.
+    if not Revision.objects.filter(pk=row.pk, status=Status.PUBLISHED).exists():
+        raise PermissionDenied
     evidence(row)
     if row.canonical:
         if row.canonical.status != Status.PUBLISHED:

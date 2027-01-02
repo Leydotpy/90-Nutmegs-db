@@ -43,9 +43,12 @@ def sweep(*, limit: int = 10) -> tuple[int, int]:
     Revision.objects.filter(pk__in=rows).update(status=Status.ERASED, erased_at=now, summary="")
     Segment.objects.filter(revision_id__in=rows).delete()
     Chapter.objects.filter(revision_id__in=rows).delete()
+    # A conflicting edit also invalidates work which never produced an accepted revision.
+    accepted = Revision.objects.filter(attempt__job_id=OuterRef("job_id"))
+    stale = ~Q(expected=F("edition__version")) & ~Q(Exists(accepted))
     requests = list(
         TextRequest.objects.select_for_update(of=("self",), skip_locked=True)
-        .filter(_obsolete(), invalidated_at=None)
+        .filter(_obsolete() | stale, invalidated_at=None)
         .order_by("created_at", "pk")
         .values_list("pk", flat=True)[:limit]
     )

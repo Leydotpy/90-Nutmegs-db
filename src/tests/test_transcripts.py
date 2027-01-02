@@ -276,8 +276,12 @@ class ProcessingTests(TextFixture):
             self.request((Step(w.SPEECH_TRANSCRIBE),))
         with self.assertRaises(IntegrityError), transaction.atomic():
             plan(
-                self.editor, self.target, self.source.pk, (Step(w.AI_TRANSLATE),),
-                key=uuid4(), text_request=uuid4(),
+                self.editor,
+                self.target,
+                self.source.pk,
+                (Step(w.AI_TRANSLATE),),
+                key=uuid4(),
+                text_request=uuid4(),
             )
         self.assertFalse(Edition.objects.exists())
 
@@ -400,6 +404,27 @@ class ProcessingTests(TextFixture):
             deliver(event)
             with self.assertRaises(ValidationError):
                 self.apply(request, event, raw)
+        self.assertFalse(Revision.objects.exists())
+
+    def test_superseded_result_is_scrubbed_without_erasing_the_human_edit(self):
+        request = self.submit()
+        raw, event, output = self.artifact(request, self.start_text(request))
+        self.write()
+        deliver(event)
+        with self.assertRaisesRegex(Conflict, "stale_version"):
+            self.apply(request, event, raw)
+        self.assertEqual(retention.sweep(), (0, 1))
+        self.assertTrue(Removal.objects.filter(version=output).exists())
+        self.assertEqual(Revision.objects.get().status, Status.DRAFT)
+        self.assertEqual(Segment.objects.count(), 2)
+
+    def test_wrong_build_never_becomes_a_draft(self):
+        request = self.submit()
+        raw, event, _ = self.artifact(request, self.start_text(request))
+        event.job_result.build_id = str(uuid4())
+        deliver(event)
+        with self.assertRaises(PermissionDenied):
+            self.apply(request, event, raw)
         self.assertFalse(Revision.objects.exists())
 
     def test_explicit_cancel_never_publishes(self):
