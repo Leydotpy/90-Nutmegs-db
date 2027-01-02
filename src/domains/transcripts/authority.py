@@ -36,6 +36,13 @@ class Context:
     generation: int | None
     edition: Edition
 
+    @property
+    def duration(self) -> int:
+        value = self.source.registration.variant.duration_ms
+        if not value:
+            raise Conflict("duration_mismatch")
+        return value
+
 
 def current_version(pk: UUID) -> bool:
     current = AssetVersion.objects.filter(pk=pk, state=MediaState.READY).first()

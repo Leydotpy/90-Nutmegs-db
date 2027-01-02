@@ -1,0 +1,54 @@
+"""Reconcile text against durable media and catalogue tombstones, without provider I/O."""
+
+from django.db import transaction
+from django.db.models import Exists, F, OuterRef, Q
+from django.utils import timezone
+
+from domains.media.models import AssetVersion, State
+
+from .models import Chapter, Revision, Segment, Status, TextRequest
+from .validation import integer
+
+
+def _obsolete() -> Q:
+    newer = AssetVersion.objects.filter(
+        asset_id=OuterRef("source__asset_id"),
+        revision__gt=OuterRef("source__revision"),
+        registration__isnull=False,
+    )
+    return (
+        ~Q(source__state=State.READY)
+        | Q(Exists(newer))
+        | ~Q(episode_version=F("edition__episode__version"))
+        | Q(canonical__status=Status.ERASED)
+    )
+
+
+@transaction.atomic
+def sweep(*, limit: int = 10) -> tuple[int, int]:
+    """Bound each pass independently. Preserve non-content lineage and replay evidence."""
+    integer(limit, 1, 25)
+    now = timezone.now()
+    rows = list(
+        Revision.objects.select_for_update(of=("self",), skip_locked=True)
+        .exclude(status=Status.ERASED)
+        .filter(
+            _obsolete()
+            | (Q(attempt__isnull=False) & ~Q(attempt__destination__state=State.READY))
+        )
+        .order_by("created_at", "pk")
+        .values_list("pk", flat=True)[:limit]
+    )
+    Revision.objects.filter(pk__in=rows).update(
+        status=Status.ERASED, erased_at=now, summary=""
+    )
+    Segment.objects.filter(revision_id__in=rows).delete()
+    Chapter.objects.filter(revision_id__in=rows).delete()
+    requests = list(
+        TextRequest.objects.select_for_update(of=("self",), skip_locked=True)
+        .filter(_obsolete(), invalidated_at=None)
+        .order_by("created_at", "pk")
+        .values_list("pk", flat=True)[:limit]
+    )
+    TextRequest.objects.filter(pk__in=requests).update(invalidated_at=now)
+    return len(rows), len(requests)

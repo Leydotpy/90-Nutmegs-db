@@ -40,11 +40,13 @@ def canonical_for(ctx: Context, track: str, tag: str, reference: UUID | None) ->
     language(tag)
     if track not in Track.values or (track == Track.TRANSCRIPT) != (reference is None):
         raise ValidationError("Invalid source reference.")
-    if track == Track.TRANSCRIPT:
+    if reference is None:
         return None
-    row = current_rows(ctx).filter(
-        pk=reference, track=Track.TRANSCRIPT, status=Status.PUBLISHED
-    ).first()
+    row = (
+        current_rows(ctx)
+        .filter(pk=reference, track=Track.TRANSCRIPT, status=Status.PUBLISHED)
+        .first()
+    )
     if not row:
         raise Conflict("stale_transcript")
     evidence(row)
@@ -54,13 +56,21 @@ def canonical_for(ctx: Context, track: str, tag: str, reference: UUID | None) ->
 
 
 def insert(
-    ctx: Context, track: str, tag: str, doc: Document, canonical: Revision | None,
-    *, previous: Revision | None = None, attempt: ProcessingAttempt | None = None,
-    cost: int | None = None
+    ctx: Context,
+    track: str,
+    tag: str,
+    doc: Document,
+    canonical: Revision | None,
+    *,
+    previous: Revision | None = None,
+    attempt: ProcessingAttempt | None = None,
+    cost: int | None = None,
 ) -> Revision:
     if canonical and track == Track.TRANSLATION:
-        timings = Segment.objects.filter(revision=canonical).order_by("position").values_list(
-            "start_ms", "end_ms"
+        timings = (
+            Segment.objects.filter(revision=canonical)
+            .order_by("position")
+            .values_list("start_ms", "end_ms")
         )
         if list(timings) != [(s["start_ms"], s["end_ms"]) for s in doc.segments]:
             raise ValidationError("Translation timing mismatch.")
@@ -70,40 +80,66 @@ def insert(
         drafts = drafts.filter(language=tag)
     drafts.update(status=Status.RETIRED)
     row = Revision.objects.create(
-        edition=ctx.edition, source=ctx.source, episode_version=ctx.episode.version,
-        tenant=ctx.tenant, generation=ctx.generation, track=track, language=tag,
-        canonical=canonical, previous=previous, number=advance(ctx),
-        duration_ms=ctx.source.registration.variant.duration_ms, author=ctx.actor,
-        captions=doc.captions, summary=doc.summary, attempt=attempt, cost_micros=cost,
+        edition=ctx.edition,
+        source=ctx.source,
+        episode_version=ctx.episode.version,
+        tenant=ctx.tenant,
+        generation=ctx.generation,
+        track=track,
+        language=tag,
+        canonical=canonical,
+        previous=previous,
+        number=advance(ctx),
+        duration_ms=ctx.duration,
+        author=ctx.actor,
+        captions=doc.captions,
+        summary=doc.summary,
+        attempt=attempt,
+        cost_micros=cost,
     )
-    Segment.objects.bulk_create([
-        Segment(revision=row, position=i, **segment) for i, segment in enumerate(doc.segments)
-    ], batch_size=250)
-    Chapter.objects.bulk_create([
-        Chapter(revision=row, position=i, **chapter) for i, chapter in enumerate(doc.chapters)
-    ])
+    Segment.objects.bulk_create(
+        [Segment(revision=row, position=i, **segment) for i, segment in enumerate(doc.segments)],
+        batch_size=250,
+    )
+    Chapter.objects.bulk_create(
+        [Chapter(revision=row, position=i, **chapter) for i, chapter in enumerate(doc.chapters)]
+    )
     return row
 
 
 @transaction.atomic
 def draft(
-    editor: Authority, target: Target, source: UUID, *, expected: int, tag: str,
-    body: dict, track: str = Track.TRANSCRIPT, canonical: UUID | None = None,
-    previous: UUID | None = None
+    editor: Authority,
+    target: Target,
+    source: UUID,
+    *,
+    expected: int,
+    tag: str,
+    body: dict,
+    track: str = Track.TRANSCRIPT,
+    canonical: UUID | None = None,
+    previous: UUID | None = None,
 ) -> Revision:
     ctx = context(editor, target, source)
     expect(ctx, expected)
     base = canonical_for(ctx, track, tag, canonical)
     prior = None
     if previous is not None:
-        prior = current_rows(ctx).filter(
-            pk=previous, track=track, language=tag, canonical=base,
-            status__in=(Status.DRAFT, Status.PUBLISHED)
-        ).first()
+        prior = (
+            current_rows(ctx)
+            .filter(
+                pk=previous,
+                track=track,
+                language=tag,
+                canonical=base,
+                status__in=(Status.DRAFT, Status.PUBLISHED),
+            )
+            .first()
+        )
         if not prior:
             raise PermissionDenied
         evidence(prior)
-    doc = validate(track, body, ctx.source.registration.variant.duration_ms)
+    doc = validate(track, body, ctx.duration)
     return insert(ctx, track, tag, doc, base, previous=prior)
 
 
@@ -127,27 +163,39 @@ def review(editor: Authority, target: Target, source: UUID, revision: UUID) -> d
     if row.attempt:
         request = TextRequest.objects.get(job_id=row.attempt.job_id)
         provenance = {
-            "provider": request.provider, "model": request.model, "prompt": request.prompt,
-            "build": request.build, "cost_micros": row.cost_micros,
+            "provider": request.provider,
+            "model": request.model,
+            "prompt": request.prompt,
+            "build": request.build,
+            "cost_micros": row.cost_micros,
             "generated_at": row.attempt.completed_at,
         }
     return {
-        "version": ctx.edition.version, "revision": row.pk, "language": row.language,
-        "track": row.track, "canonical": row.canonical_id, "previous": row.previous_id,
-        "captions": row.captions, "summary": row.summary, "provenance": provenance,
-        "segments": list(Segment.objects.filter(revision=row).order_by("position").values(
-            "start_ms", "end_ms", "text", "speaker"
-        )),
-        "chapters": list(Chapter.objects.filter(revision=row).order_by("position").values(
-            "start_ms", "end_ms", "title", "description"
-        )),
+        "version": ctx.edition.version,
+        "revision": row.pk,
+        "language": row.language,
+        "track": row.track,
+        "canonical": row.canonical_id,
+        "previous": row.previous_id,
+        "captions": row.captions,
+        "summary": row.summary,
+        "provenance": provenance,
+        "segments": list(
+            Segment.objects.filter(revision=row)
+            .order_by("position")
+            .values("start_ms", "end_ms", "text", "speaker")
+        ),
+        "chapters": list(
+            Chapter.objects.filter(revision=row)
+            .order_by("position")
+            .values("start_ms", "end_ms", "title", "description")
+        ),
     }
 
 
 @transaction.atomic
 def decide(
-    editor: Authority, target: Target, source: UUID, revision: UUID, *, expected: int,
-    approve: bool
+    editor: Authority, target: Target, source: UUID, revision: UUID, *, expected: int, approve: bool
 ) -> int:
     ctx = context(editor, target, source, publish=True)
     expect(ctx, expected)
@@ -163,7 +211,9 @@ def decide(
         if row.track == Track.TRANSCRIPT:
             live.filter(track=Track.TRANSCRIPT).update(status=Status.RETIRED)
             Revision.objects.filter(
-                edition=ctx.edition, canonical__isnull=False, status__in=(Status.DRAFT, Status.PUBLISHED)
+                edition=ctx.edition,
+                canonical__isnull=False,
+                status__in=(Status.DRAFT, Status.PUBLISHED),
             ).update(status=Status.STALE)
         else:
             live.filter(track=row.track, language=row.language).update(status=Status.RETIRED)
@@ -183,5 +233,7 @@ def withdraw(
     rows = current_rows(ctx)
     if not rows.filter(pk=revision, status=Status.PUBLISHED).exists():
         raise PermissionDenied
-    rows.filter(Q(pk=revision) | Q(canonical_id=revision), status__in=(Status.PUBLISHED, Status.DRAFT)).update(status=Status.STALE)
+    rows.filter(
+        Q(pk=revision) | Q(canonical_id=revision), status__in=(Status.PUBLISHED, Status.DRAFT)
+    ).update(status=Status.STALE)
     return advance(ctx)

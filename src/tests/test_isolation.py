@@ -110,7 +110,11 @@ class IsolationTests(TestCase):
         for migration in loader.graph.leaf_nodes("transcripts"):
             ancestors = loader.graph.forwards_plan(migration)
             self.assertEqual(
-                {app for app, _ in ancestors}, {"transcripts", "processing", "media", "content"}
+                {app for app, _ in ancestors},
+                {
+                    "transcripts", "processing", "media", "content", "creators", "identity",
+                    "auth", "contenttypes",
+                },
             )
         plan = loader.graph.forwards_plan(("admin", "0001_initial"))
         self.assertLess(
