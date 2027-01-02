@@ -112,8 +112,14 @@ class IsolationTests(TestCase):
             self.assertEqual(
                 {app for app, _ in ancestors},
                 {
-                    "transcripts", "processing", "media", "content", "creators", "identity",
-                    "auth", "contenttypes",
+                    "transcripts",
+                    "processing",
+                    "media",
+                    "content",
+                    "creators",
+                    "identity",
+                    "auth",
+                    "contenttypes",
                 },
             )
         plan = loader.graph.forwards_plan(("admin", "0001_initial"))

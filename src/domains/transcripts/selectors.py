@@ -35,12 +35,25 @@ def _published(viewer: Listener, episode: UUID, track: str, tag: str) -> Revisio
     tenant, generation = current_scope(item.show)
     resource = Resource(tenant, item.show_id, episode)
     decision = AccessPolicy.evaluate(viewer, resource, Action.TRANSCRIPT)
-    if not decision.allowed or decision.revision != item.version or decision.generation != generation:
+    if (
+        not decision.allowed
+        or decision.revision != item.version
+        or decision.generation != generation
+    ):
         raise PermissionDenied
-    row = Revision.objects.filter(
-        edition__episode=item, status=Status.PUBLISHED, tenant=tenant, generation=generation,
-        track=track, language=tag, episode_version=item.version,
-    ).select_related("canonical", "attempt", "canonical__attempt").first()
+    row = (
+        Revision.objects.filter(
+            edition__episode=item,
+            status=Status.PUBLISHED,
+            tenant=tenant,
+            generation=generation,
+            track=track,
+            language=tag,
+            episode_version=item.version,
+        )
+        .select_related("canonical", "attempt", "canonical__attempt")
+        .first()
+    )
     if not row:
         raise PermissionDenied
     try:
@@ -59,8 +72,15 @@ def _published(viewer: Listener, episode: UUID, track: str, tag: str) -> Revisio
 
 @transaction.atomic
 def page(
-    viewer: Listener, episode: UUID, track: str, tag: str, *, chapters: bool = False,
-    cursor: str | None = None, size: int = 25, query: str = ""
+    viewer: Listener,
+    episode: UUID,
+    track: str,
+    tag: str,
+    *,
+    chapters: bool = False,
+    cursor: str | None = None,
+    size: int = 25,
+    query: str = "",
 ) -> dict:
     if type(size) is not int or not 1 <= size <= 100:
         raise ValidationError("invalid_page_size")
@@ -83,34 +103,48 @@ def page(
                 raise ValueError
             if revision != str(row.pk):
                 raise Conflict("collection_changed")
-        except (ValueError, TypeError, signing.BadSignature):
+        except ValueError, TypeError, signing.BadSignature:
             raise ValidationError("invalid_cursor") from None
+    data: list[dict]
     if chapters:
         data = list(
-            Chapter.objects.filter(revision=row, position__gt=position).order_by("position")
-            .values("position", "start_ms", "end_ms", "title", "description")[:size+1]
+            Chapter.objects.filter(revision=row, position__gt=position)
+            .order_by("position")
+            .values("position", "start_ms", "end_ms", "title", "description")[: size + 1]
         )
     else:
         cues = Segment.objects.filter(revision=row, position__gt=position)
         if query:
             cues = cues.filter(text__icontains=query)
-        data = list(cues.order_by("position").values(
-            "position", "start_ms", "end_ms", "text", "speaker"
-        )[:size+1])
+        data = list(
+            cues.order_by("position").values("position", "start_ms", "end_ms", "text", "speaker")[
+                : size + 1
+            ]
+        )
     next_cursor = None
     if len(data) > size:
-        next_cursor = signing.dumps([scope, str(row.pk), data[size-1]["position"]],salt=SALT)
+        next_cursor = signing.dumps([scope, str(row.pk), data[size - 1]["position"]], salt=SALT)
     return {
-        "revision":row.pk, "canonical":row.canonical_id, "language":row.language,
-        "track":row.track, "captions":row.captions, "duration_ms":row.duration_ms,
-        "results":data[:size], "next_cursor":next_cursor,
+        "revision": row.pk,
+        "canonical": row.canonical_id,
+        "language": row.language,
+        "track": row.track,
+        "captions": row.captions,
+        "duration_ms": row.duration_ms,
+        "results": data[:size],
+        "next_cursor": next_cursor,
     }
 
 
 @transaction.atomic
 def summary(viewer: Listener, episode: UUID, tag: str) -> dict:
     row = _published(viewer, episode, Track.SUMMARY, tag)
-    return {"revision":row.pk,"canonical":row.canonical_id,"language":row.language,"summary":row.summary}
+    return {
+        "revision": row.pk,
+        "canonical": row.canonical_id,
+        "language": row.language,
+        "summary": row.summary,
+    }
 
 
 def _time(milliseconds: int, separator: str) -> str:
@@ -137,5 +171,5 @@ def captions(viewer: Listener, episode: UUID, track: str, tag: str, extension: s
         if cue.speaker:
             speaker = escape(cue.speaker, quote=False)
             words = f"<v {speaker}>{words}</v>" if vtt else f"{speaker}: {words}"
-        lines.extend([str(cue.position+1),f"{start} --> {end}",words,""])
-    return "\n".join(lines)+"\n"
+        lines.extend([str(cue.position + 1), f"{start} --> {end}", words, ""])
+    return "\n".join(lines) + "\n"

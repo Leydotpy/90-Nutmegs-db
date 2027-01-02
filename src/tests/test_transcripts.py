@@ -330,7 +330,11 @@ class ProcessingTests(TextFixture):
         source = self.apply(request, event, raw)
         self.publish(source)
         self.publish(self.write(expected=2, tag="ig", track="translation", canonical=source.pk))
-        self.publish(self.write(expected=4, track="summary", canonical=source.pk, body={"summary":"Local text"}))
+        self.publish(
+            self.write(
+                expected=4, track="summary", canonical=source.pk, body={"summary": "Local text"}
+            )
+        )
         withdraw(self.editor, self.target, self.source.pk)
         with self.assertRaises(PermissionDenied):
             self.apply(request, event, raw)
@@ -346,7 +350,7 @@ class ProcessingTests(TextFixture):
         self.publish(source)
         for expected, tag, track, body in [
             (2, "ar", "translation", CONTENT),
-            (4, "en-NG", "summary", {"summary":"A goal."}),
+            (4, "en-NG", "summary", {"summary": "A goal."}),
         ]:
             request = self.submit(tag=tag, expected=expected, track=track, canonical=source.pk)
             raw, event, _ = self.artifact(request, self.start_text(request), content=body)
@@ -358,8 +362,10 @@ class ProcessingTests(TextFixture):
 
     def test_verified_bytes_still_need_matching_provenance_and_timestamps(self):
         for overrides in [
-            {"language":"fr"}, {"model":"different"}, {"canonical":str(uuid4())},
-            {"content":{"segments":[dict(CONTENT["segments"][0], end_ms=2000)]}},
+            {"language": "fr"},
+            {"model": "different"},
+            {"canonical": str(uuid4())},
+            {"content": {"segments": [dict(CONTENT["segments"][0], end_ms=2000)]}},
         ]:
             request = self.submit()
             raw, event, _ = self.artifact(request, self.start_text(request), **overrides)

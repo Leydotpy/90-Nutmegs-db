@@ -23,7 +23,10 @@ uv run --locked --group jobs python manage.py makemigrations --check --dry-run
 uv run --locked --group jobs python manage.py migrate --noinput
 uv run --locked --group jobs python manage.py migrate --check
 git -C .. diff --check 249f5d34bfe3fce5385955c15c5d364c1fca4998 HEAD
-uv run --locked --group jobs python manage.py test tests.test_transcripts tests.test_isolation tests.test_identity --noinput --durations 4
+echo 'DJ-16 OpenAPI begins'
+uv run --locked --group jobs python manage.py spectacular --urlconf api.v1.transcripts --validate --fail-on-warn || checks_failed=1
+echo 'DJ-16 OpenAPI ends'
+uv run --locked --group jobs python manage.py test tests.test_transcripts tests.test_transcripts_api.TranscriptAPITests tests.test_isolation tests.test_identity --noinput --durations 4
 [ "$checks_failed" = 0 ] || exit 1
 uv run --locked --group jobs coverage run manage.py test
 uv run --locked --group jobs coverage report --show-missing

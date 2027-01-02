@@ -33,15 +33,12 @@ def sweep(*, limit: int = 10) -> tuple[int, int]:
         Revision.objects.select_for_update(of=("self",), skip_locked=True)
         .exclude(status=Status.ERASED)
         .filter(
-            _obsolete()
-            | (Q(attempt__isnull=False) & ~Q(attempt__destination__state=State.READY))
+            _obsolete() | (Q(attempt__isnull=False) & ~Q(attempt__destination__state=State.READY))
         )
         .order_by("created_at", "pk")
         .values_list("pk", flat=True)[:limit]
     )
-    Revision.objects.filter(pk__in=rows).update(
-        status=Status.ERASED, erased_at=now, summary=""
-    )
+    Revision.objects.filter(pk__in=rows).update(status=Status.ERASED, erased_at=now, summary="")
     Segment.objects.filter(revision_id__in=rows).delete()
     Chapter.objects.filter(revision_id__in=rows).delete()
     requests = list(
