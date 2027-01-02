@@ -36,6 +36,7 @@ class Role(models.TextChoices):
     PREVIEW = "preview"
     ARTWORK = "artwork"
     CAPTION = "caption"
+    TRANSCRIPT = "transcript"
     WAVEFORM = "waveform"
 
 

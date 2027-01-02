@@ -21,7 +21,7 @@ from nutmegs.contracts.v1 import services_pb2 as w
 
 from .limits import admit
 from .models import ACTIVE, TERMINAL, ProcessingJob, Workflow
-from .profiles import PROFILES
+from .profiles import PROFILES, TEXT_OPERATIONS
 
 
 class Conflict(Exception):
@@ -62,6 +62,7 @@ def plan(
     *,
     key: UUID,
     budget: timedelta = timedelta(hours=1),
+    text_request: UUID | None = None,
 ) -> Workflow:
     actor = lock_link_target(target, editor)
     if not isinstance(key, UUID) or not key.int or not timedelta(0) < budget <= MAX_JOB_TIME:
@@ -81,6 +82,17 @@ def plan(
         raise PermissionDenied
     _validate(steps, source)
     payload = [asdict(target), source_id, [asdict(step) for step in steps], budget]
+    # Only an admitted, episode-scoped text command may select a specialist profile.
+    text_steps = [s for s in steps if s.operation in TEXT_OPERATIONS]
+    if text_steps or text_request is not None:
+        if (
+            target.kind != "episode"
+            or len(text_steps) != 1
+            or not isinstance(text_request, UUID)
+            or not text_request.int
+        ):
+            raise ValidationError("Missing text job context.")
+        payload.append(text_request)
     fingerprint = hashlib.sha256(
         json.dumps(payload, default=str, sort_keys=True).encode()
     ).hexdigest()

@@ -45,7 +45,7 @@ ROLES = {
     Kind.AUDIO: {Role.MASTER, Role.RENDITION, Role.PREVIEW},
     Kind.VIDEO: {Role.MASTER, Role.RENDITION, Role.PREVIEW},
     Kind.IMAGE: {Role.MASTER, Role.ARTWORK},
-    Kind.DOCUMENT: {Role.CAPTION, Role.WAVEFORM},
+    Kind.DOCUMENT: {Role.CAPTION, Role.WAVEFORM, Role.TRANSCRIPT},
 }
 
 
@@ -73,6 +73,10 @@ def _validate(spec: Upload, key: UUID) -> Product:
         raise ValidationError("A derivative requires a parent revision.")
     if spec.role == Role.MASTER and spec.source_id:
         raise ValidationError("Master cannot be a derivative.")
+    if spec.role == Role.TRANSCRIPT and (
+        spec.content_type != "application/json" or spec.access != Access.PRIVATE or not spec.source_id
+    ):
+        raise ValidationError("Text artifacts require a private derivative.")
     if spec.role == Role.CAPTION and spec.content_type != "text/vtt":
         raise ValidationError("Invalid caption format.")
     if spec.role == Role.WAVEFORM and spec.content_type != "application/json":
